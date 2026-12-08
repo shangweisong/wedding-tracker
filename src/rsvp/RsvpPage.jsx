@@ -6,7 +6,7 @@ import { cleanName, cleanNotes, cleanParty, cleanRelationshipGroup, cleanFriendS
 import { LOCALES, useLocale } from "../i18n/index.jsx";
 import { localizeWedding, TRANSLATABLE_FIELDS } from "../i18n/content.js";
 import { localizeEvents } from "../lib/eventLocalize.js";
-import { buildEventResponses, declineAllResponses, hydrateEventState, primaryAnsweredAllEvents } from "../lib/rsvpFormPayload.js";
+import { buildEventResponses, declineAllResponses, hydrateEventState, primaryAnsweredAllEvents, allowsPlusOnes } from "../lib/rsvpFormPayload.js";
 import { visibleEventsFor } from "../lib/eventVisibility.js";
 import { MAX_PIN, cleanPin, isOpenMode, openRsvpErrorKey, registerResultErrorKey } from "../lib/openRsvp.js";
 import { isRsvpLocked } from "../lib/rsvpDeadline.js";
@@ -432,10 +432,13 @@ export default function RsvpPage() {
   // #131: audience-restricted events only show once the guest's relationship
   // matches (reactive to the form's own relationship select in open mode).
   const visibleEvents = visibleEventsFor(locEvents, relationshipGroup);
+  // Colleagues get no plus-ones: hide the picker and drop any typed/hydrated names
+  // from bodies + payload (kept in state, so switching back restores them).
+  const plusOnesAllowed = allowsPlusOnes(relationshipGroup);
   // Bodies = the primary + each named plus-one (blank plus-ones are ignored).
   const bodies = [
     { key: PRIMARY_KEY, name, is_primary: true },
-    ...plusOneNames.map((nm, i) => ({ key: `p${i}`, name: nm, is_primary: false })),
+    ...(plusOnesAllowed ? plusOneNames : []).map((nm, i) => ({ key: `p${i}`, name: nm, is_primary: false })),
   ];
   const setBodyStatus = (bodyKey, eventId, status) =>
     setAttendance((prev) => ({ ...prev, [bodyKey]: { ...(prev[bodyKey] || {}), [eventId]: status } }));
@@ -615,7 +618,7 @@ export default function RsvpPage() {
           p_relationship_group: cleanRelationshipGroup(relationshipGroup),
           p_friend_subgroup:    relationshipGroup === "friends" ? cleanFriendSubgroup(friendSubgroup) : "",
           p_party:              cleanParty(closerTo),
-          p_plus_one_names:     attending
+          p_plus_one_names:     attending && plusOnesAllowed
             ? plusOneNames.map((n) => cleanName(n)).filter(Boolean).slice(0, 6)
             : [],
           // Yes → answers for the visible (audience-matched) events; hidden ones
@@ -639,7 +642,7 @@ export default function RsvpPage() {
           p_party:              cleanParty(closerTo),
           p_email:              cleanEmail(email),
           p_wants_to_speak:     attending ? cleanSpeech(wantsToSpeak) : "",
-          p_plus_one_names:     attending
+          p_plus_one_names:     attending && plusOnesAllowed
             ? plusOneNames.map((n) => cleanName(n)).filter(Boolean).slice(0, 6)
             : [],
         });
@@ -892,6 +895,7 @@ export default function RsvpPage() {
               {useSmartForm && attending === true && (
                 <>
                   {/* Additional guests first, so each appears in the per-event grid */}
+                  {plusOnesAllowed && (
                   <div className="rsvp-field">
                     <label className="rsvp-label">{t("rsvp.plus.q")}</label>
                     <select
@@ -934,6 +938,7 @@ export default function RsvpPage() {
                       />
                     ))}
                   </div>
+                  )}
 
                   {visibleEvents.length > 0 && (
                   <div className="rsvp-field">
@@ -1077,7 +1082,8 @@ export default function RsvpPage() {
                     </div>
                   </div>
 
-                  {/* Additional guests — plus-x, up to 6 (#38) */}
+                  {/* Additional guests — plus-x, up to 6 (#38); not for colleagues */}
+                  {plusOnesAllowed && (
                   <div className="rsvp-field">
                     <label className="rsvp-label">{t("rsvp.plus.q")}</label>
                     <select
@@ -1116,6 +1122,7 @@ export default function RsvpPage() {
                       </div>
                     )}
                   </div>
+                  )}
 
                   {/* Note to guests — display-only notices configured by the couple */}
                   {(w?.parking_notice || w?.smoking_notice || w?.extra_notice) && (

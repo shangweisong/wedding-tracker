@@ -78,3 +78,6 @@ export function primaryAnsweredAllEvents(attendance, primaryKey, events = []) {
   const forBody = attendance?.[primaryKey] || {};
   return (Array.isArray(events) ? events : []).every((ev) => ANSWERED.has(forBody[ev.id]));
 }
+
+// Colleagues are invited solo, with no plus-ones.
+export const allowsPlusOnes = (relationshipGroup) => relationshipGroup !== 'colleagues';
