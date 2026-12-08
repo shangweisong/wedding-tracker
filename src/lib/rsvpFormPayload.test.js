@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildEventResponses, declineAllResponses, hydrateEventState, primaryAnsweredAllEvents } from './rsvpFormPayload.js';
+import { buildEventResponses, declineAllResponses, hydrateEventState, primaryAnsweredAllEvents, allowsPlusOnes } from './rsvpFormPayload.js';
 
 const bodies = [
   { key: '__p', name: 'Alice', is_primary: true },
@@ -103,5 +103,14 @@ describe('primaryAnsweredAllEvents', () => {
 
   it('is true for an empty event list (nothing to answer)', () => {
     expect(primaryAnsweredAllEvents({}, primaryKey, [])).toBe(true);
+  });
+});
+
+describe('allowsPlusOnes', () => {
+  it('is false for colleagues', () => {
+    expect(allowsPlusOnes('colleagues')).toBe(false);
+  });
+  it('is true for every other relationship, including unset', () => {
+    for (const g of ['friends', 'family', '']) expect(allowsPlusOnes(g)).toBe(true);
   });
 });
