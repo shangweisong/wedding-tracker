@@ -388,7 +388,9 @@ export default function WeddingPageTab({ wedding, onSave, showToast }) {
     setUploading(true);
     try {
       const ext = file.name.split(".").pop().toLowerCase();
-      const path = `hero.${ext}`;
+      // Unique path per upload: a fixed path keeps the same URL, so browser/CDN serve the old image.
+      const rand = Math.random().toString(36).slice(2, 8);
+      const path = `hero-${Date.now()}-${rand}.${ext}`;
       const { error: uploadError } = await supabase.storage
         .from("wedding-photos")
         .upload(path, file, { upsert: true, contentType: file.type });
