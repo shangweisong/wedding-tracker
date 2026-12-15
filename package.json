@@ -17,7 +17,7 @@
     "@phosphor-icons/react": "^2.1.10",
     "@supabase/supabase-js": "^2.111.0",
     "@vercel/blob": "^2.9.0",
-    "nodemailer": "^10.6.4",
+    "nodemailer": "^10.6.6",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
