@@ -510,7 +510,8 @@ Options:
 14. ✅ Personalised RSVP update links in all guest emails (`SITE_URL` env var + token button in confirmation, declined, and reminder emails)
 15. ✅ Host change-of-mind notifications (`HOST_EMAIL` env var + `0006_rsvp_host_notify.sql` trigger update + `send-rsvp-email.js` host email)
 16. ✅ Additional templates — Garden (forest green) and Traditional Chinese (red & gold) themes added via `0006_themes.sql`. Theme picker in Wedding Page tab; affects wedding page + RSVP page only.
-17. Multi-couple auth (if needed)
+17. ✅ Digital invites — general and per-guest PNGs with **Wedding Site** / **RSVP here** QR codes, made in the RSVP tab; the printable QR sheet uses the same labels
+18. Multi-couple auth (if needed)
 
 ---
 
