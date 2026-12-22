@@ -516,11 +516,37 @@ guests you picked — not their plus-ones, which have to be re-added by hand.
    - Paste `https://your-app.vercel.app/rsvp` in your wedding group chat, or click the toolbar **▦ RSVP QR** button to show that same generic link as a QR code (with a PNG download) for a slide or a sign
    - Each guest row has a **🔗 Link** button that copies their *personalised* pre-filled RSVP link, and a **▦ QR** button that shows it as a QR code
    - Sending physical invitations? Click **🖨️ Print QR sheet** for a printable grid with one personalised QR card per guest (their name with **RSVP here**), plus a **Wedding Site** card for invites without a name (it opens the RSVP form instead until you save a wedding page URL) — cut them out and slip one into each envelope
-   - Inviting guests by chat? Click **💌 General invite** in the toolbar for a picture with your names, date, venue and a **Wedding Site** QR code (guests can RSVP from that page), or **💌 Invite** on a guest's row for one addressed to them that also has their personal **RSVP here** QR code. Preview it, then download the PNG or, on devices that support it, share it directly. Save your wedding page URL and publish the page first. Send a guest's invite only to them: anyone with that code can reply as that guest
+   - Inviting guests by chat? Make a picture to send with **💌 General invite** or **💌 Invite** — see [Sending digital invites](#sending-digital-invites) below
 4. Guests fill in the RSVP form — responses appear in the **RSVP tab** in real time
    - Optional: **Close RSVP after the deadline** (Wedding Page, right under **RSVP Deadline** — it only appears once a deadline is set). Off by default, in which case the deadline is only a printed suggestion and guests can keep changing their answer after you've arranged seating. Switch it on and, from the day *after* the deadline, guests see a notice asking them to contact you instead of the form, and the database itself refuses every RSVP submission — including open-RSVP self-registrations. The deadline day itself is inclusive, so guests get all of it. **Deadline Timezone** (shown when the toggle is on) decides when that day ends; leave it on `Asia/Singapore` unless your guests are elsewhere. Confirmation and reminder emails drop their *Update RSVP* button while the lock is active rather than linking to a form that will refuse. You can still add and edit any guest's response yourself from the **RSVP tab** — the lock only applies to guests. Requires the `0011_rsvp_deadline_lock` migration.
 5. Once RSVPs are in, open the **Seating Plan tab** to assign confirmed guests to tables
 6. Export the seating plan as CSV or print it
+
+### Sending digital invites
+
+Digital invites are portrait PNG pictures with your names, wedding date and venue, ready to send over WhatsApp or any other chat app.
+
+| | **💌 General invite** | **💌 Invite** |
+|---|---|---|
+| Where | RSVP tab, above the guest list | RSVP tab, on the guest's row |
+| Greeting | "Dear family and friends," | "Dear *guest's name*," |
+| QR codes | **Wedding Site** | **Wedding Site** and **RSVP here** |
+
+- **Wedding Site** opens your public wedding page, where guests can RSVP with the page's own button.
+- **RSVP here** opens that guest's personalised, pre-filled RSVP form.
+
+1. In the **Wedding Page** tab, save your page URL and publish the page. An invite can't be made without the URL and both of your names; an unpublished page, or a missing date or venue, only shows a warning.
+2. Open the app at the address your guests will use, not `localhost` or a Vercel preview link. The QR codes use whichever address you have open.
+3. In the **RSVP** tab, click **💌 General invite** or a guest's **💌 Invite** and check the preview.
+4. Click **Download PNG**, or **Share** on devices that support it.
+
+Good to know:
+
+- **Send a guest's invite only to that guest.** Anyone who scans their **RSVP here** code can see and change their RSVP.
+- Event times are left out on purpose: with per-event RSVP they could reveal events a guest isn't invited to.
+- Additional guests are covered by the main guest's invite, so their rows have no **💌 Invite** button.
+- Invites are made one at a time, and the app doesn't send them for you.
+- If you change your names, date, venue or page URL, make the invites again. Pictures you've already sent don't update.
 
 ### On the wedding day
 
@@ -587,6 +613,9 @@ See [`SECURITY.md`](../SECURITY.md) for the full threat model.
 |---|---|
 | RSVP form says "name not found" | Run the `0003` and `0004` migrations in the Supabase SQL Editor. Or, if your guest list isn't final, enable **Open RSVP** (requires the `0008_open_rsvp` migration) so guests can self-register with the PIN. |
 | Open RSVP says the PIN is wrong / form is locked | PINs are checked server-side; after 20 wrong attempts in 15 minutes the form locks for everyone until attempts age out — wait a few minutes and re-share the exact PIN from Wedding Setup. |
+| Digital invite shows a message instead of a preview | Both of your names and a wedding page URL must be saved. Add the names in **Wedding Setup** and save the URL in the **Wedding Page** tab. |
+| No **💌 Invite** button on a guest's row | Additional guests don't have one, because the main guest's invite covers them. It's also hidden for the helper account, which can't see personalised RSVP links. |
+| An invite's QR code opens the wrong site or doesn't load | It was made while the app was open on `localhost` or a preview link. Open your live URL and make the invite again. |
 | Not syncing across devices | Use the live Vercel URL, not `localhost`. Check env vars are set in Vercel. Devices poll every 5 seconds; the **Refresh** button forces an immediate sync. |
 | Supabase project paused | Free tier pauses after ~1 week idle — restore in the dashboard. Open the app the day before the wedding. |
 | "Not saved — check connection" | A write failed (usually flaky WiFi). The optimistic change stays on screen and reconciles on next sync. Use JSON **Backup** as a safety net. |
