@@ -69,6 +69,8 @@ const DEMO_WEDDING = {
   ceremony_time: "14:00",
   dinner_time: "18:30",
   tea_ceremony_time: "",
+  slug: "wei-ming-and-siew-yong",
+  is_published: true,
   floorplans: [],
 };
 
@@ -2467,6 +2469,7 @@ export default function WeddingTracker() {
           ) : view === "rsvp" ? (
             <RsvpTab
               guests={guests}
+              wedding={wedding}
               onUpdate={updateGuest}
               onDelete={(g) => askDelete([g])}
               onBulkDelete={(list, onDone) => askDelete(list, onDone)}

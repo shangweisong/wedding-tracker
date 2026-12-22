@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2026-12-22] — Digital invites
+
+### Added
+
+- **Digital invites in the RSVP tab.** **💌 General invite** makes a portrait PNG with the couple's names, date, venue and a **Wedding Site** QR code; **💌 Invite** on a guest's row addresses it to them and adds their personal **RSVP here** QR code. Drawn entirely in the browser, so personal RSVP links never reach an outside service. Event times are left out because they could reveal events a guest isn't invited to.
+
+---
+
 ## [2026-08-01] — The AWS SDK packages had drifted apart
 
 ### Fixed

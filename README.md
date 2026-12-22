@@ -36,6 +36,7 @@ A two-phase wedding management app — pre-wedding RSVP collection and seating p
 - **Section photo galleries** — drop optional photo bands between the wedding-page sections (after the hero, Our Story, Fun Q&A, event details, or directions). Each slot picks its own column count and renders as a masonry layout so portrait and landscape shots aren't cropped
 - **Guest photowall** — opt-in section on the wedding page where guests upload their own photos (PIN-gated, downscaled and EXIF-stripped in the browser). Photos appear live in a masonry wall; hide or delete any of them from the admin **Photowall** tab (searchable by uploader name). Files are stored in Cloudflare R2 or Vercel Blob (`PHOTO_STORAGE_PROVIDER` — see `.env.example`), not in Supabase. Optionally archive each guest's untouched original to a private R2 bucket (`PHOTO_ORIGINALS_PROVIDER=r2`) for full-quality copies after the wedding
 - **RSVP QR codes** — show any RSVP link as a scannable QR code: a generic `/rsvp` QR for the group chat or a slide, a per-guest QR of their personalised pre-filled link, downloadable as PNG, and a printable **QR sheet** with one card per guest to slip into physical invitations
+- **Digital invites** — a ready-to-send picture with your names, date and venue: a general one with a **Wedding Site** QR code, or one per guest that adds their name and personal **RSVP here** QR code. Preview, then download as PNG or share from your phone
 
 ### 💒 D-Day Mode (wedding day)
 - **Check-in** — tap to mark guests arrived, with timestamp
