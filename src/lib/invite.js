@@ -10,6 +10,13 @@ export function buildWeddingSiteLink(origin, slug) {
   return s ? `${origin}/wedding/${encodeURIComponent(s)}` : "";
 }
 
+// The printed sheet's card for invites without a name. Before a wedding page URL
+// is saved it falls back to the general RSVP form, labelled as what it opens.
+export function sheetLeadCode(origin, wedding) {
+  const site = buildWeddingSiteLink(origin, wedding?.slug);
+  return site ? { label: "Wedding Site", url: site } : { label: "RSVP here", url: buildRsvpLink(origin) };
+}
+
 // wedding_date is a bare calendar date, so format it in UTC throughout; local
 // parsing would shift the day for couples west of Greenwich.
 export function formatInviteDate(value) {

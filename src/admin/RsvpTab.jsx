@@ -809,6 +809,7 @@ export default function RsvpTab({
       {showQrSheet && (
         <QrPrintSheet
           guests={guests}
+          wedding={wedding}
           origin={window.location.origin}
           onClose={() => setShowQrSheet(false)}
         />
