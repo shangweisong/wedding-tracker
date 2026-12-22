@@ -11,6 +11,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **Digital invites in the RSVP tab.** **💌 General invite** makes a portrait PNG with the couple's names, date, venue and a **Wedding Site** QR code; **💌 Invite** on a guest's row addresses it to them and adds their personal **RSVP here** QR code. Drawn entirely in the browser, so personal RSVP links never reach an outside service. Event times are left out because they could reveal events a guest isn't invited to.
 
+### Changed
+
+- **The printable QR sheet uses the same labels as the invites.** Guest cards read the guest's name and **RSVP here**; the first card is now **Wedding Site** and opens the wedding page instead of the RSVP form. Until a wedding page URL is saved it still opens the RSVP form, labelled **RSVP here**.
+
 ---
 
 ## [2026-08-01] — The AWS SDK packages had drifted apart

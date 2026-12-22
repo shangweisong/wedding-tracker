@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  buildWeddingSiteLink, formatInviteDate, inviteContent, inviteProblems, fitFontSize, wrapText,
+  buildWeddingSiteLink, sheetLeadCode, formatInviteDate, inviteContent, inviteProblems, fitFontSize, wrapText,
 } from "./invite.js";
 
 const ORIGIN = "https://example.com";
@@ -18,6 +18,15 @@ describe("buildWeddingSiteLink", () => {
   it("returns an empty string without a slug", () => {
     expect(buildWeddingSiteLink(ORIGIN, "  ")).toBe("");
     expect(buildWeddingSiteLink(ORIGIN, null)).toBe("");
+  });
+});
+
+describe("sheetLeadCode", () => {
+  it("opens the wedding site when the page has a URL", () => {
+    expect(sheetLeadCode(ORIGIN, wedding)).toEqual({ label: "Wedding Site", url: "https://example.com/wedding/us" });
+  });
+  it("falls back to an accurately labelled RSVP form link", () => {
+    expect(sheetLeadCode(ORIGIN, null)).toEqual({ label: "RSVP here", url: "https://example.com/rsvp" });
   });
 });
 
