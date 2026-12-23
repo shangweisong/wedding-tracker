@@ -533,7 +533,8 @@ Digital invites are portrait PNG pictures with your names, wedding date and venu
 | QR codes | **Wedding Site** | **Wedding Site** and **RSVP here** |
 
 - **Wedding Site** opens your public wedding page, where guests can RSVP with the page's own button.
-- **RSVP here** opens that guest's personalised, pre-filled RSVP form.
+- **RSVP here** opens that guest's personalised, pre-filled RSVP form. It never asks for a PIN.
+- **PINs are added automatically.** If **Open RSVP** is on, the **RSVP PIN** appears under the Wedding Site code; if the **Guest photowall** is on, so does the **Photowall PIN**. Turn a feature off and its PIN is left out.
 
 1. In the **Wedding Page** tab, save your page URL and publish the page. An invite can't be made without the URL and both of your names; an unpublished page, or a missing date or venue, only shows a warning.
 2. Open the app at the address your guests will use, not `localhost` or a Vercel preview link. The QR codes use whichever address you have open.
@@ -546,7 +547,8 @@ Good to know:
 - Event times are left out on purpose: with per-event RSVP they could reveal events a guest isn't invited to.
 - Additional guests are covered by the main guest's invite, so their rows have no **💌 Invite** button.
 - Invites are made one at a time, and the app doesn't send them for you.
-- If you change your names, date, venue or page URL, make the invites again. Pictures you've already sent don't update.
+- To keep the photowall PIN for a sign at the venue, make your invites before you turn the photowall on.
+- If you change your names, date, venue, page URL or a PIN, make the invites again. Pictures you've already sent don't update.
 
 ### On the wedding day
 

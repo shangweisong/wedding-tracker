@@ -12,6 +12,7 @@ const styles = `
   .invite-modal .modal-actions { justify-content: center; flex-wrap: wrap; }
 `;
 
+const photowallAvailable = import.meta.env.VITE_ENABLE_PHOTOWALL !== "false";
 const SHARE_SUPPORTED = typeof navigator !== "undefined" && !!navigator.canShare;
 
 // Digital invite preview. A null `guest` gives the general invite. Everything is
@@ -22,10 +23,10 @@ export default function InviteModal({ wedding, guest, filename, onClose, showToa
   const [file, setFile] = useState(null);
   const [failed, setFailed] = useState(false);
 
-  const { blocking, warnings } = inviteProblems(wedding);
+  const { blocking, warnings } = inviteProblems(wedding, { photowallAvailable });
   const blocked = blocking.length > 0;
   // Keyed on content, not object identity: the 5s poll replaces guest rows.
-  const contentKey = JSON.stringify(inviteContent({ wedding, guest, origin: window.location.origin }));
+  const contentKey = JSON.stringify(inviteContent({ wedding, guest, origin: window.location.origin, photowallAvailable }));
   const content = useMemo(() => JSON.parse(contentKey), [contentKey]);
 
   useEffect(() => {
@@ -69,7 +70,7 @@ export default function InviteModal({ wedding, guest, filename, onClose, showToa
 
   const title = guest ? `Invite for ${guest.name}` : "General invite";
   const summary = [title, ...content.names, content.greeting, content.date, content.venue, content.address,
-    ...content.codes.map((c) => `QR code: ${c.label}`)].filter(Boolean).join(". ");
+    ...content.codes.map((c) => `QR code: ${c.label}`), ...content.pins.map((p) => `${p.label}: ${p.value}`)].filter(Boolean).join(". ");
 
   return (
     <div className="modal-overlay" onClick={onClose}>

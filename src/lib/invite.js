@@ -1,6 +1,7 @@
 // Digital invite: pure content and text-fitting helpers. The canvas drawing
 // lives in src/admin/drawInvite.js.
 import { coupleParts } from "./coupleName.js";
+import { cleanPin } from "./openRsvp.js";
 import { buildRsvpLink } from "./rsvpLink.js";
 
 const clean = (v) => String(v ?? "").trim();
@@ -29,9 +30,18 @@ export function formatInviteDate(value) {
   return `${part({ weekday: "long" })}, ${day} ${part({ month: "long" })} ${year}`;
 }
 
+// The PINs guests are asked for on the wedding site, labelled as they are there.
+// Values are couple-only data, so a helper's `wedding` has the flags but no PINs.
+function activePins(wedding, photowallAvailable) {
+  return [
+    { label: "RSVP PIN", on: wedding?.enable_open_rsvp, value: cleanPin(wedding?.rsvp_pin) },
+    { label: "Photowall PIN", on: photowallAvailable && wedding?.enable_photowall, value: cleanPin(wedding?.photowall_pin) },
+  ].filter((p) => p.on);
+}
+
 // Event times are left out on purpose: with per-event RSVP they could reveal
 // events this guest isn't invited to.
-export function inviteContent({ wedding, guest, origin }) {
+export function inviteContent({ wedding, guest, origin, photowallAvailable = true }) {
   const codes = [{ label: "Wedding Site", url: buildWeddingSiteLink(origin, wedding?.slug) }];
   if (guest?.rsvp_token) {
     codes.push({ label: "RSVP here", url: buildRsvpLink(origin, guest.rsvp_token) });
@@ -43,11 +53,14 @@ export function inviteContent({ wedding, guest, origin }) {
     venue: clean(wedding?.venue_name),
     address: clean(wedding?.venue_address),
     codes,
+    pins: activePins(wedding, photowallAvailable)
+      .filter((p) => p.value)
+      .map(({ label, value }) => ({ label, value })),
   };
 }
 
 // `blocking` means there is no valid invite to send; `warnings` still allow it.
-export function inviteProblems(wedding) {
+export function inviteProblems(wedding, { photowallAvailable = true } = {}) {
   const blocking = [];
   const warnings = [];
   if (!coupleParts(wedding).every(Boolean)) blocking.push("Add both of your names in Wedding Setup.");
@@ -56,6 +69,9 @@ export function inviteProblems(wedding) {
   if (!wedding.is_published) warnings.push("Your wedding page isn't published yet. Publish it before sending invites.");
   if (!formatInviteDate(wedding.wedding_date)) warnings.push("No wedding date is set, so the invite leaves it out.");
   if (!clean(wedding.venue_name)) warnings.push("No venue is set, so the invite leaves it out.");
+  for (const { label, value } of activePins(wedding, photowallAvailable)) {
+    if (!value) warnings.push(`The ${label} isn't available, so the invite leaves it out. Sign in as the couple and check it in Wedding Setup.`);
+  }
   return { blocking, warnings };
 }
 

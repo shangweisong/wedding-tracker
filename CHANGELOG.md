@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2026-12-23] — PINs on digital invites
+
+### Added
+
+- **Digital invites print the RSVP and photowall PINs automatically**, under the **Wedding Site** code where guests are asked for them. Each appears only while its feature (open RSVP, guest photowall) is on. If a feature is on but its PIN can't be read, as in the helper account, the preview says so.
+
+---
+
 ## [2026-12-22] — Digital invites
 
 ### Added
