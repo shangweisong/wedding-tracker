@@ -3,6 +3,7 @@ import DuplicatesPanel from "./DuplicatesPanel.jsx";
 import EventTargeting from "./EventTargeting.jsx";
 import QrCodeModal from "./QrCodeModal.jsx";
 import QrPrintSheet from "./QrPrintSheet.jsx";
+import InviteModal from "./InviteModal.jsx";
 import { buildInviteSet, inviteKey } from "../lib/eventTargeting.js";
 import { aggregateEventStats } from "../lib/eventStats.js";
 import { guestNameMatches } from "../lib/guestSearch.js";
@@ -133,7 +134,7 @@ const styles = `
 `;
 
 export default function RsvpTab({
-  guests, onUpdate, onDelete, onBulkDelete, showToast,
+  guests, wedding = null, onUpdate, onDelete, onBulkDelete, showToast,
   enableSmartRsvp = false, events = [], eventRsvps = [], primaryMealEventId = null,
   onSetInvited, onBulkInvite, onSetEventResponse,
   duplicates = [], onMergeGuests, onDismissDuplicate,
@@ -146,6 +147,7 @@ export default function RsvpTab({
   const [savingId, setSavingId] = useState(null);
   const [qrTarget, setQrTarget] = useState(null); // { url, title, filename }
   const [showQrSheet, setShowQrSheet] = useState(false);
+  const [inviteTarget, setInviteTarget] = useState(null); // { guest, filename }; guest null = general
   const [rawSelected, setRawSelected] = useState(() => new Set()); // guest ids ticked for deletion
 
   // Plus-ones (#38) are their own child guest rows. Responder stats count only
@@ -301,6 +303,11 @@ export default function RsvpTab({
       url: buildRsvpLink(window.location.origin),
       title: "Generic RSVP link",
       filename: "rsvp-qr-generic.png",
+    });
+  const showInvite = (g) =>
+    setInviteTarget({
+      guest: g,
+      filename: g ? `wedding-invite-${fileSlug(g.name)}.png` : "wedding-invite-general.png",
     });
   const anyTokens = primaries.some((g) => g.rsvp_token);
 
@@ -461,6 +468,13 @@ export default function RsvpTab({
           >
             ▦ RSVP QR
           </button>
+          <button
+            className="rsvp-btn rsvp-btn-link"
+            onClick={() => showInvite(null)}
+            title="Digital invite for anyone, with your wedding site QR"
+          >
+            💌 General invite
+          </button>
           {anyTokens && (
             <button
               className="rsvp-btn rsvp-btn-link"
@@ -579,6 +593,15 @@ export default function RsvpTab({
                         title="Show RSVP QR code"
                       >
                         ▦ QR
+                      </button>
+                    )}
+                    {!g.primary_guest_id && g.rsvp_token && (
+                      <button
+                        className="rsvp-btn rsvp-btn-link"
+                        onClick={() => showInvite(g)}
+                        title="Digital invite with this guest's RSVP QR"
+                      >
+                        💌 Invite
                       </button>
                     )}
                     <button
@@ -775,9 +798,18 @@ export default function RsvpTab({
       </div>
 
       {qrTarget && <QrCodeModal {...qrTarget} onClose={() => setQrTarget(null)} />}
+      {inviteTarget && (
+        <InviteModal
+          {...inviteTarget}
+          wedding={wedding}
+          showToast={showToast}
+          onClose={() => setInviteTarget(null)}
+        />
+      )}
       {showQrSheet && (
         <QrPrintSheet
           guests={guests}
+          wedding={wedding}
           origin={window.location.origin}
           onClose={() => setShowQrSheet(false)}
         />
