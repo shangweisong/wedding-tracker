@@ -67,6 +67,32 @@ describe("inviteContent", () => {
   });
 });
 
+describe("invite PINs", () => {
+  const pinned = {
+    ...wedding, enable_open_rsvp: true, rsvp_pin: " LOVE26 ", enable_photowall: true, photowall_pin: "SNAP",
+  };
+  const pins = (w, opts) => inviteContent({ wedding: w, guest: null, origin: ORIGIN, ...opts }).pins;
+
+  it("includes both PINs on general and specialized invites", () => {
+    const both = [{ label: "RSVP PIN", value: "LOVE26" }, { label: "Photowall PIN", value: "SNAP" }];
+    expect(pins(pinned)).toEqual(both);
+    expect(pins(pinned, { guest: { name: "Aunt Mei", rsvp_token: "tok" } })).toEqual(both);
+  });
+  it("leaves out the PIN of a feature that is off", () => {
+    expect(pins({ ...pinned, enable_open_rsvp: false }).map((p) => p.label)).toEqual(["Photowall PIN"]);
+    expect(pins({ ...pinned, enable_photowall: false }).map((p) => p.label)).toEqual(["RSVP PIN"]);
+    expect(pins(pinned, { photowallAvailable: false }).map((p) => p.label)).toEqual(["RSVP PIN"]);
+    expect(pins(wedding)).toEqual([]);
+  });
+  it("warns when a feature is on but its PIN can't be read", () => {
+    const missing = { ...pinned, rsvp_pin: undefined, photowall_pin: "" };
+    expect(pins(missing)).toEqual([]);
+    expect(inviteProblems(missing).warnings).toHaveLength(2);
+    expect(inviteProblems(missing, { photowallAvailable: false }).warnings).toHaveLength(1);
+    expect(inviteProblems(pinned).warnings).toEqual([]);
+  });
+});
+
 describe("inviteProblems", () => {
   it("passes a complete wedding", () => {
     expect(inviteProblems(wedding)).toEqual({ blocking: [], warnings: [] });

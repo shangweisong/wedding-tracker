@@ -13,6 +13,8 @@ const GOLD_DARK = "#8a6526";
 const TEXT_WIDTH = 860;
 const QR_BOX = 360;
 const QR_GAP = 72;
+const PIN_WIDTH = QR_BOX + 48; // stays clear of the neighbouring code's label
+const PIN_LINE = 44;
 
 // Canvas text doesn't trigger web font loading, so request each face first.
 // A failed load still leaves the fallback fonts usable.
@@ -60,7 +62,8 @@ export function drawInvite(canvas, content, qrCanvases) {
 
   const qrTop = 76;
   const labelHeight = 64;
-  const total = rows.reduce((sum, r) => sum + r.height, 0) + qrTop + QR_BOX + labelHeight;
+  const total = rows.reduce((sum, r) => sum + r.height, 0) + qrTop + QR_BOX + labelHeight
+    + content.pins.length * PIN_LINE;
   let y = (INVITE_HEIGHT - total) / 2;
 
   ctx.fillStyle = "#faf7f2";
@@ -90,6 +93,15 @@ export function drawInvite(canvas, content, qrCanvases) {
   y += qrTop;
   const count = content.codes.length;
   let x = centre - (count * QR_BOX + (count - 1) * QR_GAP) / 2;
+  // The PINs are asked for on the wedding site, so they sit under that code
+  // (always the first one).
+  content.pins.forEach((pin, i) => {
+    const text = `${pin.label}: ${pin.value}`;
+    const size = fitFontSize(text, { max: 28, min: 14, width: PIN_WIDTH, measure: measure(sans) });
+    ctx.font = sans(size);
+    ctx.fillStyle = BROWN;
+    ctx.fillText(text, x + QR_BOX / 2, y + QR_BOX + labelHeight + 34 + i * PIN_LINE);
+  });
   content.codes.forEach((code, i) => {
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = GOLD_LIGHT;

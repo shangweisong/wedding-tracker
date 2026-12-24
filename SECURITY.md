@@ -191,7 +191,9 @@ This project is configured so that:
   pre-filled RSVP, including their email and dietary notes, and change it. Send a guest's invite only to that guest, and
   use the general invite for group chats: its **Wedding Site** code contains no
   token. Invites are drawn in the couple's browser (`src/admin/drawInvite.js`),
-  so tokens are not sent to any QR or image service.
+  so tokens are not sent to any QR or image service. Every invite also prints
+  the RSVP and photowall PINs when those features are on, so a forwarded invite
+  shares them too; change the PIN in Wedding Setup if it spreads too far.
 
 - **Open RSVP is a deliberate widening of the anonymous surface**
   ([`0008_open_rsvp.sql`](supabase/migrations/0008_open_rsvp.sql), opt-in,

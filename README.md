@@ -77,7 +77,7 @@ Guests open it, fill in the form (name, attendance, meal choice, dietary needs, 
 
 **Updating an RSVP:** the confirmation email contains a unique `?token=` link. Clicking it reopens the form pre-filled with their previous answers. Submitting again updates their record. If a guest changes from confirmed to declined (or vice versa), you receive a notification email.
 
-**Sending digital invites:** the RSVP tab can also make a ready-to-send picture with your names, date and venue. **💌 General invite** has a **Wedding Site** QR code that opens your wedding page, which has its own RSVP button. **💌 Invite** on a guest's row addresses it to them and adds an **RSVP here** QR code with their personalised `?token=` link. You need a saved wedding page URL first (see the [User Guide](docs/USER_GUIDE.md#sending-digital-invites)).
+**Sending digital invites:** the RSVP tab can also make a ready-to-send picture with your names, date and venue. **💌 General invite** has a **Wedding Site** QR code that opens your wedding page, which has its own RSVP button. **💌 Invite** on a guest's row addresses it to them and adds an **RSVP here** QR code with their personalised `?token=` link. If open RSVP or the guest photowall is on, its PIN is printed under the **Wedding Site** code automatically. You need a saved wedding page URL first (see the [User Guide](docs/USER_GUIDE.md#sending-digital-invites)).
 
 **Sharing on paper:** the same tab can show the generic link or a guest's personalised link as a QR code, or print a sheet with a **Wedding Site** card and one **RSVP here** card per guest (see the User Guide).
 
