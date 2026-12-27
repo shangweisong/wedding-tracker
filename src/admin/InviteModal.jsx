@@ -2,15 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import { inviteContent, inviteProblems } from "../lib/invite.js";
 import { drawInvite, loadInviteFonts } from "./drawInvite.js";
-
-const styles = `
-  .invite-modal { max-width: 420px; max-height: calc(100vh - 40px); overflow-y: auto; text-align: center; }
-  .invite-modal .modal-title { margin-bottom: 12px; }
-  .invite-modal canvas.invite-preview { display: block; width: auto; height: auto; max-width: 100%; max-height: 60vh; margin: 0 auto; box-shadow: var(--shadow-lg); }
-  .invite-note { font-size: 12px; line-height: 1.5; color: var(--brown); margin-top: 12px; }
-  .invite-problem { font-size: 13px; line-height: 1.5; color: var(--red); background: var(--red-soft); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
-  .invite-modal .modal-actions { justify-content: center; flex-wrap: wrap; }
-`;
+import "./InviteModal.css";
 
 const photowallAvailable = import.meta.env.VITE_ENABLE_PHOTOWALL !== "false";
 const SHARE_SUPPORTED = typeof navigator !== "undefined" && !!navigator.canShare;
@@ -74,7 +66,6 @@ export default function InviteModal({ wedding, guest, filename, onClose, showToa
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <style>{styles}</style>
       <div className="modal invite-modal" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="modal-title">{title}</div>
         {[...blocking, ...warnings].map((p) => <div key={p} className="invite-problem">{p}</div>)}

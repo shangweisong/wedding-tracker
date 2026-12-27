@@ -1,0 +1,25 @@
+.catmgr-row {
+  display: grid; grid-template-columns: 1fr 120px 36px;
+  gap: 8px; align-items: center;
+}
+.catmgr-header {
+  display: grid; grid-template-columns: 1fr 120px 36px;
+  gap: 8px; font-size: 10px; text-transform: uppercase;
+  letter-spacing: 0.1em; color: var(--brown); opacity: 0.6; padding-bottom: 2px;
+}
+.catmgr-del {
+  width: 30px; height: 30px; border-radius: 6px; border: none; cursor: pointer;
+  background: transparent; font-size: 14px; color: var(--brown); opacity: 0.5;
+  transition: all 0.12s; display: flex; align-items: center; justify-content: center;
+}
+.catmgr-del:hover:not(:disabled) { opacity: 1; background: var(--red-soft); color: var(--red); }
+.catmgr-del:disabled { cursor: default; opacity: 0.2; }
+.catmgr-add {
+  display: flex; align-items: center; gap: 6px;
+  background: none; border: 1.5px dashed rgba(201,168,76,0.4);
+  border-radius: 8px; padding: 8px 12px; cursor: pointer;
+  font-family: 'DM Sans', sans-serif; font-size: 12px;
+  color: var(--brown); opacity: 0.7; width: 100%;
+  transition: all 0.15s; margin-top: 4px;
+}
+.catmgr-add:hover { opacity: 1; border-color: var(--gold); color: var(--gold-dark); }

@@ -1,13 +1,12 @@
-import { useState, useEffect, useCallback, useRef } from "react";
-import { QRCodeSVG } from "qrcode.react";
-import { buildPayNowPayload, normalizeMobile } from "../paynow";
+import { useState, useEffect, useCallback, useRef, lazy, Suspense } from "react";
+import { Link } from "react-router-dom";
 import { sb, isDemoMode, supabase, COUPLE_EMAIL, HELPER_EMAIL, getRole } from "../lib/supabase.js";
 import { applyCheckin } from "../lib/checkin.js";
 import { nextFreeDraw } from "../lib/draw.js";
 import { shouldPromptAngbao, applyAngbaoReceived } from "../lib/angbao.js";
 import { guestFetchPlan } from "../lib/guestSource.js";
 import { weddingFloorplansPlan } from "../lib/weddingSource.js";
-import { cleanName, cleanNotes, cleanTable, cleanParty, cleanAmount, MAX_ANGBAO } from "../lib/validation.js";
+import { cleanName, cleanNotes, cleanTable, cleanParty, cleanAmount } from "../lib/validation.js";
 import { parseCSV, dedupeGuestImports, toCSV, guestImportTemplateCSV } from "../lib/csv.js";
 import { formatTime } from "../lib/format.js";
 import { coupleName, cleanNameOrder } from "../lib/coupleName.js";
@@ -18,26 +17,28 @@ import { applyRsvpMirror, eventAnswers, eventAnswerWrite } from "../lib/eventEdi
 import { needsSentUpdate } from "../lib/invitationLog.js";
 import { mergePolledGuests } from "../lib/polling.js";
 import { Icon } from "../shared/icons.jsx";
-import { theme } from "../shared/theme.js";
-import RsvpTab from "./RsvpTab.jsx";
-import SeatingTab from "./SeatingTab.jsx";
-import WeddingSetupTab from "./WeddingSetupTab.jsx";
-import WeddingPageTab from "../wedding/WeddingPageTab.jsx";
-import WishesWrappedTab from "./WishesWrappedTab.jsx";
-import BudgetTab from "./BudgetTab.jsx";
-import RunsheetTab from "./RunsheetTab.jsx";
-import ChecklistTab from "./ChecklistTab.jsx";
-import PhotowallTab from "./PhotowallTab.jsx";
-import PhotowallSlideshowTab from "./PhotowallSlideshowTab.jsx";
-import FloorplanPanel from "./FloorplanPanel.jsx";
 import { normalizeFloorplans } from "../lib/floorplan.js";
+import "./AdminApp.css";
 
-// ─── PAYNOW CONFIG ────────────────────────────────────────────────────────────
-// The host's PayNow-linked mobile number and display name. These are NOT secret
-// (they ship in the bundle and are visible to anyone who scans the QR) — they are
-// simply the public payee details a guest would type to send an ang-bao.
-const PAYNOW_MOBILE = import.meta.env.VITE_PAYNOW_MOBILE || "";
-const PAYNOW_NAME = import.meta.env.VITE_PAYNOW_NAME || "";
+// Lazy-load admin tabs & panels (#114) so initial login and D-Day helper views
+// don't download Planning-only tabs (@dnd-kit, SeatingTab, BudgetTab, etc.).
+const RsvpTab = lazy(() => import("./RsvpTab.jsx"));
+const SeatingTab = lazy(() => import("./SeatingTab.jsx"));
+const WeddingSetupTab = lazy(() => import("./WeddingSetupTab.jsx"));
+const WeddingPageTab = lazy(() => import("../wedding/WeddingPageTab.jsx"));
+const WishesWrappedTab = lazy(() => import("./WishesWrappedTab.jsx"));
+const BudgetTab = lazy(() => import("./BudgetTab.jsx"));
+const RunsheetTab = lazy(() => import("./RunsheetTab.jsx"));
+const ChecklistTab = lazy(() => import("./ChecklistTab.jsx"));
+const PhotowallTab = lazy(() => import("./PhotowallTab.jsx"));
+const PhotowallSlideshowTab = lazy(() => import("./PhotowallSlideshowTab.jsx"));
+const FloorplanPanel = lazy(() => import("./FloorplanPanel.jsx"));
+
+const TAB_FALLBACK = (
+  <div className="empty">
+    <div className="empty-text">Loading…</div>
+  </div>
+);
 
 // ─── ANGBAO FEATURE TOGGLE ────────────────────────────────────────────────────
 // Set VITE_ENABLE_ANGBAO=false to hide all ang-bao tracking UI (stat pill,
@@ -76,749 +77,6 @@ const DEMO_WEDDING = {
   floorplans: [],
 };
 
-// ─── STYLES ───────────────────────────────────────────────────────────────────
-const styles = theme + `
-  .app { min-height: 100vh; overflow-x: hidden; }
-
-  /* HEADER */
-  .header {
-    background: var(--charcoal);
-    padding: 24px 32px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    box-shadow: 0 2px 20px rgba(0,0,0,0.3);
-  }
-  .header-left { display: flex; flex-direction: column; gap: 2px; }
-  .header-title {
-    font-family: 'Cormorant Garamond', serif;
-    font-size: 26px;
-    font-weight: 400;
-    color: var(--gold-light);
-    letter-spacing: 0.05em;
-  }
-  .header-subtitle { font-size: 11px; color: rgba(255,255,255,0.4); letter-spacing: 0.15em; text-transform: uppercase; }
-  .header-stats { display: flex; gap: 24px; align-items: center; }
-  .stat-pill {
-    display: flex; flex-direction: column; align-items: center;
-    padding: 8px 16px;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(201,168,76,0.2);
-    border-radius: 8px;
-  }
-  .stat-pill .num { font-size: 20px; font-weight: 500; color: var(--gold-light); font-family: 'Cormorant Garamond', serif; }
-  .stat-pill .lbl { font-size: 10px; color: rgba(255,255,255,0.4); text-transform: uppercase; letter-spacing: 0.1em; }
-  .demo-badge {
-    background: rgba(192,57,43,0.2);
-    border: 1px solid rgba(192,57,43,0.4);
-    color: #f1948a;
-    font-size: 11px;
-    padding: 4px 10px;
-    border-radius: 20px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-  .mode-toggle {
-    display: flex;
-    border: 1.5px solid rgba(201,168,76,0.35);
-    border-radius: 8px;
-    overflow: hidden;
-    flex-shrink: 0;
-  }
-  .mode-btn {
-    padding: 6px 14px;
-    border: none;
-    background: rgba(255,255,255,0.08);
-    cursor: pointer;
-    font-family: 'DM Sans', sans-serif;
-    font-size: 12px;
-    font-weight: 600;
-    color: rgba(255,255,255,0.55);
-    letter-spacing: 0.02em;
-    transition: all 0.15s;
-    white-space: nowrap;
-  }
-  .mode-btn + .mode-btn { border-left: 1.5px solid rgba(201,168,76,0.35); }
-  .mode-btn.active { background: var(--gold); color: var(--charcoal); }
-  .mode-btn:not(.active):hover { background: rgba(255,255,255,0.14); color: rgba(255,255,255,0.85); }
-
-  /* TOOLBAR */
-  .toolbar {
-    padding: 20px 32px;
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    align-items: center;
-    background: var(--warm-white);
-    border-bottom: 1px solid rgba(201,168,76,0.2);
-  }
-  .search-wrap {
-    flex: 1; min-width: 200px; max-width: 360px;
-    position: relative;
-  }
-  .search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; color: var(--brown); opacity: 0.5; }
-  .search-input {
-    width: 100%; padding: 10px 12px 10px 36px;
-    border: 1.5px solid rgba(201,168,76,0.3);
-    border-radius: 8px;
-    background: white;
-    font-family: 'DM Sans', sans-serif;
-    font-size: 14px;
-    color: var(--charcoal);
-    outline: none;
-    transition: border-color 0.2s;
-  }
-  .search-input:focus { border-color: var(--gold); }
-  .search-input::placeholder { color: rgba(92,74,42,0.4); }
-
-  .filter-tabs { display: flex; gap: 4px; background: white; border-radius: 8px; padding: 3px; border: 1.5px solid rgba(201,168,76,0.2); }
-  .filter-tab {
-    padding: 6px 14px; border-radius: 6px; border: none; cursor: pointer;
-    font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500;
-    background: transparent; color: var(--brown); transition: all 0.15s;
-  }
-  .filter-tab.active { background: var(--charcoal); color: var(--gold-light); }
-  .filter-tab-count { opacity: 0.55; font-size: 11px; }
-
-  .btn {
-    display: flex; align-items: center; gap: 6px;
-    padding: 9px 16px; border-radius: 8px; border: none; cursor: pointer;
-    font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
-    transition: all 0.15s; white-space: nowrap;
-  }
-  .btn svg { width: 14px; height: 14px; }
-  .btn-gold { background: var(--gold); color: white; }
-  .btn-gold:hover { background: var(--gold-dark); }
-  .btn-outline { background: white; color: var(--brown); border: 1.5px solid rgba(201,168,76,0.3); }
-  .btn-outline:hover { border-color: var(--gold); background: rgba(201,168,76,0.05); }
-  .btn-dark { background: var(--charcoal); color: var(--gold-light); }
-  .btn-sm { padding: 6px 10px; font-size: 12px; }
-  .btn-sm svg { width: 12px; height: 12px; }
-
-  /* TABS */
-  .view-tabs {
-    padding: 0 32px;
-    display: flex;
-    gap: 0;
-    border-bottom: 1px solid rgba(201,168,76,0.2);
-    background: var(--warm-white);
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-  .view-tabs::-webkit-scrollbar { display: none; }
-  .view-tab {
-    padding: 14px 20px; border: none; background: transparent; cursor: pointer;
-    font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
-    color: var(--brown); opacity: 0.6;
-    border-bottom: 2px solid transparent; margin-bottom: -1px;
-    transition: all 0.15s; display: flex; align-items: center; gap: 6px;
-  }
-  .view-tab svg { width: 14px; }
-  .view-tab.active { color: var(--charcoal); opacity: 1; border-bottom-color: var(--gold); }
-
-  /* GUEST LIST */
-  .content { padding: 24px 32px; }
-
-  .guest-grid { display: flex; flex-direction: column; gap: 8px; }
-
-  .guest-card {
-    background: white;
-    border-radius: var(--radius);
-    padding: 16px 20px;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    box-shadow: var(--shadow);
-    border: 1.5px solid transparent;
-    transition: all 0.2s;
-    animation: fadeIn 0.3s ease;
-  }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-  .guest-card:hover { border-color: rgba(201,168,76,0.3); box-shadow: var(--shadow-lg); }
-  .guest-card.checked-in { border-left: 3px solid var(--green); }
-  .guest-card.not-arrived { border-left: 3px solid rgba(201,168,76,0.3); }
-
-  .checkin-btn {
-    width: 48px; height: 48px; border-radius: 50%; border: 2px solid;
-    cursor: pointer; display: flex; align-items: center; justify-content: center;
-    transition: all 0.2s; flex-shrink: 0;
-  }
-  .checkin-btn svg { width: 16px; }
-  .checkin-btn.in { background: var(--green); border-color: var(--green); color: white; }
-  .checkin-btn.in:hover { background: #1e4d38; }
-  .checkin-btn.out { background: white; border-color: rgba(201,168,76,0.4); color: var(--gold); }
-  .checkin-btn.out:hover { border-color: var(--green); background: var(--green-soft); color: var(--green); }
-
-  .guest-info { flex: 1; min-width: 0; }
-  .guest-name { font-size: 15px; font-weight: 500; color: var(--charcoal); display: flex; align-items: center; gap: 6px; }
-  .vip-star { color: var(--gold); width: 12px; height: 12px; }
-  .guest-meta { font-size: 12px; color: var(--brown); opacity: 0.7; margin-top: 2px; display: flex; gap: 12px; }
-  .table-badge {
-    display: inline-flex; align-items: center; gap: 4px;
-    background: var(--warm-white); border: 1px solid rgba(201,168,76,0.2);
-    padding: 2px 8px; border-radius: 20px; font-size: 11px; color: var(--brown);
-  }
-  .time-badge { color: var(--green); font-size: 11px; }
-
-  .angbao-area { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-  .angbao-toggle {
-    display: flex; align-items: center; gap: 6px;
-    padding: 6px 12px; border-radius: 20px; border: 1.5px solid;
-    cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500;
-    transition: all 0.15s;
-  }
-  .angbao-toggle.given { background: rgba(192,57,43,0.08); border-color: rgba(192,57,43,0.3); color: var(--red); }
-  .angbao-toggle.not-given { background: white; border-color: rgba(201,168,76,0.2); color: rgba(92,74,42,0.5); }
-  .angbao-toggle:hover { border-color: var(--red); color: var(--red); background: var(--red-soft); }
-
-  .amount-input {
-    width: 80px; padding: 5px 8px; border: 1.5px solid rgba(201,168,76,0.3);
-    border-radius: 6px; font-family: 'DM Sans', sans-serif; font-size: 13px;
-    color: var(--charcoal); outline: none; background: var(--warm-white);
-  }
-  .amount-input:focus { border-color: var(--gold); background: white; }
-
-  .guest-actions { display: flex; gap: 4px; flex-shrink: 0; }
-  .icon-btn {
-    width: 40px; height: 40px; border-radius: 6px; border: none; cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    background: transparent; color: var(--brown); opacity: 0.7;
-    transition: all 0.15s;
-  }
-  .icon-btn svg { width: 14px; }
-  .icon-btn:hover { opacity: 1; background: var(--warm-white); }
-  .icon-btn.danger:hover { color: var(--red); background: var(--red-soft); }
-
-
-  /* PIN SCREEN */
-  .pin-screen {
-    min-height: 100vh; display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    background: var(--charcoal);
-    padding: 24px;
-  }
-  .pin-logo {
-    font-family: 'Cormorant Garamond', serif;
-    font-size: 36px; color: var(--gold-light);
-    margin-bottom: 6px; letter-spacing: 0.05em;
-  }
-  .pin-sub { font-size: 12px; color: rgba(255,255,255,0.3); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 48px; }
-  .pin-box {
-    background: rgba(255,255,255,0.05);
-    border: 1.5px solid rgba(201,168,76,0.2);
-    border-radius: 20px; padding: 36px 32px;
-    width: 100%; max-width: 340px;
-    display: flex; flex-direction: column; align-items: center; gap: 24px;
-  }
-  .pin-label { font-size: 13px; color: rgba(255,255,255,0.4); letter-spacing: 0.1em; text-transform: uppercase; }
-  .pin-dots { display: flex; gap: 14px; }
-  .pin-dot {
-    width: 14px; height: 14px; border-radius: 50%;
-    border: 2px solid rgba(201,168,76,0.4);
-    transition: all 0.15s;
-  }
-  .pin-dot.filled { background: var(--gold); border-color: var(--gold); transform: scale(1.1); }
-  .pin-dot.error { background: var(--red); border-color: var(--red); animation: shake 0.3s ease; }
-  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
-  .pin-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
-  .pin-key {
-    aspect-ratio: 1; border-radius: 12px; border: 1.5px solid rgba(201,168,76,0.15);
-    background: rgba(255,255,255,0.04); color: white;
-    font-family: 'Cormorant Garamond', serif; font-size: 24px; font-weight: 400;
-    cursor: pointer; transition: all 0.12s; display: flex; align-items: center; justify-content: center;
-  }
-  .pin-key:hover { background: rgba(201,168,76,0.12); border-color: rgba(201,168,76,0.4); }
-  .pin-key:active { transform: scale(0.93); background: rgba(201,168,76,0.2); }
-  .pin-key.del { font-size: 18px; color: rgba(255,255,255,0.4); }
-  .pin-key.del:hover { color: white; }
-  .pin-error { font-size: 13px; color: #f1948a; letter-spacing: 0.05em; min-height: 20px; }
-  .pin-input {
-    width: 100%; padding: 14px 16px; border-radius: 12px; box-sizing: border-box;
-    background: rgba(255,255,255,0.06); border: 1.5px solid rgba(201,168,76,0.25);
-    color: white; font-size: 16px; letter-spacing: 0.1em; text-align: center; outline: none;
-  }
-  .pin-input:focus { border-color: var(--gold); }
-  .pin-unlock {
-    width: 100%; padding: 14px; border-radius: 12px; border: none; cursor: pointer;
-    background: var(--gold); color: #1a1a1a; font-size: 15px; font-weight: 500; letter-spacing: 0.05em;
-  }
-  .pin-unlock:disabled { opacity: 0.5; cursor: default; }
-
-  /* PIN SCREEN → ROLE SELECTOR */
-  .pin-role-btns { display: flex; gap: 12px; width: 100%; }
-  .pin-role-btn {
-    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;
-    padding: 20px 12px; border-radius: 14px; border: 1.5px solid rgba(201,168,76,0.25);
-    background: rgba(255,255,255,0.04); color: white; cursor: pointer;
-    transition: all 0.15s;
-  }
-  .pin-role-btn:hover { background: rgba(201,168,76,0.1); border-color: rgba(201,168,76,0.5); }
-  .pin-role-icon { font-size: 28px; }
-  .pin-role-name { font-family: 'Cormorant Garamond', serif; font-size: 16px; font-weight: 500; color: var(--gold-light); }
-  .pin-role-desc { font-size: 11px; color: rgba(255,255,255,0.35); letter-spacing: 0.08em; text-transform: uppercase; }
-  .pin-back {
-    align-self: flex-start; background: none; border: none; cursor: pointer;
-    color: rgba(255,255,255,0.35); font-size: 13px; letter-spacing: 0.04em;
-    padding: 0; transition: color 0.15s;
-  }
-  .pin-back:hover { color: rgba(255,255,255,0.7); }
-
-  /* PIN SCREEN → PAYNOW LINK */
-  .pin-paylink {
-    margin-top: 28px; background: none; border: none; cursor: pointer;
-    color: var(--gold-light); font-family: 'DM Sans', sans-serif; font-size: 14px;
-    letter-spacing: 0.04em; text-decoration: underline; text-underline-offset: 4px;
-    opacity: 0.85; transition: opacity 0.15s;
-  }
-  .pin-paylink:hover { opacity: 1; }
-
-  /* PAYNOW SEND PAGE */
-  .pay-amount-input {
-    width: 100%; padding: 16px 16px 16px 38px; border-radius: 12px; box-sizing: border-box;
-    background: rgba(255,255,255,0.06); border: 1.5px solid rgba(201,168,76,0.25);
-    color: white; font-size: 22px; letter-spacing: 0.02em; text-align: center; outline: none;
-    font-family: 'Cormorant Garamond', serif;
-  }
-  .pay-amount-input:focus { border-color: var(--gold); }
-  .pay-amount-wrap { position: relative; width: 100%; }
-  .pay-amount-wrap .pay-currency {
-    position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
-    color: rgba(255,255,255,0.45); font-size: 15px; font-family: 'DM Sans', sans-serif;
-  }
-  .pay-quick { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-  .pay-quick button {
-    background: rgba(255,255,255,0.05); border: 1.5px solid rgba(201,168,76,0.25);
-    color: var(--gold-light); border-radius: 20px; padding: 7px 14px; cursor: pointer;
-    font-family: 'DM Sans', sans-serif; font-size: 13px; transition: all 0.12s;
-  }
-  .pay-quick button:hover { background: rgba(201,168,76,0.15); border-color: rgba(201,168,76,0.5); }
-  .pay-qr {
-    background: white; padding: 18px; border-radius: 16px;
-    display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 8px 30px rgba(0,0,0,0.25);
-  }
-  .pay-qr-meta { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  .pay-qr-amount {
-    font-family: 'Cormorant Garamond', serif; font-size: 32px; color: var(--gold-light);
-  }
-  .pay-qr-to { font-size: 12px; color: rgba(255,255,255,0.5); letter-spacing: 0.05em; }
-  .pay-hint { font-size: 13px; color: rgba(255,255,255,0.55); text-align: center; line-height: 1.6; max-width: 280px; }
-  .pay-lock {
-    font-size: 11px; color: var(--gold); letter-spacing: 0.08em; text-transform: uppercase;
-    border: 1px solid rgba(201,168,76,0.3); border-radius: 20px; padding: 4px 12px;
-  }
-  .pay-error { font-size: 13px; color: #f1948a; text-align: center; min-height: 18px; }
-  .pay-back {
-    background: none; border: none; cursor: pointer; color: rgba(255,255,255,0.45);
-    font-family: 'DM Sans', sans-serif; font-size: 14px; letter-spacing: 0.04em;
-    margin-top: 24px; transition: color 0.15s;
-  }
-  .pay-back:hover { color: var(--gold-light); }
-  .pay-upload {
-    width: 100%; margin-top: 8px; padding-top: 22px;
-    border-top: 1px solid rgba(201,168,76,0.18);
-    display: flex; flex-direction: column; align-items: center; gap: 14px;
-  }
-  .pay-upload-title {
-    font-family: 'Cormorant Garamond', serif; font-size: 20px; color: var(--gold-light);
-  }
-  .pay-file {
-    width: 100%; box-sizing: border-box; color: rgba(255,255,255,0.6); font-size: 13px;
-    font-family: 'DM Sans', sans-serif;
-  }
-  .pay-file::file-selector-button {
-    margin-right: 10px; padding: 8px 12px; border-radius: 10px; cursor: pointer;
-    background: rgba(255,255,255,0.06); border: 1.5px solid rgba(201,168,76,0.25);
-    color: var(--gold-light); font-family: 'DM Sans', sans-serif; font-size: 13px;
-  }
-  .pay-upload-done {
-    font-size: 14px; color: #82d9a0; text-align: center; line-height: 1.6; max-width: 270px;
-  }
-
-  /* DRAW NUMBER BADGE */
-  .draw-badge {
-    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
-    background: rgba(201,168,76,0.14); border: 1px solid rgba(201,168,76,0.4);
-    color: var(--gold-dark); border-radius: 20px; padding: 2px 9px;
-    font-size: 12px; font-weight: 600; letter-spacing: 0.03em;
-  }
-
-  /* SUBMISSIONS (guest-uploaded receipts) */
-  .subs-list { display: flex; flex-direction: column; gap: 12px; max-width: 760px; margin: 0 auto; }
-  .sub-row {
-    display: flex; align-items: center; gap: 14px; background: white;
-    border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow);
-    border: 1.5px solid rgba(201,168,76,0.15);
-  }
-  .sub-row.is-approved { opacity: 0.6; }
-  .sub-row.is-rejected { opacity: 0.5; }
-  .sub-name { font-weight: 600; font-size: 15px; color: var(--charcoal); }
-  .sub-meta { font-size: 12px; color: var(--brown); opacity: 0.65; margin-top: 2px; }
-  .sub-claim { font-family: 'Cormorant Garamond', serif; font-size: 22px; color: var(--gold-dark); }
-  .sub-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-  .sub-status {
-    font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
-    padding: 4px 10px; border-radius: 20px;
-  }
-  .sub-status.approved { background: rgba(130,217,160,0.18); color: #2e7d4f; }
-  .sub-status.rejected { background: rgba(241,148,138,0.18); color: #b53f30; }
-  .sub-pill {
-    font-size: 11px; background: var(--red); color: white; border-radius: 20px;
-    padding: 1px 7px; margin-left: 6px; font-weight: 600;
-  }
-
-  /* APPROVE MODAL guest picker */
-  .approve-claim { background: var(--warm-white); border-radius: 10px; padding: 12px 14px; margin-bottom: 6px; }
-  .guest-pick-list { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-  .guest-pick {
-    text-align: left; background: var(--warm-white); border: 1.5px solid transparent;
-    border-radius: 10px; padding: 10px 12px; cursor: pointer; font-family: 'DM Sans', sans-serif;
-    color: var(--charcoal); font-size: 14px; transition: all 0.12s;
-  }
-  .guest-pick:hover { border-color: var(--gold); background: white; }
-
-  /* GUEST QUICK POPUP */
-  .table-guest-name-btn {
-    background: none; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif;
-    font-size: 13px; color: var(--charcoal); text-align: left; flex: 1;
-    padding: 3px 6px; border-radius: 6px; transition: all 0.15s;
-  }
-  .table-guest-name-btn:hover { background: var(--warm-white); color: var(--gold-dark); }
-  .guest-quick-popup {
-    position: absolute; left: 0; top: calc(100% + 4px);
-    background: white; border-radius: 12px; padding: 16px;
-    box-shadow: 0 8px 32px rgba(44,36,22,0.18);
-    border: 1.5px solid rgba(201,168,76,0.2);
-    z-index: 200; min-width: 240px;
-    animation: popIn 0.15s ease;
-  }
-  @keyframes popIn { from { opacity: 0; transform: translateY(-6px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
-  .popup-name { font-weight: 600; font-size: 14px; color: var(--charcoal); margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(201,168,76,0.15); }
-  .popup-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-  .popup-label { font-size: 12px; color: var(--brown); opacity: 0.7; }
-  .popup-amount { width: 90px; padding: 6px 8px; border: 1.5px solid rgba(201,168,76,0.3); border-radius: 6px; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--charcoal); outline: none; }
-  .popup-amount:focus { border-color: var(--gold); }
-
-  /* TABLE VIEW */
-  .tables-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
-  .table-card {
-    background: white; border-radius: var(--radius); padding: 20px;
-    box-shadow: var(--shadow); border: 1.5px solid rgba(201,168,76,0.15);
-  }
-  .table-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-  .table-title { font-family: 'Cormorant Garamond', serif; font-size: 18px; font-weight: 500; color: var(--charcoal); }
-  .table-count { font-size: 12px; color: var(--brown); opacity: 0.6; }
-  .table-progress { height: 4px; background: var(--warm-white); border-radius: 2px; margin-bottom: 14px; overflow: hidden; }
-  .table-progress-bar { height: 100%; background: var(--gold); border-radius: 2px; transition: width 0.4s ease; }
-  .table-guests { display: flex; flex-direction: column; gap: 8px; }
-  .table-guest-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .table-guest-name { font-size: 13px; color: var(--charcoal); }
-  .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-  .status-dot.in { background: var(--green); }
-  .status-dot.out { background: rgba(201,168,76,0.4); }
-
-  /* MODAL */
-  .modal-overlay {
-    position: fixed; inset: 0; background: rgba(44,36,22,0.6);
-    display: flex; align-items: center; justify-content: center;
-    z-index: 1000; padding: 20px;
-    animation: fadeOverlay 0.15s ease;
-  }
-  @keyframes fadeOverlay { from { opacity: 0; } to { opacity: 1; } }
-  .modal {
-    background: white; border-radius: 16px; padding: 32px;
-    width: 100%; max-width: 480px;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
-    animation: slideUp 0.2s ease;
-  }
-  @keyframes slideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
-  .modal-title { font-family: 'Cormorant Garamond', serif; font-size: 22px; margin-bottom: 24px; color: var(--charcoal); }
-  .form-grid { display: flex; flex-direction: column; gap: 16px; }
-  .form-row { display: flex; gap: 12px; }
-  .form-group { display: flex; flex-direction: column; gap: 6px; flex: 1; }
-  .form-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--brown); font-weight: 500; }
-  .form-input {
-    padding: 10px 12px; border: 1.5px solid rgba(201,168,76,0.3);
-    border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 14px;
-    color: var(--charcoal); outline: none; background: var(--warm-white);
-    transition: border-color 0.15s;
-  }
-  .form-input:focus { border-color: var(--gold); background: white; }
-  .checkbox-label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; }
-  .checkbox-label input { width: 16px; height: 16px; accent-color: var(--gold); cursor: pointer; }
-  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 24px; }
-
-  /* SETUP PANEL */
-  .setup-panel {
-    background: linear-gradient(135deg, var(--charcoal) 0%, #3d3020 100%);
-    border-radius: var(--radius); padding: 28px; margin-bottom: 24px;
-    border: 1px solid rgba(201,168,76,0.2);
-  }
-  .setup-title { font-family: 'Cormorant Garamond', serif; font-size: 20px; color: var(--gold-light); margin-bottom: 8px; }
-  .setup-steps { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
-  .setup-step { display: flex; gap: 12px; align-items: flex-start; }
-  .step-num { width: 24px; height: 24px; border-radius: 50%; background: var(--gold); color: white; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
-  .step-text { font-size: 13px; color: rgba(255,255,255,0.7); line-height: 1.6; }
-  .step-text code { background: rgba(255,255,255,0.1); padding: 1px 6px; border-radius: 4px; font-size: 12px; color: var(--gold-light); font-family: monospace; }
-
-  /* EMPTY STATE */
-  .empty { text-align: center; padding: 60px 20px; color: var(--brown); opacity: 0.5; }
-  .empty-icon { font-size: 40px; margin-bottom: 12px; }
-  .empty-text { font-family: 'Cormorant Garamond', serif; font-size: 18px; }
-  .empty-sub { font-size: 13px; margin-top: 4px; }
-
-  /* TOAST */
-  .toast {
-    position: fixed; bottom: 24px; right: 24px;
-    background: var(--charcoal); color: var(--gold-light);
-    padding: 12px 20px; border-radius: 8px;
-    font-size: 13px; font-weight: 500;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
-    z-index: 2000; animation: slideToast 0.2s ease;
-    border-left: 3px solid var(--gold);
-    display: flex; align-items: center; gap: 16px;
-  }
-  .toast-undo {
-    background: transparent; border: 1px solid var(--gold);
-    color: var(--gold-light); cursor: pointer;
-    font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600;
-    padding: 4px 12px; border-radius: 6px; letter-spacing: 0.05em;
-    text-transform: uppercase;
-  }
-  .toast-undo:hover { background: var(--gold); color: #1a1a1a; }
-  @keyframes slideToast { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
-
-  /* GEAR BUTTON (header settings) */
-  .gear-btn {
-    width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0;
-    border: 1.5px solid rgba(201,168,76,0.3); background: rgba(255,255,255,0.06);
-    color: rgba(255,255,255,0.55); cursor: pointer;
-    display: flex; align-items: center; justify-content: center; transition: all 0.15s;
-  }
-  .gear-btn svg { width: 16px; height: 16px; }
-  .gear-btn:hover { background: rgba(201,168,76,0.15); border-color: rgba(201,168,76,0.5); color: var(--gold-light); }
-
-  /* WEDDING SETUP MODAL */
-  .setup-modal-overlay {
-    position: fixed; inset: 0; background: rgba(44,36,22,0.75);
-    display: flex; align-items: flex-start; justify-content: center;
-    z-index: 1000; padding: 40px 20px 20px;
-    overflow-y: auto; animation: fadeOverlay 0.15s ease;
-  }
-  .setup-modal { width: 100%; max-width: 680px; animation: slideUp 0.2s ease; }
-  .setup-modal-hd {
-    display: flex; align-items: center; justify-content: space-between;
-    padding-bottom: 14px;
-  }
-  .setup-modal-hd-title {
-    font-family: 'Cormorant Garamond', serif; font-size: 22px; color: white; font-weight: 400;
-  }
-  .setup-modal-close {
-    width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
-    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18);
-    color: rgba(255,255,255,0.75); cursor: pointer;
-    display: flex; align-items: center; justify-content: center; transition: all 0.15s;
-  }
-  .setup-modal-close svg { width: 14px; height: 14px; }
-  .setup-modal-close:hover { background: rgba(255,255,255,0.2); color: white; }
-
-  /* RESPONSIVE */
-  @media (max-width: 640px) {
-    .header { padding: 12px 16px; flex-wrap: wrap; gap: 10px; }
-    .header-stats { flex-wrap: wrap; gap: 8px; width: 100%; }
-    .stat-pill { padding: 6px 10px; }
-    .toolbar { padding: 12px 16px; }
-    .content { padding: 16px; }
-    .view-tabs { padding: 0 12px; }
-    .view-tab { padding: 12px 14px; font-size: 12px; white-space: nowrap; }
-    /* Stack the guest card: check-in + name on top, actions wrap below,
-       so controls never overflow a single cramped row on a phone. */
-    .guest-card { flex-wrap: wrap; gap: 12px; }
-    .guest-info { flex-basis: calc(100% - 64px); }
-    .angbao-area { width: 100%; justify-content: space-between; }
-    .amount-input { width: 100%; max-width: 120px; }
-    .guest-actions { margin-left: auto; }
-    .toast { left: 16px; right: 16px; bottom: 16px; justify-content: space-between; }
-  }
-`;
-
-// ─── PAYNOW ANG-BAO PAGE (public) ─────────────────────────────────────────────
-// A login-free page where a guest types an amount and gets a PayNow QR, pre-filled
-// with that amount and locked, pointing to the host's PayNow mobile. The guest
-// scans it with their banking app to send the ang-bao. Everything is generated in
-// the browser — no backend, no payment provider, no fees.
-const QUICK_AMOUNTS = [20, 50, 88, 168, 288];
-
-// Optional guest receipt upload limits (mirrored by the bucket's own caps).
-const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
-const RECEIPT_TYPES = ["image/png", "image/jpeg", "image/webp", "image/heic", "image/heif", "application/pdf"];
-
-function PayNowPage({ onBack, wedding }) {
-  const [amountText, setAmountText] = useState("");
-  const configured = !!normalizeMobile(PAYNOW_MOBILE);
-  const rawAmount = parseFloat(amountText);
-  const tooLarge = Number.isFinite(rawAmount) && rawAmount > MAX_ANGBAO;
-  const amount = cleanAmount(amountText); // 0 when invalid / empty
-  const payload = configured && !tooLarge && amount > 0
-    ? buildPayNowPayload({ mobile: PAYNOW_MOBILE, amount, merchantName: PAYNOW_NAME, editable: false })
-    : "";
-
-  // ── Optional: let the guest upload their transfer receipt for faster
-  // confirmation. Purely opt-in — they can ignore this and just show reception
-  // the receipt in person. Only available when the database is configured.
-  const dbEnabled = !!supabase;
-  const [guestName, setGuestName] = useState("");
-  const [receiptFile, setReceiptFile] = useState(null);
-  const [uploadState, setUploadState] = useState("idle"); // idle | sending | done | error
-  const [uploadError, setUploadError] = useState("");
-
-  const submitReceipt = async () => {
-    const nm = cleanName(guestName);
-    if (!nm) { setUploadError("Please enter your name."); return; }
-    if (!receiptFile) { setUploadError("Please choose your receipt file."); return; }
-    if (receiptFile.size > MAX_RECEIPT_BYTES) { setUploadError("That file is too large (max 5 MB)."); return; }
-    if (!RECEIPT_TYPES.includes(receiptFile.type)) { setUploadError("Please upload an image or PDF."); return; }
-    setUploadState("sending");
-    setUploadError("");
-    try {
-      const ext = (receiptFile.name.split(".").pop() || "dat").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8);
-      const path = `${crypto.randomUUID()}.${ext || "dat"}`;
-      const up = await supabase.storage.from("receipts").upload(path, receiptFile, {
-        contentType: receiptFile.type, upsert: false,
-      });
-      if (up.error) throw up.error;
-      const ins = await supabase.from("submissions").insert({
-        guest_name: nm, claimed_amount: amount, receipt_path: path,
-      });
-      if (ins.error) throw ins.error;
-      setUploadState("done");
-    } catch {
-      setUploadState("error");
-      setUploadError("Upload failed — please just show your receipt to reception instead.");
-    }
-  };
-
-  return (
-    <>
-      <style>{styles}</style>
-      <div className="pin-screen">
-        <div className="pin-logo">
-          {`♡ ${coupleName(wedding, { fallback: "Send a Gift" })}`}
-        </div>
-        <div className="pin-sub">PayNow · No app sign-in needed</div>
-
-        <div className="pin-box">
-          {!configured ? (
-            <div className="pay-hint">
-              PayNow isn’t set up yet. The couple needs to add their PayNow mobile
-              number before gifts can be sent here.
-            </div>
-          ) : (
-            <>
-              <div className="pin-label">Enter your gift amount</div>
-
-              <div className="pay-amount-wrap">
-                <span className="pay-currency">S$</span>
-                <input
-                  className="pay-amount-input"
-                  type="number"
-                  inputMode="decimal"
-                  min="1"
-                  step="1"
-                  autoFocus
-                  value={amountText}
-                  onChange={(e) => setAmountText(e.target.value)}
-                  placeholder="88"
-                />
-              </div>
-
-              <div className="pay-quick">
-                {QUICK_AMOUNTS.map((a) => (
-                  <button key={a} type="button" onClick={() => setAmountText(String(a))}>
-                    ${a}
-                  </button>
-                ))}
-              </div>
-
-              <div className="pay-error">{tooLarge ? "That amount is too large." : ""}</div>
-
-              {payload ? (
-                <>
-                  <div className="pay-qr">
-                    <QRCodeSVG value={payload} size={224} level="M" marginSize={0} />
-                  </div>
-                  <div className="pay-qr-meta">
-                    <div className="pay-qr-amount">S${amount.toFixed(2)}</div>
-                    {PAYNOW_NAME && <div className="pay-qr-to">to {PAYNOW_NAME}</div>}
-                    <div className="pay-lock">🔒 Amount locked</div>
-                  </div>
-                  <div className="pay-hint">
-                    Open your banking app, scan this PayNow QR, and confirm — the
-                    amount is already filled in for you. 💝
-                  </div>
-                </>
-              ) : (
-                <div className="pay-hint">
-                  Type an amount above to generate your PayNow QR code.
-                </div>
-              )}
-
-              {dbEnabled && (
-                <div className="pay-upload">
-                  <div className="pay-upload-title">Already paid?</div>
-                  <div className="pay-hint" style={{ maxWidth: "260px" }}>
-                    Optional — upload your transfer receipt so reception can confirm
-                    your lucky-draw number faster. You can skip this and simply show
-                    your receipt in person.
-                  </div>
-
-                  {uploadState === "done" ? (
-                    <div className="pay-upload-done">
-                      ✓ Thanks, {cleanName(guestName)}! Reception will confirm your
-                      lucky-draw number shortly.
-                    </div>
-                  ) : (
-                    <>
-                      <input
-                        className="pin-input"
-                        type="text"
-                        placeholder="Your name (as on the guest list)"
-                        value={guestName}
-                        onChange={(e) => { setGuestName(e.target.value); setUploadError(""); }}
-                      />
-                      <input
-                        className="pay-file"
-                        type="file"
-                        accept="image/*,application/pdf"
-                        onChange={(e) => { setReceiptFile(e.target.files?.[0] || null); setUploadError(""); }}
-                      />
-                      <div className="pay-error">{uploadError}</div>
-                      <button
-                        type="button"
-                        className="pin-unlock"
-                        onClick={submitReceipt}
-                        disabled={uploadState === "sending"}
-                      >
-                        {uploadState === "sending" ? "Uploading…" : "Upload receipt"}
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-
-        <button className="pay-back" onClick={onBack}>← Back</button>
-      </div>
-    </>
-  );
-}
-
 // ─── MAIN APP ─────────────────────────────────────────────────────────────────
 export default function WeddingTracker() {
   const [unlocked, setUnlocked] = useState(isDemoMode);
@@ -849,7 +107,6 @@ export default function WeddingTracker() {
   // rsvp_message, so the D-Day Wishes tab lazily fetches the read-only
   // get_wishes_guests projection on first open. null = not fetched yet.
   const [wishesGuests, setWishesGuests] = useState(null);
-  const [route, setRoute] = useState(() => window.location.hash.replace(/^#\/?/, ""));
   const [submissions, setSubmissions] = useState([]);
   const [approveSub, setApproveSub] = useState(null); // submission being reviewed
   const [approveSearch, setApproveSearch] = useState("");
@@ -867,13 +124,6 @@ export default function WeddingTracker() {
   const [safeDeleteEnabled, setSafeDeleteEnabled] = useState(
     () => localStorage.getItem("safeDelete") !== "false"
   );
-
-  // Hash-based routing: "#pay" opens the public ang-bao QR page (no login needed).
-  useEffect(() => {
-    const onHashChange = () => setRoute(window.location.hash.replace(/^#\/?/, ""));
-    window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
-  }, []);
 
   // Guests with an in-flight write (or a focused amount input) must not be
   // overwritten by the 5-second poll, or a helper's keystrokes get clobbered.
@@ -1056,15 +306,6 @@ export default function WeddingTracker() {
         return normalizeFloorplans(raw);
       };
 
-      // When locked (only reachable from public #pay), only fetch the anon-safe
-      // wedding config for couple-name branding — skip all authenticated RPCs.
-      if (!unlocked) {
-        const rows = await sb.rpc("get_wedding_config", {});
-        const base = Array.isArray(rows) && rows.length ? rows[0] : null;
-        if (generation === weddingLoadGeneration.current) setWedding(base);
-        return;
-      }
-
       // Parallelize independent wedding config RPCs so admin load takes 1 RTT
       // instead of 6 sequential round trips. Couple-only RPCs are skipped for
       // helpers (they would return 0 rows anyway).
@@ -1101,9 +342,9 @@ export default function WeddingTracker() {
         showToast("Failed to load wedding details");
       }
     }
-    // A role/unlock flip re-creates this callback: signing in triggers the full
-    // parallel config load, and helper sign-in uses get_wedding_floorplans.
-  }, [role, unlocked]);
+    // A role flip re-creates this callback: helper sign-in uses
+    // get_wedding_floorplans instead of the couple-only direct select.
+  }, [role]);
 
   const loadEvents = useCallback(async () => {
     if (isDemoMode) return; // demo events are edited locally, not persisted
@@ -1150,15 +391,13 @@ export default function WeddingTracker() {
     }
   }, [role]);
 
-  const needsPublicWedding = route === "pay" && ANGBAO_ENABLED;
   useEffect(() => {
-    if (!unlocked && !needsPublicWedding) return;
+    if (!unlocked) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadWedding();
-    if (!unlocked) return;
     loadEvents();
     loadDuplicates();
-  }, [unlocked, needsPublicWedding, loadWedding, loadEvents, loadDuplicates]);
+  }, [unlocked, loadWedding, loadEvents, loadDuplicates]);
 
   // Guests are polled but event answers aren't, so refetch them whenever anyone's
   // RSVP changes. Otherwise the per-event counts lag behind the overall totals.
@@ -1981,18 +1220,9 @@ export default function WeddingTracker() {
     return Math.round((weddingUtc - todayUtc) / 86_400_000);
   })();
 
-  // Public ang-bao page — intentionally no auth check. Guests need to reach
-  // this page to send an ang-bao without a helper account. When the angbao
-  // feature is disabled it is never rendered; the route falls through to the
-  // normal helper app instead.
-  if (route === "pay" && ANGBAO_ENABLED) {
-    return <PayNowPage onBack={() => { window.location.hash = ""; }} wedding={wedding} />;
-  }
-
   if (!unlocked) {
     return (
       <>
-        <style>{styles}</style>
         <div className="pin-screen">
           <div className="pin-logo">♡ Wedding Day</div>
           <div className="pin-sub">Guest Attendance Tracker</div>
@@ -2036,9 +1266,9 @@ export default function WeddingTracker() {
             </form>
           )}
           {ANGBAO_ENABLED && (
-            <button className="pin-paylink" onClick={() => { window.location.hash = "pay"; }}>
+            <Link to="/pay" className="pin-paylink">
               Send a gift · Ang-Bao →
-            </button>
+            </Link>
           )}
         </div>
       </>
@@ -2047,7 +1277,6 @@ export default function WeddingTracker() {
 
   return (
     <>
-      <style>{styles}</style>
       <div className="app">
 
         {/* HEADER */}
@@ -2260,6 +1489,7 @@ export default function WeddingTracker() {
 
         {/* CONTENT */}
         <div className="content">
+          <Suspense fallback={TAB_FALLBACK}>
           {isDemoMode && (
             <div className="setup-panel">
               <div className="setup-title">🔧 Connect to Supabase for multi-device sync</div>
@@ -2541,6 +1771,7 @@ export default function WeddingTracker() {
               ))}
             </div>
           )}
+          </Suspense>
         </div>
 
         {/* ANGBAO PROMPT — asked on every check-in while angbao is enabled, so
@@ -2678,13 +1909,15 @@ export default function WeddingTracker() {
                   <Icon.X />
                 </button>
               </div>
-              <WeddingSetupTab
-                wedding={wedding}
-                events={weddingEvents}
-                onSaveEvents={saveEvents}
-                onSave={async (form) => { const ok = await saveWedding(form); if (ok) setSetupOpen(false); }}
-                showToast={showToast}
-              />
+              <Suspense fallback={TAB_FALLBACK}>
+                <WeddingSetupTab
+                  wedding={wedding}
+                  events={weddingEvents}
+                  onSaveEvents={saveEvents}
+                  onSave={async (form) => { const ok = await saveWedding(form); if (ok) setSetupOpen(false); }}
+                  showToast={showToast}
+                />
+              </Suspense>
             </div>
           </div>
         )}

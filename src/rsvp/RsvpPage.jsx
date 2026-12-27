@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { sb, isDemoMode } from "../lib/supabase.js";
-import { theme } from "../shared/theme.js";
 import { cleanName, cleanNotes, cleanParty, cleanRelationshipGroup, cleanFriendSubgroup, cleanEmail, cleanSpeech } from "../lib/validation.js";
 import { LOCALES, useLocale } from "../i18n/index.jsx";
 import { localizeWedding, TRANSLATABLE_FIELDS } from "../i18n/content.js";
@@ -16,6 +15,7 @@ import { publishedWeddingPath } from "../lib/invite.js";
 import { buildIcsDataUrl } from "./buildIcs.js";
 import LanguageSwitcher from "../i18n/LanguageSwitcher.jsx";
 import { Heart, EnvelopeSimple, LockSimple } from "@phosphor-icons/react";
+import "./RsvpPage.css";
 
 const MEAL_OPTIONS = [
   { value: "Halal", labelKey: "rsvp.meal.Halal" },
@@ -44,235 +44,6 @@ const FRIEND_SUBGROUP_OPTIONS = [
 const FUN_RELATIONSHIP_OPTION = { value: "complicated", labelKey: "rsvp.rel.complicated" };
 const FUN_FRIEND_SUBGROUP_OPTION = { value: "secret", labelKey: "rsvp.friend.secret" };
 
-
-const styles = theme + `
-  .rsvp-wrap {
-    min-height: 100vh; display: flex; align-items: center;
-    justify-content: center; padding: 24px;
-  }
-  .rsvp-card {
-    background: white; border-radius: 20px; padding: 40px 36px;
-    width: 100%; max-width: 480px;
-    box-shadow: var(--shadow-lg); border: 1.5px solid rgba(201,168,76,0.15);
-    animation: rsvpCardIn 0.45s ease both;
-  }
-  @keyframes rsvpCardIn {
-    from { opacity: 0; transform: translateY(18px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-  .rsvp-logo {
-    font-family: 'Cormorant Garamond', serif; font-size: 32px;
-    color: var(--gold-dark); text-align: center; margin-bottom: 8px;
-  }
-  .rsvp-logo-heart {
-    display: inline-block; margin-right: 5px;
-    animation: rsvpPulse 2.5s ease-in-out 2;
-  }
-  @keyframes rsvpPulse {
-    0%, 100% { transform: scale(1); }
-    50%       { transform: scale(1.15); }
-  }
-  @keyframes rsvp-spin { to { transform: rotate(360deg); } }
-  .rsvp-divider { height: 1px; background: rgba(201,168,76,0.2); margin-bottom: 24px; }
-
-  .rsvp-label {
-    display: block; font-size: 11px; text-transform: uppercase;
-    letter-spacing: 0.1em; color: var(--brown); font-weight: 500; margin-bottom: 8px;
-  }
-  .rsvp-field { margin-bottom: 20px; }
-
-  .rsvp-input {
-    width: 100%; padding: 11px 13px; box-sizing: border-box;
-    border: 1.5px solid rgba(201,168,76,0.3); border-radius: 8px;
-    font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--charcoal);
-    outline: none; background: var(--warm-white); transition: border-color 0.15s;
-  }
-  .rsvp-input:focus { border-color: var(--gold); background: white; }
-  .rsvp-input::placeholder { color: rgba(92,74,42,0.55); }
-  textarea.rsvp-input { resize: vertical; min-height: 80px; }
-
-  .attend-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .attend-btn {
-    padding: 14px; border-radius: 10px;
-    border: 1.5px solid rgba(201,168,76,0.25); background: white;
-    cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 14px;
-    font-weight: 500; color: var(--brown); transition: all 0.15s; text-align: center;
-  }
-  .attend-btn:hover { border-color: var(--gold); }
-  .attend-btn.yes.active { background: rgba(201,168,76,0.1); border-color: var(--gold); color: var(--gold-dark); }
-  .attend-btn.no.active  { background: rgba(44,36,22,0.06); border-color: rgba(44,36,22,0.3); color: var(--charcoal); }
-
-  .meal-opts { display: flex; flex-direction: column; gap: 8px; }
-  .meal-opt {
-    display: flex; align-items: center; gap: 12px; padding: 12px 14px;
-    border-radius: 10px; border: 1.5px solid rgba(201,168,76,0.2);
-    cursor: pointer; transition: all 0.15s; font-size: 14px; color: var(--charcoal);
-  }
-  .meal-opt:hover { border-color: var(--gold); }
-  .meal-opt.active { background: rgba(201,168,76,0.08); border-color: var(--gold); }
-  .meal-radio {
-    width: 16px; height: 16px; border-radius: 50%;
-    border: 2px solid rgba(201,168,76,0.4); flex-shrink: 0;
-    display: flex; align-items: center; justify-content: center; transition: all 0.15s;
-  }
-  .meal-opt.active .meal-radio { border-color: var(--gold); background: var(--gold); }
-  .meal-radio-dot { width: 6px; height: 6px; border-radius: 50%; background: white; }
-
-  .rsvp-error {
-    font-size: 13px; color: var(--red); margin-bottom: 16px;
-    padding: 10px 13px; background: var(--red-soft);
-    border-radius: 8px; border-left: 3px solid var(--red);
-  }
-
-  .rsvp-submit {
-    width: 100%; padding: 14px; border-radius: 50px; border: none;
-    background: var(--gold); color: white; cursor: pointer;
-    font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500;
-    transition: background 0.15s; letter-spacing: 0.06em; margin-top: 4px;
-  }
-  .rsvp-submit:hover { background: var(--gold-dark); }
-  .rsvp-submit:disabled { opacity: 0.6; cursor: default; }
-
-  .rsvp-confirm { text-align: center; }
-  .rsvp-confirm-heart {
-    margin-bottom: 16px;
-    display: flex; justify-content: center; align-items: center;
-  }
-  .rsvp-confirm-title {
-    font-family: 'Cormorant Garamond', serif; font-size: 36px;
-    color: var(--charcoal); margin-bottom: 8px; font-weight: 300; line-height: 1.1;
-  }
-  .rsvp-confirm-name {
-    font-family: 'Cormorant Garamond', serif; font-size: 20px;
-    color: var(--gold-dark); font-style: italic; margin-bottom: 14px;
-  }
-  .rsvp-confirm-msg { font-size: 14px; color: var(--brown); opacity: 0.8; line-height: 1.7; margin-bottom: 20px; }
-  .rsvp-confirm-details {
-    display: flex; flex-direction: column; gap: 6px;
-    padding: 14px 18px; border-radius: 10px;
-    background: var(--warm-white); border: 1px solid rgba(201,168,76,0.2);
-  }
-  .rsvp-confirm-detail-row { font-size: 13px; color: var(--brown); line-height: 1.5; }
-  .rsvp-confirm-site {
-    display: block; margin-top: 20px; padding: 13px 20px; border-radius: 50px;
-    border: 1.5px solid var(--gold); color: var(--gold-dark); text-decoration: none;
-    font-size: 14px; font-weight: 500; transition: background 0.15s;
-  }
-  .rsvp-confirm-site:hover { background: var(--warm-white); }
-  .rsvp-event-info { font-size: 13px; color: var(--brown); opacity: 0.65; text-align: center; margin-bottom: 6px; line-height: 1.5; }
-
-  /* Smart RSVP per-event cards (#78) */
-  .rsvp-event-card { border: 1px solid rgba(201,168,76,0.25); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; background: var(--warm-white); }
-  .rsvp-event-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  .rsvp-event-name { font-weight: 600; font-size: 15px; color: var(--charcoal); }
-  .rsvp-event-time { font-size: 12px; color: var(--brown); opacity: 0.7; white-space: nowrap; }
-  .rsvp-event-loc { font-size: 12px; color: var(--brown); opacity: 0.65; margin-top: 2px; }
-  .rsvp-body-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 9px 0; border-top: 1px solid rgba(201,168,76,0.12); margin-top: 8px; }
-  .rsvp-body-name { font-size: 13px; color: var(--charcoal); flex: 1; min-width: 80px; }
-  .rsvp-yn { display: flex; gap: 6px; }
-  .rsvp-yn-btn { padding: 6px 12px; border-radius: 8px; border: 1.5px solid rgba(201,168,76,0.25); background: white; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--brown); transition: all 0.15s; }
-  .rsvp-yn-btn:hover { border-color: var(--gold); }
-  .rsvp-yn-btn.yes.active { background: rgba(201,168,76,0.12); border-color: var(--gold); color: var(--gold-dark); }
-  .rsvp-yn-btn.no.active { background: rgba(44,36,22,0.06); border-color: rgba(44,36,22,0.3); color: var(--charcoal); }
-  .rsvp-body-meal { flex-basis: 100%; margin-top: 4px; }
-
-  .demo-badge {
-    display: inline-block; font-size: 11px; letter-spacing: 0.1em;
-    text-transform: uppercase; padding: 3px 10px; border-radius: 20px;
-    background: rgba(192,57,43,0.1); color: var(--red);
-    border: 1px solid rgba(192,57,43,0.2); margin-bottom: 16px;
-  }
-
-  /* Name search dropdown */
-  .rsvp-name-wrap { position: relative; }
-  .rsvp-suggestions {
-    position: absolute; top: calc(100% + 4px); left: 0; right: 0;
-    background: white; border: 1.5px solid rgba(201,168,76,0.3);
-    border-radius: 8px; box-shadow: var(--shadow-lg); z-index: 10;
-    overflow: hidden;
-  }
-  .rsvp-suggestion-item {
-    padding: 11px 14px; font-size: 14px; color: var(--charcoal);
-    cursor: pointer; transition: background 0.1s;
-    border-bottom: 1px solid rgba(201,168,76,0.1);
-  }
-  .rsvp-suggestion-item:last-child { border-bottom: none; }
-  .rsvp-suggestion-item:hover, .rsvp-suggestion-item.focused { background: rgba(201,168,76,0.07); }
-  .rsvp-suggestion-empty {
-    padding: 11px 14px; font-size: 13px; color: var(--brown); opacity: 0.5;
-  }
-  .rsvp-name-selected { position: relative; }
-  .rsvp-name-clear {
-    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
-    background: none; border: none; cursor: pointer;
-    color: var(--brown); opacity: 0.4; font-size: 20px; line-height: 1; padding: 2px 4px;
-  }
-  .rsvp-name-clear:hover { opacity: 0.75; }
-
-  .rsvp-collapse { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.3s ease; }
-  .rsvp-collapse.open { grid-template-rows: 1fr; }
-  .rsvp-collapse-inner { overflow: hidden; }
-
-  @media (max-width: 560px) {
-    .rsvp-card { padding: 28px 20px; }
-    .attend-btns { grid-template-columns: 1fr; }
-    .rsvp-submit-wrap {
-      position: sticky; bottom: 0;
-      margin: 4px -20px -28px;
-      padding: 10px 20px 24px;
-      background: white;
-      border-top: 1px solid rgba(201,168,76,0.15);
-    }
-    .rsvp-submit { margin-top: 0; }
-  }
-
-  /* ── GARDEN THEME ─────────────────────────────────────────────────────────── */
-  [data-theme="garden"] {
-    --gold:       #6b9e4e;
-    --gold-light: #b8d9a0;
-    --gold-dark:  #3d6b2a;
-    --charcoal:   #1a3310;
-    --brown:      #4a6b35;
-    --warm-white: #f0f5ec;
-  }
-  [data-theme="garden"].rsvp-wrap { background: #e8f2e3; }
-  [data-theme="garden"] .rsvp-card        { border-color: rgba(107,158,78,0.25); }
-  [data-theme="garden"] .rsvp-divider     { background: rgba(107,158,78,0.25); }
-  [data-theme="garden"] .rsvp-input       { border-color: rgba(107,158,78,0.35); }
-  [data-theme="garden"] .attend-btn       { border-color: rgba(107,158,78,0.25); }
-  [data-theme="garden"] .meal-opt         { border-color: rgba(107,158,78,0.2); }
-  [data-theme="garden"] .rsvp-suggestions { border-color: rgba(107,158,78,0.35); }
-  [data-theme="garden"] .rsvp-suggestion-item { border-bottom-color: rgba(107,158,78,0.12); }
-  [data-theme="garden"] .rsvp-suggestion-item:hover { background: rgba(107,158,78,0.08); }
-  [data-theme="garden"] .rsvp-logo        { font-family: 'Libre Baskerville', serif; }
-  [data-theme="garden"] .rsvp-card        { background: #f3f8f0; }
-
-  /* ── CHINESE (RED & GOLD) THEME ────────────────────────────────────────────── */
-  [data-theme="chinese"] {
-    --gold:       #c9a84c;
-    --gold-light: #f5dc80;
-    --gold-dark:  #a07830;
-    --charcoal:   #6b0000;
-    --brown:      #8b1a1a;
-    --warm-white: #fff5f5;
-  }
-  [data-theme="chinese"].rsvp-wrap {
-    background-color: #fff0f0;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Ctext x='12' y='80' font-family='serif' font-size='72' font-weight='900' fill='%23c9a84c' opacity='0.08' transform='rotate(-10 52 64)'%3E%E5%96%9C%3C/text%3E%3Ctext x='94' y='162' font-family='serif' font-size='72' font-weight='900' fill='%23c9a84c' opacity='0.08' transform='rotate(8 134 146)'%3E%E5%96%9C%3C/text%3E%3C/svg%3E");
-    background-size: 180px 180px;
-  }
-  [data-theme="chinese"] .rsvp-card        { border-color: rgba(180,0,0,0.15); }
-  [data-theme="chinese"] .rsvp-divider     { background: rgba(180,0,0,0.15); }
-  [data-theme="chinese"] .rsvp-input       { border-color: rgba(180,0,0,0.2); }
-  [data-theme="chinese"] .attend-btn       { border-color: rgba(180,0,0,0.15); }
-  [data-theme="chinese"] .meal-opt         { border-color: rgba(180,0,0,0.12); }
-  [data-theme="chinese"] .rsvp-suggestions { border-color: rgba(180,0,0,0.2); }
-  [data-theme="chinese"] .rsvp-suggestion-item { border-bottom-color: rgba(180,0,0,0.08); }
-  [data-theme="chinese"] .rsvp-suggestion-item:hover { background: rgba(180,0,0,0.04); }
-  [data-theme="chinese"] .rsvp-card        { background: #fff8f8; }
-  [data-theme="chinese"] .rsvp-submit      { background: #6b0000; }
-  [data-theme="chinese"] .rsvp-submit:hover { background: #4a0000; }
-`;
 
 function ConfirmationView({ name, attending, wedding, events, answers }) {
   const { t, locale } = useLocale();
@@ -674,7 +445,6 @@ export default function RsvpPage() {
 
   return (
     <>
-      <style>{styles}</style>
       <div className="rsvp-wrap" data-theme={effectiveTheme} style={{ position: "relative", ...(customThemeStyle || {}) }}>
         <LanguageSwitcher availableLocales={availableLocales} style={{ position: "absolute", top: 16, right: 16, zIndex: 20 }} />
         <div className="rsvp-card">

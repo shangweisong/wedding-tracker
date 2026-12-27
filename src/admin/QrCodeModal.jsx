@@ -1,13 +1,6 @@
 import { useRef } from "react";
 import { QRCodeSVG, QRCodeCanvas } from "qrcode.react";
-
-const styles = `
-  .qr-modal { max-width: 360px; text-align: center; }
-  .qr-modal .modal-title { margin-bottom: 16px; }
-  .qr-modal-code { display: inline-block; padding: 12px; background: white; border: 1px solid rgba(201,168,76,0.3); border-radius: 12px; }
-  .qr-modal-url { font-size: 11px; color: var(--brown); opacity: 0.7; margin-top: 12px; word-break: break-all; }
-  .qr-modal .modal-actions { justify-content: center; }
-`;
+import "./QrCodeModal.css";
 
 // QR generation is client-side (qrcode.react) on purpose: the CSP img-src
 // allowlist blocks external QR image APIs. The hidden canvas renders a
@@ -26,7 +19,6 @@ export default function QrCodeModal({ url, title, filename, onClose }) {
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <style>{styles}</style>
       <div className="modal qr-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-title">{title}</div>
         <div className="qr-modal-code">

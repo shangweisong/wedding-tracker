@@ -6,6 +6,7 @@ import { SECTION_PHOTO_SLOTS, MAX_PHOTOS_PER_SLOT, normalizeSectionPhotos } from
 import { FOCAL_POINTS, normalizeFocalPoint } from "../lib/heroFocalPoint.js";
 import { coupleParts, partyOrder } from "../lib/coupleName.js";
 import { DEFAULT_TIMEZONE, TIMEZONE_OPTIONS } from "../lib/rsvpDeadline.js";
+import "./WeddingPageTab.css";
 
 // Read a File as a base64 string (without the data: URL prefix) for the vision API.
 function fileToBase64(file) {
@@ -37,233 +38,6 @@ const FUN_QUESTIONS = [
 ];
 
 const FUN_QUESTIONS_BY_ID = Object.fromEntries(FUN_QUESTIONS.map((q) => [q.id, q.q]));
-
-const styles = `
-  .wpt { display: flex; flex-direction: column; gap: 20px; padding: 20px 24px 40px; max-width: 780px; }
-
-  .wpt-card {
-    background: white; border-radius: 12px; padding: 24px 28px;
-    box-shadow: 0 2px 16px rgba(44,36,22,0.07);
-    border: 1px solid rgba(201,168,76,0.12);
-  }
-  .wpt-card-title {
-    font-size: 15px; font-weight: 600; color: var(--charcoal);
-    margin-bottom: 4px;
-  }
-  .wpt-card-sub {
-    font-size: 12px; color: var(--brown); opacity: 0.6; margin-bottom: 20px; line-height: 1.5;
-  }
-
-  .wpt-field { margin-bottom: 16px; }
-  .wpt-field:last-child { margin-bottom: 0; }
-  .wpt-label {
-    display: block; font-size: 11px; text-transform: uppercase;
-    letter-spacing: 0.1em; color: var(--brown); font-weight: 500; margin-bottom: 6px;
-  }
-  .wpt-label-opt { opacity: 0.5; font-weight: 400; margin-left: 4px; text-transform: none; letter-spacing: 0; }
-  .wpt-input, .wpt-textarea, .wpt-select {
-    width: 100%; padding: 10px 12px;
-    border: 1.5px solid rgba(201,168,76,0.3); border-radius: 8px;
-    font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--charcoal);
-    outline: none; background: var(--warm-white); transition: border-color 0.15s;
-    box-sizing: border-box;
-  }
-  .wpt-input:focus, .wpt-textarea:focus, .wpt-select:focus {
-    border-color: var(--gold); background: white;
-  }
-  .wpt-textarea { resize: vertical; min-height: 96px; line-height: 1.6; }
-
-  /* URL row */
-  .wpt-url-row {
-    display: flex; gap: 8px; align-items: center;
-  }
-  .wpt-url-prefix {
-    font-size: 13px; color: var(--brown); opacity: 0.5; white-space: nowrap; flex-shrink: 0;
-  }
-  .wpt-url-input {
-    flex: 1; padding: 10px 12px;
-    border: 1.5px solid rgba(201,168,76,0.3); border-radius: 8px;
-    font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--charcoal);
-    outline: none; background: var(--warm-white); transition: border-color 0.15s;
-  }
-  .wpt-url-input:focus { border-color: var(--gold); background: white; }
-  .wpt-copy-btn {
-    padding: 10px 14px; border-radius: 8px; border: 1.5px solid rgba(201,168,76,0.3);
-    background: white; cursor: pointer; font-size: 12px; color: var(--brown);
-    font-family: 'DM Sans', sans-serif; transition: all 0.15s; white-space: nowrap;
-  }
-  .wpt-copy-btn:hover { border-color: var(--gold); color: var(--gold-dark); }
-  .wpt-preview-link {
-    display: block; margin-top: 8px; font-size: 12px;
-    color: var(--gold-dark); text-decoration: none;
-  }
-  .wpt-preview-link:hover { text-decoration: underline; }
-
-  /* Q&A grid */
-  .wpt-qa-grid { display: flex; flex-direction: column; gap: 14px; }
-  .wpt-qa-item {
-    display: grid; grid-template-columns: 1fr 1.5fr auto; gap: 12px;
-    align-items: start; padding: 14px 16px;
-    background: var(--warm-white); border-radius: 10px;
-    border: 1px solid rgba(201,168,76,0.15);
-  }
-  .wpt-qa-answer {
-    resize: vertical; min-height: 72px; line-height: 1.5;
-  }
-  .wpt-qa-delete {
-    padding: 9px 10px; border-radius: 8px; border: 1.5px solid rgba(192,57,43,0.2);
-    background: white; cursor: pointer; font-size: 13px; color: rgba(192,57,43,0.6);
-    font-family: 'DM Sans', sans-serif; line-height: 1; transition: all 0.15s;
-    margin-top: 1px;
-  }
-  .wpt-qa-delete:hover { border-color: rgba(192,57,43,0.5); color: rgb(192,57,43); background: rgba(192,57,43,0.04); }
-  .wpt-qa-add {
-    margin-top: 10px; width: 100%; padding: 10px 16px; border-radius: 8px;
-    border: 1.5px dashed rgba(201,168,76,0.4); background: white; cursor: pointer;
-    font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--brown);
-    transition: all 0.15s; text-align: center;
-  }
-  .wpt-qa-add:hover { border-color: var(--gold); color: var(--gold-dark); background: rgba(201,168,76,0.04); }
-
-  /* Hero image */
-  .wpt-hero-row { display: flex; gap: 12px; align-items: flex-start; }
-  .wpt-hero-preview {
-    width: 80px; height: 80px; border-radius: 8px;
-    object-fit: cover; flex-shrink: 0;
-    border: 1.5px solid rgba(201,168,76,0.2);
-  }
-  .wpt-hero-placeholder {
-    width: 80px; height: 80px; border-radius: 8px; flex-shrink: 0;
-    background: var(--warm-white); border: 1.5px dashed rgba(201,168,76,0.3);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 24px;
-  }
-  .wpt-hero-actions { flex: 1; display: flex; flex-direction: column; gap: 8px; }
-  .wpt-upload-btn {
-    padding: 9px 16px; border-radius: 8px; cursor: pointer;
-    border: 1.5px solid rgba(201,168,76,0.3); background: white;
-    font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--brown);
-    transition: all 0.15s; text-align: center;
-  }
-  .wpt-upload-btn:hover { border-color: var(--gold); color: var(--gold-dark); }
-  .wpt-upload-btn:disabled { opacity: 0.5; cursor: default; }
-
-  /* Hero focal point (#75) — 3×3 crop-anchor grid */
-  .wpt-focal { margin-top: 16px; }
-  .wpt-focal-grid {
-    display: grid; grid-template-columns: repeat(3, 1fr);
-    gap: 6px; width: 132px;
-  }
-  .wpt-focal-cell {
-    aspect-ratio: 1; border-radius: 6px; cursor: pointer;
-    border: 1.5px solid rgba(201,168,76,0.3); background: var(--warm-white);
-    display: flex; align-items: center; justify-content: center; padding: 0;
-    transition: all 0.15s;
-  }
-  .wpt-focal-cell:hover { border-color: var(--gold); background: white; }
-  .wpt-focal-cell.is-active {
-    border-color: var(--gold); background: rgba(201,168,76,0.14);
-  }
-  .wpt-focal-dot {
-    width: 8px; height: 8px; border-radius: 50%;
-    background: rgba(140,120,70,0.35); transition: background 0.15s;
-  }
-  .wpt-focal-cell.is-active .wpt-focal-dot { background: var(--gold-dark); }
-
-  /* Section photo galleries (#71) */
-  .wpt-gallery-slot {
-    padding: 14px 0; border-top: 1px solid rgba(201,168,76,0.15);
-  }
-  .wpt-gallery-slot:first-of-type { border-top: none; }
-  .wpt-gallery-head {
-    display: flex; align-items: center; gap: 10px; cursor: pointer;
-  }
-  .wpt-gallery-name { font-size: 14px; color: var(--brown); font-weight: 500; }
-  .wpt-gallery-body { margin-top: 12px; display: flex; flex-direction: column; gap: 12px; }
-  .wpt-gallery-thumbs {
-    display: flex; flex-wrap: wrap; gap: 8px;
-  }
-  .wpt-gallery-thumb { position: relative; width: 72px; height: 72px; }
-  .wpt-gallery-thumb img {
-    width: 100%; height: 100%; object-fit: cover; border-radius: 8px;
-    border: 1.5px solid rgba(201,168,76,0.2);
-  }
-  .wpt-gallery-remove {
-    position: absolute; top: -6px; right: -6px;
-    width: 20px; height: 20px; border-radius: 50%; cursor: pointer;
-    border: none; background: var(--red, #c0392b); color: white;
-    font-size: 11px; line-height: 1; display: flex; align-items: center; justify-content: center;
-  }
-  .wpt-gallery-actions { display: flex; align-items: center; gap: 12px; }
-
-  /* Publish toggle */
-  .wpt-publish-row {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 16px;
-  }
-  .wpt-publish-info {}
-  .wpt-publish-title { font-size: 14px; font-weight: 500; color: var(--charcoal); margin-bottom: 2px; }
-  .wpt-publish-desc { font-size: 12px; color: var(--brown); opacity: 0.6; }
-  .wpt-toggle {
-    position: relative; width: 48px; height: 26px; flex-shrink: 0;
-    cursor: pointer;
-  }
-  .wpt-toggle input { opacity: 0; width: 0; height: 0; }
-  .wpt-toggle-track {
-    position: absolute; inset: 0; border-radius: 13px;
-    background: rgba(201,168,76,0.2); transition: background 0.2s;
-  }
-  .wpt-toggle input:checked + .wpt-toggle-track { background: var(--gold); }
-  .wpt-toggle-thumb {
-    position: absolute; top: 3px; left: 3px;
-    width: 20px; height: 20px; border-radius: 50%;
-    background: white; transition: transform 0.2s;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
-  }
-  .wpt-toggle input:checked ~ .wpt-toggle-thumb { transform: translateX(22px); }
-  .wpt-published-badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    margin-top: 10px; padding: 5px 12px; border-radius: 20px;
-    background: rgba(45,106,79,0.08); border: 1px solid rgba(45,106,79,0.2);
-    font-size: 12px; color: var(--green);
-  }
-
-  /* Theme picker */
-  .wpt-theme-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-top: 4px; }
-  .wpt-theme-opt {
-    border: 1.5px solid rgba(201,168,76,0.2); border-radius: 12px;
-    padding: 14px 10px 12px; cursor: pointer; text-align: center;
-    background: white; transition: border-color 0.15s, box-shadow 0.15s;
-  }
-  .wpt-theme-opt:hover { border-color: var(--gold); }
-  .wpt-theme-opt.active {
-    border-color: var(--gold); background: rgba(201,168,76,0.06);
-    box-shadow: 0 0 0 2px rgba(201,168,76,0.2);
-  }
-  .wpt-theme-swatch {
-    width: 100%; height: 36px; border-radius: 8px; margin-bottom: 8px;
-  }
-  .wpt-theme-name { font-size: 12px; font-weight: 500; color: var(--charcoal); }
-  .wpt-theme-sub  { font-size: 11px; color: var(--brown); opacity: 0.6; margin-top: 2px; }
-
-  /* Save button */
-  .wpt-save-row { display: flex; justify-content: flex-end; padding-top: 4px; }
-  .wpt-btn-gold {
-    padding: 11px 28px; border-radius: 10px; border: none;
-    background: var(--gold); color: white; cursor: pointer;
-    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500;
-    transition: background 0.15s; letter-spacing: 0.02em;
-  }
-  .wpt-btn-gold:hover { background: var(--gold-dark); }
-  .wpt-btn-gold:disabled { opacity: 0.6; cursor: default; }
-
-  @media (max-width: 600px) {
-    .wpt { padding: 16px 16px 40px; }
-    .wpt-qa-item { grid-template-columns: 1fr auto; }
-    .wpt-qa-item .wpt-input:first-child { grid-column: 1 / -1; }
-    .wpt-url-prefix { display: none; }
-  }
-`;
 
 function slugify(s) {
   return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
@@ -359,7 +133,6 @@ export default function WeddingPageTab({ wedding, onSave, showToast }) {
   if (wedding === undefined) {
     return (
       <>
-        <style>{styles}</style>
         <div style={{ padding: 40, textAlign: "center", color: "var(--brown)", opacity: 0.5 }}>Loading…</div>
       </>
     );
@@ -659,7 +432,6 @@ export default function WeddingPageTab({ wedding, onSave, showToast }) {
 
   return (
     <>
-      <style>{styles}</style>
       <div className="wpt">
 
         {/* ── PAGE URL ── */}

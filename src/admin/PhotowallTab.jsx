@@ -6,31 +6,7 @@ import { useState, useEffect, useCallback } from "react";
 import { sb, supabase, isDemoMode } from "../lib/supabase.js";
 import { filterPhotosByUploader } from "../lib/photowall.js";
 import { Icon } from "../shared/icons.jsx";
-
-const styles = `
-  .pw-admin-list { display: flex; flex-direction: column; gap: 10px; }
-  .pw-admin-row {
-    display: flex; align-items: center; gap: 14px;
-    background: white; border: 1px solid rgba(0,0,0,0.08);
-    border-radius: var(--radius); padding: 10px 14px;
-    box-shadow: var(--shadow);
-  }
-  .pw-admin-row.is-hidden { opacity: 0.55; }
-  .pw-admin-thumb {
-    width: 72px; height: 72px; object-fit: cover; border-radius: 8px;
-    background: var(--warm-white); flex-shrink: 0;
-  }
-  .pw-admin-caption { font-size: 14px; color: var(--charcoal); overflow-wrap: anywhere; }
-  .pw-admin-meta { font-size: 12px; color: var(--brown); opacity: 0.7; margin-top: 2px; }
-  .pw-admin-status {
-    font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase;
-    padding: 3px 8px; border-radius: 999px; flex-shrink: 0;
-  }
-  .pw-admin-status.live    { background: var(--green-soft); color: var(--green); }
-  .pw-admin-status.hidden  { background: var(--red-soft); color: var(--red); }
-  .pw-admin-status.pending { background: var(--warm-white); color: var(--brown); }
-  .pw-admin-actions { display: flex; gap: 8px; flex-shrink: 0; }
-`;
+import "./PhotowallTab.css";
 
 function formatTime(iso) {
   if (!iso) return "";
@@ -120,7 +96,6 @@ export default function PhotowallTab({ showToast }) {
   if (isDemoMode) {
     return (
       <>
-        <style>{styles}</style>
         <div className="empty">
           <div className="empty-icon">📸</div>
           <div className="empty-text">Photowall is not available in demo mode</div>
@@ -134,7 +109,6 @@ export default function PhotowallTab({ showToast }) {
 
   return (
     <>
-      <style>{styles}</style>
       {!photos || photos.length === 0 ? (
         <div className="empty">
           <div className="empty-icon">📸</div>
