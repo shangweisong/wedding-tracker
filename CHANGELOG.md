@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2026-12-27] — RSVP list grouping and self-registered invitations
+
+### Changed
+
+- **Additional guests appear directly under the guest who registered them** in the RSVP tab, indented and in name order within that group, instead of being scattered through the list.
+- **Self-registered guests count as sent** in **Invitations sent**, including those already on the list.
+
+### Fixed
+
+- **The Delete button is no longer cut off on phones** for main guests in the RSVP tab.
+
+---
+
 ## [2026-12-27] — Calendar links, changed relationships and invite times
 
 ### Added

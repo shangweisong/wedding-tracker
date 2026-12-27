@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { filterInvitations, needsSentUpdate, formatSentDate } from "../lib/invitationLog.js";
+import { filterInvitations, needsSentUpdate, formatSentDate, isSent } from "../lib/invitationLog.js";
 import "./InvitationLog.css";
 
 const FILTERS = [
@@ -36,7 +36,7 @@ export default function InvitationLog({ guests, available, onMarkSent }) {
           <div className="il-body">
             <div className="il-note">
               {available
-                ? "A record for you only. It doesn’t send anything or change anyone’s RSVP. Additional guests are covered by the main guest’s invitation."
+                ? "A record for you only. It doesn’t send anything or change anyone’s RSVP. Additional guests are covered by the main guest’s invitation, and guests who registered themselves count as sent."
                 : "⚠️ To use this, run the 0012_events_for_all_guests migration in Supabase, then refresh."}
             </div>
             <div className="il-bulk">
@@ -56,12 +56,12 @@ export default function InvitationLog({ guests, available, onMarkSent }) {
                 <label key={g.id} className="il-row">
                   <input
                     type="checkbox"
-                    disabled={!available}
-                    checked={!!g.invitation_sent_at}
+                    disabled={!available || g.self_registered}
+                    checked={isSent(g)}
                     onChange={(e) => onMarkSent([g], e.target.checked)}
                   />
                   <span className="il-name">{g.name}</span>
-                  <span className="il-date">{formatSentDate(g.invitation_sent_at)}</span>
+                  <span className="il-date">{formatSentDate(g.invitation_sent_at) || (g.self_registered ? "Self-registered" : "")}</span>
                 </label>
               ))}
             </div>

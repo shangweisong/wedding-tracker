@@ -7,6 +7,7 @@ import InviteModal from "./InviteModal.jsx";
 import { aggregateEventStats } from "../lib/eventStats.js";
 import { eventAnswers, rsvpFieldLocks, rsvpEditPatch } from "../lib/eventEdit.js";
 import { guestNameMatches } from "../lib/guestSearch.js";
+import { byParty } from "../lib/partyOrder.js";
 import { toggleId, pruneSelection, resolveDeletion, selectedGuests } from "../lib/guestSelection.js";
 import { buildRsvpLink } from "../lib/rsvpLink.js";
 import { MAX_NOTES, cleanNotes } from "../lib/validation.js";
@@ -90,7 +91,8 @@ export default function RsvpTab({
     // Keep the row being edited: an event answer can move it out of the filter.
     .filter((g) => statusFilter === "all" || g.rsvp_status === statusFilter || g.id === editingId)
     .filter((g) => partyFilter === "all" || (g.party || "") === partyFilter)
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort(byParty(guests));
+  const shownIds = new Set(filtered.map((g) => g.id));
 
   // Multi-select deletion (#178). Derived, not stored: the 5s poll can drop a
   // row out from under a live selection, and a stale id would inflate the
@@ -417,8 +419,13 @@ export default function RsvpTab({
             filtered.map((g) => {
               const evRows = editingId === g.id ? eventRowsFor(g) : [];
               const locks = rsvpFieldLocks(evRows, primaryMealEventId);
+              const rowClass = [
+                "rsvp-row",
+                shownIds.has(g.primary_guest_id) && "rsvp-row-additional",
+                selected.has(g.id) && "selected",
+              ].filter(Boolean).join(" ");
               return (
-              <div key={g.id} className={selected.has(g.id) ? "rsvp-row selected" : "rsvp-row"}>
+              <div key={g.id} className={rowClass}>
                 <div className="rsvp-row-main">
                   <input
                     type="checkbox"
