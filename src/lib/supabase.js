@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { checkinArgs } from "./checkin.js";
 import { releaseDrawArgs } from "./draw.js";
 import { angbaoReceivedArgs } from "./angbao.js";
+import { createVisibilityPoller } from "./polling.js";
 
 // ─── SUPABASE CONFIG ──────────────────────────────────────────────────────────
 // Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your .env file
@@ -57,10 +58,9 @@ export const sb = {
     if (error) throw error;
   },
   subscribeToChanges(table, callback, intervalMs = 5000) {
-    // Polling fallback for real-time (works without Supabase Realtime setup).
-    // Pass a longer intervalMs for relaxed feeds (e.g. the public photowall).
-    const interval = setInterval(callback, intervalMs);
-    return () => clearInterval(interval);
+    // Visibility-aware polling fallback (works without Supabase Realtime setup).
+    // Pauses while the tab is hidden and refreshes immediately on return.
+    return createVisibilityPoller(callback, intervalMs);
   },
   // Calls a Postgres RPC function (e.g. the public RSVP functions, which are
   // `security definer` and exposed to the `anon` role for the public form).

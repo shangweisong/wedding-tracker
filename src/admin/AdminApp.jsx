@@ -16,6 +16,7 @@ import { resolveDeletion } from "../lib/guestSelection.js";
 import { diffEvents } from "../lib/eventDiff.js";
 import { applyRsvpMirror, eventAnswers, eventAnswerWrite } from "../lib/eventEdit.js";
 import { needsSentUpdate } from "../lib/invitationLog.js";
+import { mergePolledGuests } from "../lib/polling.js";
 import { Icon } from "../shared/icons.jsx";
 import { theme } from "../shared/theme.js";
 import RsvpTab from "./RsvpTab.jsx";
@@ -1002,14 +1003,10 @@ export default function WeddingTracker() {
       const data = plan.kind === "rpc" ? await sb.rpc(plan.fn, {}) : await sb.select(plan.table);
       if (Array.isArray(data)) {
         // Merge, don't replace: keep the local copy of any row that has a write
-        // in flight or whose amount field is focused, so the poll never wipes
-        // an in-progress edit. All other rows take the server's value.
+        // in flight or whose amount field is focused, and bail out when nothing
+        // changed so idle 5-second polls don't re-render the whole admin app.
         setGuests((prev) =>
-          data.map((row) =>
-            pendingIds.current.has(row.id) || editingId.current === row.id
-              ? prev.find((p) => p.id === row.id) ?? row
-              : row
-          )
+          mergePolledGuests(prev, data, pendingIds.current, editingId.current)
         );
         setGuestLoadError(false);
       }
@@ -1024,17 +1021,17 @@ export default function WeddingTracker() {
   }, [role]);
 
   useEffect(() => {
-    // Initial fetch on mount, then poll for changes.
+    if (!unlocked) return;
+    // Initial fetch after sign-in, then poll while visible.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadGuests();
-    // Real-time polling
     const unsub = sb.subscribeToChanges("guests", loadGuests);
     return unsub;
-  }, [loadGuests]);
+  }, [unlocked, loadGuests]);
 
   // Guards against a stale role-specific load overwriting a newer one: loadWedding
-  // is re-created on `role`, so the initial (role-unresolved) request and the
-  // role-triggered request can be in flight together — only the latest may commit.
+  // is re-created on `role` / `unlocked`, so two requests can be in flight
+  // together — only the latest may commit.
   const weddingLoadGeneration = useRef(0);
 
   const loadWedding = useCallback(async () => {
@@ -1044,43 +1041,7 @@ export default function WeddingTracker() {
       return;
     }
     try {
-      const rows = await sb.rpc("get_wedding_config", {});
-      const base = Array.isArray(rows) && rows.length ? rows[0] : null;
-      // Budget (cap + categories) is served by a separate authenticated,
-      // couple-only RPC so it never ships to anon via the public get_wedding_config.
-      // Merge it in when present; a helper (or un-migrated DB) simply gets no rows.
-      let budget = null;
-      try {
-        const brows = await sb.rpc("get_budget_config", {});
-        budget = Array.isArray(brows) && brows.length ? brows[0] : null;
-      } catch { /* RPC absent on un-migrated DBs, or caller is a helper — skip */ }
-      // Checklist is served the same couple-only way as budget (0014).
-      let checklist = null;
-      try {
-        const crows = await sb.rpc("get_checklist_config", {});
-        checklist = Array.isArray(crows) && crows.length ? crows[0] : null;
-      } catch { /* RPC absent on un-migrated DBs, or caller is a helper — skip */ }
-      // The open-RSVP pin is couple-only too (0009): get_wedding_config never
-      // returns it, so merge it from its own RPC for the Wedding Setup form.
-      let openRsvp = null;
-      try {
-        const orows = await sb.rpc("get_open_rsvp_admin_config", {});
-        openRsvp = Array.isArray(orows) && orows.length ? orows[0] : null;
-      } catch { /* RPC absent on un-migrated DBs, or caller is a helper — skip */ }
-      // The photowall pin gets the same couple-only treatment (0011).
-      let photowall = null;
-      try {
-        const prows = await sb.rpc("get_photowall_admin_config", {});
-        photowall = Array.isArray(prows) && prows.length ? prows[0] : null;
-      } catch { /* RPC absent on un-migrated DBs, or caller is a helper — skip */ }
-      // Floorplans (#162) are read off the weddings row. Since the weddings_select
-      // RLS policy is couple-only (0010), the helper can't select the row directly,
-      // so it reads floorplans through the get_wedding_floorplans security-definer
-      // projection (which exposes ONLY that column); the couple keeps the direct
-      // select. Either way get_wedding_config stays floorplan-free so anon never
-      // sees them. See src/lib/weddingSource.js.
-      let floorplans = [];
-      try {
+      const fetchFloorplans = async () => {
         const plan = weddingFloorplansPlan(role);
         let raw;
         if (plan.kind === "rpc") {
@@ -1092,8 +1053,45 @@ export default function WeddingTracker() {
           if (ferr) throw ferr;
           raw = frows?.[0]?.floorplans;
         }
-        floorplans = normalizeFloorplans(raw);
-      } catch { /* column/RPC absent on un-migrated DBs — feature stays hidden */ }
+        return normalizeFloorplans(raw);
+      };
+
+      // When locked (only reachable from public #pay), only fetch the anon-safe
+      // wedding config for couple-name branding — skip all authenticated RPCs.
+      if (!unlocked) {
+        const rows = await sb.rpc("get_wedding_config", {});
+        const base = Array.isArray(rows) && rows.length ? rows[0] : null;
+        if (generation === weddingLoadGeneration.current) setWedding(base);
+        return;
+      }
+
+      // Parallelize independent wedding config RPCs so admin load takes 1 RTT
+      // instead of 6 sequential round trips. Couple-only RPCs are skipped for
+      // helpers (they would return 0 rows anyway).
+      const isHelper = role === "helper";
+      const [baseRes, budgetRes, checklistRes, openRsvpRes, photowallRes, floorplansRes] =
+        await Promise.allSettled([
+          sb.rpc("get_wedding_config", {}),
+          isHelper ? Promise.resolve(null) : sb.rpc("get_budget_config", {}),
+          isHelper ? Promise.resolve(null) : sb.rpc("get_checklist_config", {}),
+          isHelper ? Promise.resolve(null) : sb.rpc("get_open_rsvp_admin_config", {}),
+          isHelper ? Promise.resolve(null) : sb.rpc("get_photowall_admin_config", {}),
+          fetchFloorplans(),
+        ]);
+
+      if (baseRes.status === "rejected") throw baseRes.reason;
+      const firstRow = (res) =>
+        res.status === "fulfilled" && Array.isArray(res.value) && res.value.length
+          ? res.value[0]
+          : null;
+
+      const base = firstRow(baseRes);
+      const budget = firstRow(budgetRes);
+      const checklist = firstRow(checklistRes);
+      const openRsvp = firstRow(openRsvpRes);
+      const photowall = firstRow(photowallRes);
+      const floorplans = floorplansRes.status === "fulfilled" ? floorplansRes.value : [];
+
       // Only the latest load may commit — a slower stale request must not clobber it.
       if (generation === weddingLoadGeneration.current) {
         setWedding(base ? { ...base, ...(budget || {}), ...(checklist || {}), ...(openRsvp || {}), ...(photowall || {}), floorplans } : base);
@@ -1103,10 +1101,9 @@ export default function WeddingTracker() {
         showToast("Failed to load wedding details");
       }
     }
-    // A role flip re-creates this callback (see loadGuests): a helper sign-in
-    // re-runs the fetch so floorplans reload via the get_wedding_floorplans
-    // projection instead of the now-denied direct select.
-  }, [role]);
+    // A role/unlock flip re-creates this callback: signing in triggers the full
+    // parallel config load, and helper sign-in uses get_wedding_floorplans.
+  }, [role, unlocked]);
 
   const loadEvents = useCallback(async () => {
     if (isDemoMode) return; // demo events are edited locally, not persisted
@@ -1153,20 +1150,24 @@ export default function WeddingTracker() {
     }
   }, [role]);
 
+  const needsPublicWedding = route === "pay" && ANGBAO_ENABLED;
   useEffect(() => {
+    if (!unlocked && !needsPublicWedding) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadWedding();
+    if (!unlocked) return;
     loadEvents();
     loadDuplicates();
-  }, [loadWedding, loadEvents, loadDuplicates]);
+  }, [unlocked, needsPublicWedding, loadWedding, loadEvents, loadDuplicates]);
 
   // Guests are polled but event answers aren't, so refetch them whenever anyone's
   // RSVP changes. Otherwise the per-event counts lag behind the overall totals.
   const rsvpVersion = guests.map((g) => `${g.id}:${g.rsvp_status}:${g.rsvp_at}`).join();
   useEffect(() => {
+    if (!unlocked) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadEventRsvps();
-  }, [loadEventRsvps, rsvpVersion]);
+  }, [unlocked, loadEventRsvps, rsvpVersion]);
 
   const saveWedding = async (form) => {
     if (isDemoMode) {
