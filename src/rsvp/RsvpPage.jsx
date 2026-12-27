@@ -11,17 +11,12 @@ import { MAX_PIN, cleanPin, isOpenMode, openRsvpErrorKey, registerResultErrorKey
 import { isRsvpLocked } from "../lib/rsvpDeadline.js";
 import { sanitizeThemeTokens, isCompleteThemeTokens, themeTokenStyle } from "../lib/themeTokens.js";
 import { coupleName, partyOrder } from "../lib/coupleName.js";
-import { publishedWeddingPath } from "../lib/invite.js";
-import { buildIcsDataUrl } from "./buildIcs.js";
 import LanguageSwitcher from "../i18n/LanguageSwitcher.jsx";
-import { Heart, EnvelopeSimple, LockSimple } from "@phosphor-icons/react";
+import { formatDate } from "./rsvpFormat.js";
+import { ConfirmationView, RsvpClosedNotice } from "./RsvpStatusViews.jsx";
+import NameSearchField from "./NameSearchField.jsx";
+import { SmartEventsSection, LegacyAttendanceSection } from "./RsvpAttendanceSections.jsx";
 import "./RsvpPage.css";
-
-const MEAL_OPTIONS = [
-  { value: "Halal", labelKey: "rsvp.meal.Halal" },
-  { value: "Vegetarian", labelKey: "rsvp.meal.Vegetarian" },
-  { value: "Normal", labelKey: "rsvp.meal.Normal" },
-];
 
 const RELATIONSHIP_OPTIONS = [
   { value: "family", labelKey: "rsvp.rel.family" },
@@ -44,92 +39,7 @@ const FRIEND_SUBGROUP_OPTIONS = [
 const FUN_RELATIONSHIP_OPTION = { value: "complicated", labelKey: "rsvp.rel.complicated" };
 const FUN_FRIEND_SUBGROUP_OPTION = { value: "secret", labelKey: "rsvp.friend.secret" };
 
-
-function ConfirmationView({ name, attending, wedding, events, answers }) {
-  const { t, locale } = useLocale();
-  const dtLocale = locale === "zh-TW" ? "zh-TW" : "en-GB";
-  const lw = localizeWedding(wedding, locale);
-  const couple = coupleName(lw, { fallback: t("rsvp.confirm.coupleFallback") });
-  const date = wedding?.wedding_date ? formatDate(wedding.wedding_date, dtLocale) : null;
-  const venue = wedding?.venue_name || null;
-  // Guests who scanned the RSVP code first may not have seen the wedding page. The
-  // link leaves out their RSVP token, so passing it on never shares their answers.
-  const sitePath = publishedWeddingPath(wedding);
-  const icsUrl = attending ? buildIcsDataUrl(wedding, t("rsvp.confirm.eventTitleFallback"), events, answers) : null;
-  return (
-    <div className="rsvp-confirm">
-      <div className="rsvp-confirm-heart">
-        {attending
-          ? <Heart size={56} color="var(--gold)" weight="light" />
-          : <EnvelopeSimple size={56} color="var(--brown)" weight="light" />}
-      </div>
-      <div className="rsvp-confirm-title">
-        {attending ? t("rsvp.confirm.seeYou") : t("rsvp.confirm.miss")}
-      </div>
-      <div className="rsvp-confirm-name">{name}</div>
-      <div className="rsvp-confirm-msg">
-        {attending
-          ? t("rsvp.confirm.yesMsg", { couple })
-          : t("rsvp.confirm.noMsg", { couple })}
-      </div>
-      {attending && (date || venue) && (
-        <div className="rsvp-confirm-details">
-          {date  && <div className="rsvp-confirm-detail-row">📅 {date}</div>}
-          {venue && <div className="rsvp-confirm-detail-row">📍 {venue}</div>}
-        </div>
-      )}
-      {icsUrl && (
-        <a
-          href={icsUrl}
-          download="wedding.ics"
-          style={{ display: "inline-block", marginTop: 16, fontSize: 13, color: "var(--gold-dark)", textDecoration: "underline", cursor: "pointer" }}
-        >
-          📅 {t("rsvp.confirm.addToCalendar")}
-        </a>
-      )}
-      {sitePath && (
-        <a className="rsvp-confirm-site" href={sitePath}>{t("rsvp.confirm.visitSite")}</a>
-      )}
-    </div>
-  );
-}
-
-// #179: shown INSTEAD of the form once the couple's deadline has passed, so
-// there is no disabled form to work around and nothing to dismiss. The database
-// refuses the write regardless (public.is_rsvp_locked) — this is the courteous
-// half of the same rule, pointing the guest at the couple.
-function RsvpClosedNotice({ deadline }) {
-  const { t, locale } = useLocale();
-  const dtLocale = locale === "zh-TW" ? "zh-TW" : "en-GB";
-  const date = deadline ? formatDate(deadline, dtLocale) : null;
-  return (
-    <div className="rsvp-confirm">
-      <div className="rsvp-confirm-heart">
-        <LockSimple size={56} color="var(--brown)" weight="light" />
-      </div>
-      <div className="rsvp-confirm-title">{t("rsvp.closed.title")}</div>
-      {date && <div className="rsvp-confirm-msg">{t("rsvp.closed.body", { date })}</div>}
-      <div className="rsvp-confirm-msg" style={{ marginTop: date ? 12 : 0 }}>
-        {t("rsvp.closed.contact")}
-      </div>
-    </div>
-  );
-}
-
-function formatDate(dateStr, dtLocale = "en-GB") {
-  if (!dateStr) return null;
-  const [y, m, d] = dateStr.split("-").map(Number);
-  return new Intl.DateTimeFormat(dtLocale, { day: "numeric", month: "short", year: "numeric" })
-    .format(new Date(y, m - 1, d));
-}
-
-// 'HH:MM' → localized 12-hour label (e.g. "2:00 PM"). Empty string if unset.
-function formatEventTime(hhmm, dtLocale = "en-GB") {
-  if (!hhmm) return "";
-  const [h, m] = hhmm.split(":").map(Number);
-  return new Intl.DateTimeFormat(dtLocale, { hour: "numeric", minute: "2-digit", hour12: true })
-    .format(new Date(2000, 0, 1, h, m));
-}
+const PRIMARY_KEY = "__primary__";
 
 export default function RsvpPage() {
   const { t, locale } = useLocale();
@@ -137,8 +47,7 @@ export default function RsvpPage() {
   const [searchParams] = useSearchParams();
   const urlToken = searchParams.get("token") || "";
 
-  const [wedding, setWedding]         = useState(null);
-  // Couple content in the active language (per-field fallback to English) — #53 Phase 2.
+  const [wedding, setWedding] = useState(null);
   const w = localizeWedding(wedding, locale);
 
   const availableLocales = useMemo(() => {
@@ -155,81 +64,80 @@ export default function RsvpPage() {
     return populated;
   }, [wedding]);
 
-  // Custom (AI-generated) theme (#60): apply the palette on the RSVP form too, so
-  // it matches the wedding page. Incomplete/invalid → fall back to the minimal preset.
+  // Custom (AI-generated) theme (#60)
   const rsvpTheme = wedding?.theme || "minimal";
   const customTokens = rsvpTheme === "custom" ? sanitizeThemeTokens(wedding?.theme_tokens) : {};
   const hasCustomTheme = isCompleteThemeTokens(customTokens);
   const effectiveTheme = rsvpTheme === "custom" ? (hasCustomTheme ? "custom" : "minimal") : rsvpTheme;
   const customThemeStyle = hasCustomTheme ? themeTokenStyle(customTokens) : null;
 
-  // name: confirmed display name (set by token pre-fill or by guest selecting from list)
-  const [name, setName]               = useState("");
-  const [email, setEmail]             = useState("");
-  const [attending, setAttending]     = useState(null);
-  const [mealChoice, setMealChoice]   = useState("");
-  const [dietary, setDietary]         = useState("");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [attending, setAttending] = useState(null);
+  const [mealChoice, setMealChoice] = useState("");
+  const [dietary, setDietary] = useState("");
   const [relationshipGroup, setRelationshipGroup] = useState("");
-  const [friendSubgroup, setFriendSubgroup]        = useState("");
-  const [wantsToSpeak, setWantsToSpeak]            = useState("");
-  const [plusOneNames, setPlusOneNames]           = useState([]);
-  const [closerTo, setCloserTo]                    = useState("");
-  const [message, setMessage]         = useState("");
-  const [error, setError]             = useState("");
-  const [submitting, setSubmitting]   = useState(false);
-  const [done, setDone]               = useState(false);
+  const [friendSubgroup, setFriendSubgroup] = useState("");
+  const [wantsToSpeak, setWantsToSpeak] = useState("");
+  const [plusOneNames, setPlusOneNames] = useState([]);
+  const [closerTo, setCloserTo] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [done, setDone] = useState(false);
   const [tokenLoading, setTokenLoading] = useState(!!urlToken);
+  const [configError, setConfigError] = useState(false);
 
-  const [configError, setConfigError]   = useState(false);
-
-  // No-token name search state
-  const [nameQuery, setNameQuery]       = useState("");
-  const [nameResults, setNameResults]   = useState([]);
-  const [nameSearching, setNameSearching] = useState(false);
+  const [nameQuery, setNameQuery] = useState("");
   const [selectedToken, setSelectedToken] = useState("");
-  const [suggestionFocus, setSuggestionFocus] = useState(-1);
-
-  // activeToken: URL token takes precedence, then one selected from the name dropdown
   const activeToken = urlToken || selectedToken;
 
-  // Open RSVP (#126): the couple disabled guest-list name checking, so the name
-  // field is free-text and registration happens server-side at submit time
-  // (register_open_rsvp), gated by a mandatory PIN. A token link still wins.
   const openMode = isOpenMode({ wedding, isDemoMode, activeToken });
   const [pin, setPin] = useState("");
-
-  // Deadline lock (#179). get_wedding_config serves a server-COMPUTED rsvp_locked,
-  // and isRsvpLocked prefers it, so this page and the RPC that will accept or
-  // refuse the submit can never disagree. Falls back to local date math only in
-  // demo mode / on a database that has not run migration 0011 (where the RPCs
-  // carry no guard either, so "open" is the right answer).
   const rsvpLocked = isRsvpLocked(wedding);
 
-  // Smart RSVP (#78): per-event attendance. `invitedEvents` comes from the token
-  // lookup (empty unless the couple enabled smart RSVP and invited this guest).
-  const PRIMARY_KEY = "__primary__";
   const [invitedEvents, setInvitedEvents] = useState([]);
-  const [attendance, setAttendance] = useState({}); // { bodyKey: { eventId: 'confirmed'|'declined' } }
-  const [eventMeals, setEventMeals] = useState({}); // { bodyKey: { eventId: mealString } }
+  const [attendance, setAttendance] = useState({});
+  const [eventMeals, setEventMeals] = useState({});
   const locEvents = localizeEvents(invitedEvents, locale);
   const useSmartForm = locEvents.length > 0;
-  // #131: audience-restricted events only show once the guest's relationship
-  // matches (reactive to the form's own relationship select in open mode).
   const visibleEvents = visibleEventsFor(locEvents, relationshipGroup);
-  // Colleagues get no plus-ones: hide the picker and drop any typed/hydrated names
-  // from bodies + payload (kept in state, so switching back restores them).
   const plusOnesAllowed = allowsPlusOnes(relationshipGroup);
-  // Bodies = the primary + each named plus-one (blank plus-ones are ignored).
+
   const bodies = [
     { key: PRIMARY_KEY, name, is_primary: true },
     ...(plusOnesAllowed ? plusOneNames : []).map((nm, i) => ({ key: `p${i}`, name: nm, is_primary: false })),
   ];
-  const setBodyStatus = (bodyKey, eventId, status) =>
+
+  const setBodyStatus = (bodyKey, eventId, status) => {
     setAttendance((prev) => ({ ...prev, [bodyKey]: { ...(prev[bodyKey] || {}), [eventId]: status } }));
+    setError("");
+  };
   const setBodyMeal = (bodyKey, eventId, meal) =>
     setEventMeals((prev) => ({ ...prev, [bodyKey]: { ...(prev[bodyKey] || {}), [eventId]: meal } }));
 
-  // Playful options are shown only when the couple opted in (#42).
+  const handlePlusOneCountChange = (n, pruneEvents = false) => {
+    setPlusOneNames((prev) => {
+      const next = prev.slice(0, n);
+      while (next.length < n) next.push("");
+      return next;
+    });
+    if (pruneEvents) {
+      const prune = (obj) => {
+        const out = { ...obj };
+        Object.keys(out).forEach((k) => {
+          if (k !== PRIMARY_KEY && Number(k.slice(1)) >= n) delete out[k];
+        });
+        return out;
+      };
+      setAttendance(prune);
+      setEventMeals(prune);
+    }
+  };
+
+  const handlePlusOneNameChange = (idx, value) =>
+    setPlusOneNames((prev) => prev.map((x, j) => (j === idx ? value : x)));
+
   const funOptions = !!wedding?.enable_fun_rsvp_options;
   const relationshipOptions = funOptions
     ? [...RELATIONSHIP_OPTIONS, FUN_RELATIONSHIP_OPTION]
@@ -241,24 +149,15 @@ export default function RsvpPage() {
   useEffect(() => {
     if (isDemoMode) return;
     sb.rpc("get_wedding_config", {}).then((rows) => {
-      if (Array.isArray(rows) && rows.length) {
-        setWedding(rows[0]);
-      }
+      if (Array.isArray(rows) && rows.length) setWedding(rows[0]);
     }).catch(() => { setConfigError(true); });
   }, []);
 
-  // Keep the document title in sync with the couple + active locale.
   useEffect(() => {
     const couple = coupleName(w);
-    if (couple) {
-      document.title = t("rsvp.docTitle", { couple });
-    }
+    if (couple) document.title = t("rsvp.docTitle", { couple });
   }, [w, t]);
 
-  // Hydrate the form from the active token — both the "Update RSVP" deep link and
-  // a guest picked from the name search. Also loads the guest's invited events and
-  // any existing per-event answers (#78). The full-page spinner only shows for the
-  // deep link; the search flow already has the form on screen.
   useEffect(() => {
     if (!activeToken || isDemoMode) return;
     let cancelled = false;
@@ -293,9 +192,6 @@ export default function RsvpPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeToken]);
 
-  // Open mode (#126): the token lookup never runs, so fetch the active events
-  // directly for the smart per-event form. With no slug or no active events the
-  // form gracefully stays on the legacy yes/no flow (locEvents stays empty).
   useEffect(() => {
     if (!openMode || !wedding?.enable_smart_rsvp || !wedding?.slug) return;
     let cancelled = false;
@@ -304,24 +200,6 @@ export default function RsvpPage() {
       .catch(() => {});
     return () => { cancelled = true; };
   }, [openMode, wedding?.enable_smart_rsvp, wedding?.slug]);
-
-  // Debounced name search — fires when guest types in the no-token name field.
-  // Never in open mode: the whole point is that names are not cross-checked.
-  useEffect(() => {
-    if (activeToken || isDemoMode || openMode || nameQuery.trim().length < 2) return;
-    const t = setTimeout(async () => {
-      setNameSearching(true);
-      try {
-        const rows = await sb.rpc("find_guest_by_name", { p_name: nameQuery.trim() });
-        setNameResults(Array.isArray(rows) ? rows : []);
-      } catch {
-        setNameResults([]);
-      } finally {
-        setNameSearching(false);
-      }
-    }, 300);
-    return () => clearTimeout(t);
-  }, [nameQuery, activeToken, openMode]);
 
   function selectGuest(guest) {
     setName(guest.name);
@@ -336,28 +214,16 @@ export default function RsvpPage() {
     setNameQuery("");
   }
 
-  // Dropdown is visible only when there is no active token, not in demo mode,
-  // and the query is long enough — derived, not stored in state.
-  const showSuggestions = !activeToken && !isDemoMode && !openMode && nameQuery.trim().length >= 2;
-
   const submit = async (e) => {
     e.preventDefault();
-    // Only reachable from a tab left open across the cutoff — the form is not
-    // rendered once locked. The RPC refuses too; this just gives a kind message
-    // instead of a round trip.
     if (rsvpLocked) { setError(t("rsvp.err.deadlinePassed")); return; }
-    if (!isDemoMode && !activeToken && !openMode) {
-      setError(t("rsvp.err.nameSelect"));
-      return;
-    }
+    if (!isDemoMode && !activeToken && !openMode) { setError(t("rsvp.err.nameSelect")); return; }
     if (isDemoMode && !name.trim()) { setError(t("rsvp.err.nameEnter")); return; }
     if (openMode) {
       if (!cleanName(name)) { setError(t("rsvp.err.nameEnter")); return; }
       if (!cleanPin(pin)) { setError(t("rsvp.err.pinRequired")); return; }
     }
     if (attending === null) { setError(t("rsvp.err.attendingSelect")); return; }
-    // Declining overall skips the rest (#131) — only a "yes" needs the
-    // per-event answers (smart mode) and a reachable email.
     if (attending) {
       if (useSmartForm && !primaryAnsweredAllEvents(attendance, PRIMARY_KEY, visibleEvents)) {
         setError(t("rsvp.err.answerAllEvents")); return;
@@ -378,18 +244,12 @@ export default function RsvpPage() {
     }
 
     try {
-      // Open mode registers at submit time: the RPC verifies the PIN, then
-      // finds-or-creates the guest (idempotent per name) and returns the token
-      // the normal submit flow needs. Kept in a local variable on purpose —
-      // setSelectedToken would fire the hydration effect and clobber the form.
       let token = activeToken;
       if (openMode) {
         const res = await sb.rpc("register_open_rsvp", {
           p_name: cleanName(name),
-          p_pin:  cleanPin(pin),
+          p_pin: cleanPin(pin),
         });
-        // PIN failures come back as {error} (not thrown) so the server can
-        // record the attempt for its brute-force rate limit.
         if (!res?.token) {
           setError(t(registerResultErrorKey(res?.error)));
           return;
@@ -408,9 +268,6 @@ export default function RsvpPage() {
           p_plus_one_names:     attending && plusOnesAllowed
             ? plusOneNames.map((n) => cleanName(n)).filter(Boolean).slice(0, 6)
             : [],
-          // Yes → answers for the visible (audience-matched) events; hidden ones
-          // stay pending. No → decline the FULL invited list, so the rsvp-status
-          // mirror sees every event declined and lands the guest on 'declined'.
           p_event_responses:    attending
             ? buildEventResponses({
                 bodies, attendance, meals: eventMeals, events: visibleEvents, dietary: cleanNotes(dietary),
@@ -443,527 +300,219 @@ export default function RsvpPage() {
     }
   };
 
+  const primaryConfirmedAny = useSmartForm
+    ? attending === true && visibleEvents.some((ev) => attendance[PRIMARY_KEY]?.[ev.id] === "confirmed")
+    : attending;
+
   return (
-    <>
-      <div className="rsvp-wrap" data-theme={effectiveTheme} style={{ position: "relative", ...(customThemeStyle || {}) }}>
-        <LanguageSwitcher availableLocales={availableLocales} style={{ position: "absolute", top: 16, right: 16, zIndex: 20 }} />
-        <div className="rsvp-card">
-          <div className="rsvp-logo">
-            <span className="rsvp-logo-heart">♡</span>
-            {coupleName(w, { fallback: t("rsvp.invited") })}
+    <div className="rsvp-wrap" data-theme={effectiveTheme} style={{ position: "relative", ...(customThemeStyle || {}) }}>
+      <LanguageSwitcher availableLocales={availableLocales} style={{ position: "absolute", top: 16, right: 16, zIndex: 20 }} />
+      <div className="rsvp-card">
+        <div className="rsvp-logo">
+          <span className="rsvp-logo-heart">♡</span>
+          {coupleName(w, { fallback: t("rsvp.invited") })}
+        </div>
+        {wedding?.wedding_date || wedding?.venue_name ? (
+          <div className="rsvp-event-info">
+            {[formatDate(wedding.wedding_date, dtLocale), w.venue_name].filter(Boolean).join(" · ")}
           </div>
-          {wedding?.wedding_date || wedding?.venue_name ? (
-            <div className="rsvp-event-info">
-              {[formatDate(wedding.wedding_date, dtLocale), w.venue_name].filter(Boolean).join(" · ")}
-            </div>
-          ) : null}
-          <div className="rsvp-divider" />
+        ) : null}
+        <div className="rsvp-divider" />
 
-          {configError && (
-            <div style={{ textAlign: "center", color: "var(--brown)", opacity: 0.7, fontSize: 13, marginBottom: 12 }}>
-              {t("rsvp.configError")}
-            </div>
-          )}
+        {configError && (
+          <div style={{ textAlign: "center", color: "var(--brown)", opacity: 0.7, fontSize: 13, marginBottom: 12 }}>
+            {t("rsvp.configError")}
+          </div>
+        )}
 
-          {tokenLoading ? (
-            <div style={{ textAlign: "center", padding: "32px 0" }}>
-              <div style={{ fontSize: 40, opacity: 0.65, animation: "rsvp-spin 1.2s linear infinite", display: "inline-block" }}>✦</div>
-              <div style={{ marginTop: 12, color: "var(--brown)", opacity: 0.7, fontSize: 13 }}>{t("rsvp.loading")}</div>
-            </div>
-          ) : done ? (
-            <ConfirmationView
-              name={cleanName(name)}
-              attending={useSmartForm
-                ? attending === true && visibleEvents.some((ev) => attendance[PRIMARY_KEY]?.[ev.id] === "confirmed")
-                : attending}
-              wedding={w}
-              events={locEvents}
-              answers={attendance[PRIMARY_KEY]}
+        {tokenLoading ? (
+          <div style={{ textAlign: "center", padding: "32px 0" }}>
+            <div style={{ fontSize: 40, opacity: 0.65, animation: "rsvp-spin 1.2s linear infinite", display: "inline-block" }}>✦</div>
+            <div style={{ marginTop: 12, color: "var(--brown)", opacity: 0.7, fontSize: 13 }}>{t("rsvp.loading")}</div>
+          </div>
+        ) : done ? (
+          <ConfirmationView
+            name={cleanName(name)}
+            attending={primaryConfirmedAny}
+            wedding={w}
+            events={locEvents}
+            answers={attendance[PRIMARY_KEY]}
+          />
+        ) : rsvpLocked ? (
+          <RsvpClosedNotice deadline={wedding?.rsvp_deadline} />
+        ) : (
+          <form onSubmit={submit}>
+            {isDemoMode && <div className="demo-badge">{t("rsvp.demoBadge")}</div>}
+
+            <NameSearchField
+              isDemoMode={isDemoMode}
+              openMode={openMode}
+              activeToken={activeToken}
+              selectedToken={selectedToken}
+              name={name}
+              onNameChange={setName}
+              nameQuery={nameQuery}
+              onNameQueryChange={setNameQuery}
+              onSelectGuest={selectGuest}
+              onClearSelection={clearNameSelection}
+              onClearError={() => setError("")}
             />
-          ) : rsvpLocked ? (
-            // After `done` on purpose: a guest who submitted just before the
-            // cutoff still sees their confirmation, not a shut door.
-            <RsvpClosedNotice deadline={wedding?.rsvp_deadline} />
-          ) : (
-            <form onSubmit={submit}>
-              {isDemoMode && <div className="demo-badge">{t("rsvp.demoBadge")}</div>}
 
-              {/* Name — four modes:
-                  1. urlToken present → read-only pre-filled from DB (same as before)
-                  2. selectedToken set → read-only after guest picks from search list; × to re-search
-                  3. openMode → free-text (#126: no guest-list cross-check; PIN field below)
-                  4. Neither → search-and-select dropdown (no-token flow) */}
+            {openMode && (
               <div className="rsvp-field">
-                <label className="rsvp-label">{t("rsvp.name.label")}</label>
-
-                {isDemoMode || openMode ? (
-                  <input
-                    className="rsvp-input"
-                    placeholder={t("rsvp.name.placeholder")}
-                    value={name}
-                    onChange={(e) => { setName(e.target.value); setError(""); }}
-                    autoFocus
-                  />
-                ) : activeToken ? (
-                  <div className={selectedToken ? "rsvp-name-selected" : ""}>
-                    <input
-                      className="rsvp-input"
-                      value={name}
-                      readOnly
-                      style={{ opacity: 0.7, cursor: "default", paddingRight: selectedToken ? 36 : undefined }}
-                    />
-                    {/* Only show clear button for list-selected tokens, not URL tokens */}
-                    {selectedToken && (
-                      <button type="button" className="rsvp-name-clear" onClick={clearNameSelection} aria-label={t("rsvp.name.clearAria")}>
-                        ×
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  <div className="rsvp-name-wrap">
-                    <input
-                      className="rsvp-input"
-                      placeholder={t("rsvp.name.searchPlaceholder")}
-                      value={nameQuery}
-                      onChange={(e) => { setNameQuery(e.target.value); setError(""); setSuggestionFocus(-1); }}
-                      autoFocus
-                      autoComplete="off"
-                      role="combobox"
-                      aria-expanded={showSuggestions && nameResults.length > 0}
-                      aria-autocomplete="list"
-                      aria-activedescendant={suggestionFocus >= 0 ? `rsvp-suggestion-${suggestionFocus}` : undefined}
-                      onKeyDown={(e) => {
-                        if (!showSuggestions || nameResults.length === 0) return;
-                        if (e.key === "ArrowDown") {
-                          e.preventDefault();
-                          setSuggestionFocus((i) => Math.min(i + 1, nameResults.length - 1));
-                        } else if (e.key === "ArrowUp") {
-                          e.preventDefault();
-                          setSuggestionFocus((i) => Math.max(i - 1, 0));
-                        } else if (e.key === "Enter" && suggestionFocus >= 0) {
-                          e.preventDefault();
-                          selectGuest(nameResults[suggestionFocus]);
-                          setSuggestionFocus(-1);
-                        } else if (e.key === "Escape") {
-                          setSuggestionFocus(-1);
-                        }
-                      }}
-                    />
-                    {showSuggestions && nameSearching && (
-                      <div className="rsvp-suggestions" role="listbox">
-                        <div className="rsvp-suggestion-empty">{t("rsvp.searching")}</div>
-                      </div>
-                    )}
-                    {showSuggestions && !nameSearching && nameResults.length > 0 && (
-                      <div className="rsvp-suggestions" role="listbox">
-                        {nameResults.map((r, i) => (
-                          <div
-                            key={r.id}
-                            id={`rsvp-suggestion-${i}`}
-                            className={`rsvp-suggestion-item${suggestionFocus === i ? " focused" : ""}`}
-                            role="option"
-                            aria-selected={suggestionFocus === i}
-                            onMouseDown={(e) => { e.preventDefault(); selectGuest(r); }}
-                            onMouseEnter={() => setSuggestionFocus(i)}
-                          >
-                            {r.name}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {showSuggestions && !nameSearching && nameResults.length === 0 && (
-                      <div className="rsvp-suggestions" role="listbox">
-                        <div className="rsvp-suggestion-empty">{t("rsvp.noMatch")}</div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Open RSVP (#126): mandatory PIN from the invitation, verified
-                  server-side by register_open_rsvp at submit time */}
-              {openMode && (
-                <div className="rsvp-field">
-                  <label className="rsvp-label">{t("rsvp.pin.label")}</label>
-                  <input
-                    className="rsvp-input"
-                    placeholder={t("rsvp.pin.placeholder")}
-                    value={pin}
-                    maxLength={MAX_PIN}
-                    autoComplete="off"
-                    onChange={(e) => { setPin(e.target.value); setError(""); }}
-                  />
-                </div>
-              )}
-
-              {/* Email — used to send confirmation + reminder emails */}
-              <div className="rsvp-field">
-                <label className="rsvp-label">{t("rsvp.email.label")}</label>
+                <label className="rsvp-label">{t("rsvp.pin.label")}</label>
                 <input
                   className="rsvp-input"
-                  type="email"
-                  placeholder={t("rsvp.email.placeholder")}
-                  value={email}
-                  onChange={(e) => { setEmail(e.target.value); setError(""); }}
+                  placeholder={t("rsvp.pin.placeholder")}
+                  value={pin}
+                  maxLength={MAX_PIN}
+                  autoComplete="off"
+                  onChange={(e) => { setPin(e.target.value); setError(""); }}
                 />
               </div>
+            )}
 
-              {/* Attendance — single yes/no. In smart mode this gates the per-event
-                  section below (#131): "no" hides it and declines every event. */}
-              <div className="rsvp-field">
-                <span className="rsvp-label">{t("rsvp.attending.q")}</span>
-                <div className="attend-btns">
-                  <button type="button"
-                    className={`attend-btn yes ${attending === true ? "active" : ""}`}
-                    onClick={() => { setAttending(true); setError(""); }}>
-                    {t("rsvp.attending.yes")}
-                  </button>
-                  <button type="button"
-                    className={`attend-btn no ${attending === false ? "active" : ""}`}
-                    onClick={() => { setAttending(false); setError(""); }}>
-                    {t("rsvp.attending.no")}
-                  </button>
-                </div>
+            <div className="rsvp-field">
+              <label className="rsvp-label">{t("rsvp.email.label")}</label>
+              <input
+                className="rsvp-input"
+                type="email"
+                placeholder={t("rsvp.email.placeholder")}
+                value={email}
+                onChange={(e) => { setEmail(e.target.value); setError(""); }}
+              />
+            </div>
+
+            <div className="rsvp-field">
+              <span className="rsvp-label">{t("rsvp.attending.q")}</span>
+              <div className="attend-btns">
+                <button
+                  type="button"
+                  className={`attend-btn yes ${attending === true ? "active" : ""}`}
+                  onClick={() => { setAttending(true); setError(""); }}
+                >
+                  {t("rsvp.attending.yes")}
+                </button>
+                <button
+                  type="button"
+                  className={`attend-btn no ${attending === false ? "active" : ""}`}
+                  onClick={() => { setAttending(false); setError(""); }}
+                >
+                  {t("rsvp.attending.no")}
+                </button>
               </div>
+            </div>
 
-              {/* Relationship to the couple */}
+            <div className="rsvp-field">
+              <label className="rsvp-label">{t("rsvp.rel.q")}</label>
+              <select
+                className="rsvp-input"
+                value={relationshipGroup}
+                onChange={(e) => { setRelationshipGroup(e.target.value); setFriendSubgroup(""); }}
+              >
+                <option value="">{t("common.selectOne")}</option>
+                {relationshipOptions.map((o) => (
+                  <option key={o.value} value={o.value}>{t(o.labelKey)}</option>
+                ))}
+              </select>
+            </div>
+
+            {relationshipGroup === "friends" && (
               <div className="rsvp-field">
-                <label className="rsvp-label">{t("rsvp.rel.q")}</label>
+                <label className="rsvp-label">{t("rsvp.friend.q")}</label>
                 <select
                   className="rsvp-input"
-                  value={relationshipGroup}
-                  onChange={(e) => { setRelationshipGroup(e.target.value); setFriendSubgroup(""); }}
+                  value={friendSubgroup}
+                  onChange={(e) => setFriendSubgroup(e.target.value)}
                 >
                   <option value="">{t("common.selectOne")}</option>
-                  {relationshipOptions.map((o) => (
+                  {friendSubgroupOptions.map((o) => (
                     <option key={o.value} value={o.value}>{t(o.labelKey)}</option>
                   ))}
                 </select>
               </div>
+            )}
 
-              {relationshipGroup === "friends" && (
-                <div className="rsvp-field">
-                  <label className="rsvp-label">{t("rsvp.friend.q")}</label>
-                  <select
-                    className="rsvp-input"
-                    value={friendSubgroup}
-                    onChange={(e) => setFriendSubgroup(e.target.value)}
-                  >
-                    <option value="">{t("common.selectOne")}</option>
-                    {friendSubgroupOptions.map((o) => (
-                      <option key={o.value} value={o.value}>{t(o.labelKey)}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {/* Only ask "closer to" once the guest is actually coming — for smart
-                  mode that means the gate is yes AND some visible event confirmed. */}
-              {(useSmartForm
-                ? attending === true && visibleEvents.some((ev) => attendance[PRIMARY_KEY]?.[ev.id] === "confirmed")
-                : attending) && (
-                <div className="rsvp-field">
-                  <span className="rsvp-label">{t("rsvp.closerTo")}</span>
-                  <div className="attend-btns">
-                    {/* Side buttons follow the couple's chosen name order. The
-                        stored `closerTo` value stays "bride"/"groom" either way. */}
-                    {partyOrder(w).map((side) => (
-                      <button key={side} type="button"
-                        className={`attend-btn yes ${closerTo === side ? "active" : ""}`}
-                        onClick={() => setCloserTo(closerTo === side ? "" : side)}>
-                        {(side === "bride" ? w?.bride_name : w?.groom_name)
-                          || t(`rsvp.side.${side}Fallback`)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* ── SMART RSVP: per-event attendance (#78), gated on attending (#131) ── */}
-              {useSmartForm && attending === true && (
-                <>
-                  {/* Additional guests first, so each appears in the per-event grid */}
-                  {plusOnesAllowed && (
-                  <div className="rsvp-field">
-                    <label className="rsvp-label">{t("rsvp.plus.q")}</label>
-                    <select
-                      className="rsvp-input"
-                      value={plusOneNames.length}
-                      onChange={(e) => {
-                        const n = Number(e.target.value);
-                        setPlusOneNames((prev) => {
-                          const next = prev.slice(0, n);
-                          while (next.length < n) next.push("");
-                          return next;
-                        });
-                        // Drop removed bodies' per-event answers so a re-added slot
-                        // (same p{i} key) doesn't inherit the prior occupant's state.
-                        const prune = (obj) => {
-                          const out = { ...obj };
-                          Object.keys(out).forEach((k) => {
-                            if (k !== PRIMARY_KEY && Number(k.slice(1)) >= n) delete out[k];
-                          });
-                          return out;
-                        };
-                        setAttendance(prune);
-                        setEventMeals(prune);
-                      }}
-                    >
-                      {[0, 1, 2, 3, 4, 5, 6].map((n) => (
-                        <option key={n} value={n}>
-                          {n === 0 ? t("rsvp.plus.justMe") : t(n === 1 ? "rsvp.plus.more_one" : "rsvp.plus.more_other", { n })}
-                        </option>
-                      ))}
-                    </select>
-                    {plusOneNames.map((nm, i) => (
-                      <input
-                        key={i}
-                        className="rsvp-input"
-                        style={{ marginTop: 8 }}
-                        placeholder={t("rsvp.plus.namePlaceholder", { i: i + 1 })}
-                        value={nm}
-                        onChange={(e) => setPlusOneNames((prev) => prev.map((x, j) => (j === i ? e.target.value : x)))}
-                      />
-                    ))}
-                  </div>
-                  )}
-
-                  {visibleEvents.length > 0 && (
-                  <div className="rsvp-field">
-                    <span className="rsvp-label">{t("rsvp.smart.title")}</span>
-                    <div style={{ fontSize: 12, color: "var(--brown)", opacity: 0.6, margin: "2px 0 10px" }}>
-                      {t("rsvp.smart.hint")}
-                    </div>
-                    {visibleEvents.map((ev) => (
-                      <div key={ev.id} className="rsvp-event-card">
-                        <div className="rsvp-event-hd">
-                          <span className="rsvp-event-name">{ev.name}</span>
-                          {ev.start_time && <span className="rsvp-event-time">{formatEventTime(ev.start_time, dtLocale)}</span>}
-                        </div>
-                        {ev.location && <div className="rsvp-event-loc">📍 {ev.location}</div>}
-                        {bodies.filter((b) => b.is_primary || b.name.trim()).map((body) => {
-                          const st = attendance[body.key]?.[ev.id];
-                          return (
-                            <div key={body.key} className="rsvp-body-row">
-                              <span className="rsvp-body-name">{body.is_primary ? t("rsvp.smart.you") : body.name}</span>
-                              <div className="rsvp-yn">
-                                <button type="button" className={`rsvp-yn-btn yes ${st === "confirmed" ? "active" : ""}`}
-                                  onClick={() => { setBodyStatus(body.key, ev.id, "confirmed"); setError(""); }}>
-                                  {t("rsvp.attending.yes")}
-                                </button>
-                                <button type="button" className={`rsvp-yn-btn no ${st === "declined" ? "active" : ""}`}
-                                  onClick={() => { setBodyStatus(body.key, ev.id, "declined"); setError(""); }}>
-                                  {t("rsvp.attending.no")}
-                                </button>
-                              </div>
-                              {ev.requires_meal && st === "confirmed" && (
-                                <select className="rsvp-input rsvp-body-meal"
-                                  value={eventMeals[body.key]?.[ev.id] || ""}
-                                  onChange={(e) => setBodyMeal(body.key, ev.id, e.target.value)}>
-                                  <option value="">{t("rsvp.meal.label")}</option>
-                                  {MEAL_OPTIONS.map((o) => <option key={o.value} value={o.value}>{t(o.labelKey)}</option>)}
-                                </select>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ))}
-                  </div>
-                  )}
-
-                  <div className="rsvp-field">
-                    <label className="rsvp-label">
-                      {t("rsvp.dietary.label")}
-                      <span style={{ opacity: 0.45, fontWeight: 400, marginLeft: 4 }}>{t("common.optional")}</span>
-                    </label>
-                    <input className="rsvp-input" placeholder={t("rsvp.dietary.placeholder")}
-                      value={dietary} onChange={(e) => setDietary(e.target.value)} />
-                  </div>
-
-                  <div className="rsvp-field">
-                    <span className="rsvp-label">{t("rsvp.speech.q")}</span>
-                    <div className="attend-btns">
-                      <button type="button" className={`attend-btn yes ${wantsToSpeak === "yes" ? "active" : ""}`}
-                        onClick={() => setWantsToSpeak(wantsToSpeak === "yes" ? "" : "yes")}>
-                        {t("rsvp.speech.yes")}
-                      </button>
-                      <button type="button" className={`attend-btn no ${wantsToSpeak === "no" ? "active" : ""}`}
-                        onClick={() => setWantsToSpeak(wantsToSpeak === "no" ? "" : "no")}>
-                        {t("rsvp.speech.no")}
-                      </button>
-                    </div>
-                  </div>
-
-                  {(w?.parking_notice || w?.smoking_notice || w?.extra_notice) && (
-                    <div className="rsvp-field">
-                      <span className="rsvp-label">{t("rsvp.notes.title")}</span>
-                      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                        {w?.parking_notice && (
-                          <div style={{ fontSize: 14, lineHeight: 1.5, padding: "10px 12px", borderRadius: 10, background: "rgba(0,0,0,0.04)" }}>
-                            <strong>{t("rsvp.notes.parking")}</strong> {w.parking_notice}
-                          </div>
-                        )}
-                        {w?.smoking_notice && (
-                          <div style={{ fontSize: 14, lineHeight: 1.5, padding: "10px 12px", borderRadius: 10, background: "rgba(0,0,0,0.04)" }}>
-                            <strong>{t("rsvp.notes.smoking")}</strong> {w.smoking_notice}
-                          </div>
-                        )}
-                        {w?.extra_notice && (
-                          <div style={{ fontSize: 14, lineHeight: 1.5, padding: "10px 12px", borderRadius: 10, background: "rgba(0,0,0,0.04)" }}>
-                            {w.extra_notice}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
-
-              {/* Meal + dietary — legacy single-attendance flow, animated expand */}
-              {!useSmartForm && (
-              <div className={`rsvp-collapse${attending === true ? ' open' : ''}`}>
-                <div className="rsvp-collapse-inner">
-                  <div className="rsvp-field" style={{ paddingTop: 4 }}>
-                    <span className="rsvp-label">{t("rsvp.meal.label")}</span>
-                    <div className="meal-opts">
-                      {MEAL_OPTIONS.map((opt) => (
-                        <div key={opt.value}
-                          className={`meal-opt ${mealChoice === opt.value ? "active" : ""}`}
-                          onClick={() => setMealChoice(opt.value)}>
-                          <span className="meal-radio">
-                            {mealChoice === opt.value && <span className="meal-radio-dot" />}
-                          </span>
-                          {t(opt.labelKey)}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="rsvp-field">
-                    <label className="rsvp-label">
-                      {t("rsvp.dietary.label")}
-                      <span style={{ opacity: 0.45, fontWeight: 400, marginLeft: 4 }}>{t("common.optional")}</span>
-                    </label>
-                    <input
-                      className="rsvp-input"
-                      placeholder={t("rsvp.dietary.placeholder")}
-                      value={dietary}
-                      onChange={(e) => setDietary(e.target.value)}
-                    />
-                  </div>
-
-                  {/* Do you want to give a speech? — three-state (unset toggles off) */}
-                  <div className="rsvp-field">
-                    <span className="rsvp-label">{t("rsvp.speech.q")}</span>
-                    <div className="attend-btns">
-                      <button type="button"
-                        className={`attend-btn yes ${wantsToSpeak === "yes" ? "active" : ""}`}
-                        onClick={() => setWantsToSpeak(wantsToSpeak === "yes" ? "" : "yes")}>
-                        {t("rsvp.speech.yes")}
-                      </button>
-                      <button type="button"
-                        className={`attend-btn no ${wantsToSpeak === "no" ? "active" : ""}`}
-                        onClick={() => setWantsToSpeak(wantsToSpeak === "no" ? "" : "no")}>
-                        {t("rsvp.speech.no")}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Additional guests — plus-x, up to 6 (#38); not for colleagues */}
-                  {plusOnesAllowed && (
-                  <div className="rsvp-field">
-                    <label className="rsvp-label">{t("rsvp.plus.q")}</label>
-                    <select
-                      className="rsvp-input"
-                      value={plusOneNames.length}
-                      onChange={(e) => {
-                        const n = Number(e.target.value);
-                        setPlusOneNames((prev) => {
-                          const next = prev.slice(0, n);
-                          while (next.length < n) next.push("");
-                          return next;
-                        });
-                      }}
-                    >
-                      {[0, 1, 2, 3, 4, 5, 6].map((n) => (
-                        <option key={n} value={n}>
-                          {n === 0 ? t("rsvp.plus.justMe") : t(n === 1 ? "rsvp.plus.more_one" : "rsvp.plus.more_other", { n })}
-                        </option>
-                      ))}
-                    </select>
-                    {plusOneNames.map((nm, i) => (
-                      <input
-                        key={i}
-                        className="rsvp-input"
-                        style={{ marginTop: 8 }}
-                        placeholder={t("rsvp.plus.namePlaceholder", { i: i + 1 })}
-                        value={nm}
-                        onChange={(e) =>
-                          setPlusOneNames((prev) => prev.map((x, j) => (j === i ? e.target.value : x)))
-                        }
-                      />
-                    ))}
-                    {plusOneNames.length > 0 && (
-                      <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, padding: "10px 12px", borderRadius: 10, background: "rgba(212,160,80,0.14)", color: "#7a5c1e" }}>
-                        {t("rsvp.plus.disclaimer")}
-                      </div>
-                    )}
-                  </div>
-                  )}
-
-                  {/* Note to guests — display-only notices configured by the couple */}
-                  {(w?.parking_notice || w?.smoking_notice || w?.extra_notice) && (
-                    <div className="rsvp-field">
-                      <span className="rsvp-label">{t("rsvp.notes.title")}</span>
-                      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                        {w?.parking_notice && (
-                          <div style={{ fontSize: 14, lineHeight: 1.5, padding: "10px 12px", borderRadius: 10, background: "rgba(0,0,0,0.04)" }}>
-                            <strong>{t("rsvp.notes.parking")}</strong> {w.parking_notice}
-                          </div>
-                        )}
-                        {w?.smoking_notice && (
-                          <div style={{ fontSize: 14, lineHeight: 1.5, padding: "10px 12px", borderRadius: 10, background: "rgba(0,0,0,0.04)" }}>
-                            <strong>{t("rsvp.notes.smoking")}</strong> {w.smoking_notice}
-                          </div>
-                        )}
-                        {w?.extra_notice && (
-                          <div style={{ fontSize: 14, lineHeight: 1.5, padding: "10px 12px", borderRadius: 10, background: "rgba(0,0,0,0.04)" }}>
-                            {w.extra_notice}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-              )}
-
-              {/* Message */}
+            {primaryConfirmedAny && (
               <div className="rsvp-field">
-                <label className="rsvp-label">
-                  {t("rsvp.message.label")}
-                  <span style={{ opacity: 0.45, fontWeight: 400, marginLeft: 4 }}>{t("common.optional")}</span>
-                </label>
-                <textarea
-                  className="rsvp-input"
-                  placeholder={t("rsvp.message.placeholder")}
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                />
+                <span className="rsvp-label">{t("rsvp.closerTo")}</span>
+                <div className="attend-btns">
+                  {partyOrder(w).map((side) => (
+                    <button
+                      key={side}
+                      type="button"
+                      className={`attend-btn yes ${closerTo === side ? "active" : ""}`}
+                      onClick={() => setCloserTo(closerTo === side ? "" : side)}
+                    >
+                      {(side === "bride" ? w?.bride_name : w?.groom_name)
+                        || t(`rsvp.side.${side}Fallback`)}
+                    </button>
+                  ))}
+                </div>
               </div>
+            )}
 
-              {error && <div className="rsvp-error">{error}</div>}
+            {useSmartForm && attending === true && (
+              <SmartEventsSection
+                plusOnesAllowed={plusOnesAllowed}
+                plusOneNames={plusOneNames}
+                onPlusOneCountChange={(n) => handlePlusOneCountChange(n, true)}
+                onPlusOneNameChange={handlePlusOneNameChange}
+                visibleEvents={visibleEvents}
+                bodies={bodies}
+                attendance={attendance}
+                eventMeals={eventMeals}
+                onBodyStatusChange={setBodyStatus}
+                onBodyMealChange={setBodyMeal}
+                dietary={dietary}
+                onDietaryChange={setDietary}
+                wantsToSpeak={wantsToSpeak}
+                onWantsToSpeakChange={setWantsToSpeak}
+                wedding={w}
+                dtLocale={dtLocale}
+              />
+            )}
 
-              <div className="rsvp-submit-wrap">
-                <button type="submit" className="rsvp-submit" disabled={submitting}>
-                  {submitting ? t("rsvp.submitting") : t("rsvp.submit")}
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
+            {!useSmartForm && (
+              <LegacyAttendanceSection
+                attending={attending}
+                mealChoice={mealChoice}
+                onMealChoiceChange={setMealChoice}
+                dietary={dietary}
+                onDietaryChange={setDietary}
+                wantsToSpeak={wantsToSpeak}
+                onWantsToSpeakChange={setWantsToSpeak}
+                plusOnesAllowed={plusOnesAllowed}
+                plusOneNames={plusOneNames}
+                onPlusOneCountChange={(n) => handlePlusOneCountChange(n, false)}
+                onPlusOneNameChange={handlePlusOneNameChange}
+                wedding={w}
+              />
+            )}
+
+            <div className="rsvp-field">
+              <label className="rsvp-label">
+                {t("rsvp.message.label")}
+                <span style={{ opacity: 0.45, fontWeight: 400, marginLeft: 4 }}>{t("common.optional")}</span>
+              </label>
+              <textarea
+                className="rsvp-input"
+                placeholder={t("rsvp.message.placeholder")}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+              />
+            </div>
+
+            {error && <div className="rsvp-error">{error}</div>}
+
+            <div className="rsvp-submit-wrap">
+              <button type="submit" className="rsvp-submit" disabled={submitting}>
+                {submitting ? t("rsvp.submitting") : t("rsvp.submit")}
+              </button>
+            </div>
+          </form>
+        )}
       </div>
-    </>
+    </div>
   );
 }
