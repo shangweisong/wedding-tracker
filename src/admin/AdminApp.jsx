@@ -953,11 +953,17 @@ export default function WeddingTracker() {
 
   const signOut = async () => {
     await supabase.auth.signOut();
+    try { localStorage.removeItem("wishesWrappedSession"); } catch { /* ignore */ }
     setUnlocked(false);
     setRole(null);
     setSelectedRole(null);
     setMode("planning");
     setView("rsvp"); // matches the initial state so the next login starts clean
+    setGuests([]);
+    setWishesGuests(null);
+    setSubmissions([]);
+    setEventRsvps([]);
+    setDuplicates([]);
     setAccessCode("");
     setPinError("");
     setPinFailCount(0);

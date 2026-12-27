@@ -2,7 +2,7 @@ import { supabaseAdmin } from "./_lib/supabaseAdmin.js";
 import { sendEmail, getFromAddress, missingEmailEnvVars } from "./_lib/emailProvider.js";
 import { escapeHtml } from "./_lib/escapeHtml.js";
 import { secureCompare } from "./_lib/secureCompare.js";
-import { weddingAsAttended } from "./_lib/attendedWedding.js";
+import { weddingAsAttended, preloadAttendedContext } from "./_lib/attendedWedding.js";
 import { selectDueReminders, computeDueDate } from "../src/lib/checklistUtils.js";
 import { localDateISO } from "../src/lib/budgetUtils.js";
 import { isRsvpLocked } from "../src/lib/rsvpDeadline.js";
@@ -149,6 +149,7 @@ async function sendGuestReminders({ supabase, wedding, days, fromAddress, couple
   // Guest reminders are keyed off days-until-wedding; without a wedding date
   // (days === null) there is nothing to count down to.
   if (!wedding.wedding_date || days === null) return { sent: 0, reason: "wedding date not set" };
+  if (days <= 0) return { sent: 0, reason: "wedding date has passed" };
   if (days > 90) return { sent: 0, reason: "more than 90 days out" };
 
   const { data: guests, error } = await supabase
@@ -164,17 +165,27 @@ async function sendGuestReminders({ supabase, wedding, days, fromAddress, couple
     : "";
   const rsvpClosed = isRsvpLocked(wedding);
 
-  const firstReminderIds = [];
-  const secondReminderIds = [];
-
+  // Classify each eligible guest up front so we can preload smart-RSVP event
+  // rows once for all 30-day recipients instead of querying per guest.
+  const queue = [];
   for (const guest of guests) {
-    // 90-day: warm heads-up, only if never reminded.
-    const isFirstReminder = days <= 90 && !guest.last_reminder_sent_at;
-    // 30-day: full logistics, only if first reminder already sent.
-    const isSecondReminder = days <= 30 && guest.last_reminder_sent_at && !guest.second_reminder_sent_at;
+    // Within 30 days: go straight to the practical 30-day logistics email even
+    // for late RSVPs who never received the 90-day email (skipping the stale
+    // "90 days to go" subject).
+    const isSecondReminder = days <= 30 && !guest.second_reminder_sent_at;
+    const isFirstReminder = !isSecondReminder && days > 30 && days <= 90 && !guest.last_reminder_sent_at;
+    if (isFirstReminder || isSecondReminder) {
+      queue.push({ guest, isFirstReminder, isSecondReminder });
+    }
+  }
 
-    if (!isFirstReminder && !isSecondReminder) continue;
+  const secondIds = queue.filter((q) => q.isSecondReminder).map((q) => q.guest.id);
+  const attendedCtx = secondIds.length
+    ? await preloadAttendedContext(supabase, wedding, secondIds)
+    : null;
 
+  let sentCount = 0;
+  for (const { guest, isFirstReminder } of queue) {
     // #179: these go to CONFIRMED guests (logistics, not RSVP chasing), so the
     // mail still sends — but once the deadline lock is past, /rsvp answers this
     // token with a closed notice, so drop the "Changed your plans?" button
@@ -190,23 +201,26 @@ async function sendGuestReminders({ supabase, wedding, days, fromAddress, couple
 
     const html = isFirstReminder
       ? firstReminderHtml({ guest, wedding, coupleNames, weddingPageUrl })
-      : secondReminderHtml({ guest, wedding: await weddingAsAttended(supabase, wedding, guest), coupleNames, rsvpUrl });
+      : secondReminderHtml({
+          guest,
+          wedding: await weddingAsAttended(supabase, wedding, guest, attendedCtx),
+          coupleNames,
+          rsvpUrl,
+        });
 
     await sendEmail({ from: coupleNames, fromAddress, to: guest.email, subject, html });
 
-    if (isFirstReminder) firstReminderIds.push(guest.id);
-    else secondReminderIds.push(guest.id);
+    // Stamp immediately after each send so a mid-batch SMTP error or function
+    // timeout never leaves already-emailed guests unstamped for the next run.
+    const now = new Date().toISOString();
+    const patch = isFirstReminder
+      ? { last_reminder_sent_at: now }
+      : { last_reminder_sent_at: guest.last_reminder_sent_at || now, second_reminder_sent_at: now };
+    await supabase.from("guests").update(patch).eq("id", guest.id);
+    sentCount++;
   }
 
-  const now = new Date().toISOString();
-  if (firstReminderIds.length > 0) {
-    await supabase.from("guests").update({ last_reminder_sent_at: now }).in("id", firstReminderIds);
-  }
-  if (secondReminderIds.length > 0) {
-    await supabase.from("guests").update({ second_reminder_sent_at: now }).in("id", secondReminderIds);
-  }
-
-  return { sent: firstReminderIds.length + secondReminderIds.length };
+  return { sent: sentCount };
 }
 
 // ── Job 2: checklist reminder digest (#113) ───────────────────────────────────

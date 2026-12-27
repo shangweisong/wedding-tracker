@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { computeWrapped, participationComment } from './wishesWrapped.js';
+import { computeWrapped, participationComment, isSlideEnabled, truncateQuote } from './wishesWrapped.js';
 
-const g = (name, msg, party) => ({ id: name, name, rsvp_message: msg, party: party ?? null });
+const g = (name, msg, party, extra = {}) => ({ id: name, name, rsvp_message: msg, party: party ?? null, ...extra });
 
 describe('computeWrapped', () => {
   it('returns empty state for no guests', () => {
@@ -200,5 +200,143 @@ describe('participationComment', () => {
 
   it('returns positive message for high participation', () => {
     expect(participationComment(0.9, 9)).toContain('loved');
+  });
+});
+
+describe('computeWrapped — high-priority bug regressions', () => {
+  it('excludes plus-one child rows from totalGuests, participationRate, sides, and silentGuests', () => {
+    const r = computeWrapped([
+      g('Alice', 'So happy for you!', 'bride'),
+      g('Alice PlusOne', '', 'bride', { primary_guest_id: 'Alice' }),
+      g('Bob', 'Congrats!', 'groom'),
+      g('Bob PlusOne', '', 'groom', { primary_guest_id: 'Bob' }),
+    ]);
+    expect(r.totalGuests).toBe(2);
+    expect(r.totalWishes).toBe(2);
+    expect(r.participationRate).toBe(1);
+    expect(r.silentGuests).toHaveLength(0);
+    expect(r.sides.bride.total).toBe(1);
+    expect(r.sides.groom.total).toBe(1);
+  });
+
+  it('strips sensitive PII and financial fields from guest objects in output', () => {
+    const sensitive = {
+      angbao_amount: 888,
+      notes: 'VIP donor',
+      email: 'vip@example.com',
+      phone: '+6591234567',
+      rsvp_token: 'secret-token-123',
+    };
+    const r = computeWrapped([
+      g('Alice', 'Wishing you endless joy!! 🎉', 'bride', sensitive),
+      g('Bob', '', 'groom', sensitive),
+    ]);
+    for (const guestObj of [
+      r.longestWish.guest,
+      r.shortestWish.guest,
+      r.awards.mostWords.guest,
+      r.awards.mostEnthusiastic.guest,
+      r.awards.mostEmoji.guest,
+      r.silentGuests[0],
+    ]) {
+      expect(guestObj).not.toHaveProperty('angbao_amount');
+      expect(guestObj).not.toHaveProperty('notes');
+      expect(guestObj).not.toHaveProperty('email');
+      expect(guestObj).not.toHaveProperty('phone');
+      expect(guestObj).not.toHaveProperty('rsvp_token');
+      expect(guestObj.name).toBeTruthy();
+    }
+  });
+
+  it('counts and tokenizes CJK (Chinese) wishes accurately instead of treating them as 1 word or stripping them', () => {
+    const r = computeWrapped([
+      g('Wei', '新婚快乐，百年好合，永远幸福！'),
+      g('Mei', '新婚快乐，白头偕老！！'),
+    ]);
+    // Must count multiple words per Chinese sentence, not 1 whitespace token.
+    expect(r.totalWords).toBeGreaterThanOrEqual(6);
+    expect(r.topWords.some((w) => w.word.includes('新婚') || w.word.includes('快乐'))).toBe(true);
+    // Full-width exclamation marks (！) must count toward enthusiasm.
+    expect(r.awards.mostEnthusiastic?.guest.name).toBe('Mei');
+    expect(r.awards.mostEnthusiastic?.value).toBe(2);
+  });
+
+  it('filters common English contractions out of topWords', () => {
+    const r = computeWrapped([
+      g('A', "Can't wait! You're amazing and it's wonderful"),
+      g('B', "We're so happy, don't stop smiling, you're wonderful"),
+    ]);
+    const words = r.topWords.map((w) => w.word);
+    expect(words).not.toContain("can't");
+    expect(words).not.toContain("you're");
+    expect(words).not.toContain("it's");
+    expect(words).not.toContain("we're");
+    expect(words).not.toContain("don't");
+    expect(words).toContain('wonderful');
+  });
+
+  it('keeps ZWJ and variation-selector emojis intact as single grapheme clusters', () => {
+    const r = computeWrapped([
+      g('A', 'Love you both 👩‍❤️‍👨 ❤️'),
+      g('B', 'Best wishes ❤️'),
+    ]);
+    expect(r.totalEmojis).toBe(3);
+    expect(r.topEmoji?.emoji).toBe('❤️');
+    expect(r.topEmoji?.count).toBe(2);
+    expect(r.topEmojiRanking.some((e) => e.emoji === '👩‍❤️‍👨')).toBe(true);
+  });
+
+  it('favors rich longer messages over trivial 5-word messages for mostPoetic', () => {
+    const r = computeWrapped([
+      g('Short', 'congrats happy wedding lovely day'),
+      g('Poet', 'May every morning bring warm sunlight, gentle laughter, quiet grace, shared adventures, steadfast kindness, deep gratitude, joyful seasons, and enduring devotion throughout your marriage'),
+    ]);
+    expect(r.awards.mostPoetic.guest.name).toBe('Poet');
+  });
+
+  it('computes fair per-side participationRate and avgEmojis alongside raw counts', () => {
+    const r = computeWrapped([
+      g('B1', 'Love 🎉🎉', 'bride'),
+      g('B2', '', 'bride'),
+      g('B3', '', 'bride'),
+      g('B4', '', 'bride'),
+      g('G1', 'Congrats 🎉', 'groom'),
+    ]);
+    expect(r.sides.bride.participationRate).toBe(25);
+    expect(r.sides.groom.participationRate).toBe(100);
+    expect(r.sides.bride.avgEmojis).toBe(2);
+    expect(r.sides.groom.avgEmojis).toBe(1);
+  });
+});
+
+describe('isSlideEnabled', () => {
+  it('treats null/undefined enabledSlides as all enabled (legacy back-compat)', () => {
+    expect(isSlideEnabled(null, 'words')).toBe(true);
+    expect(isSlideEnabled(undefined, 'awards')).toBe(true);
+  });
+
+  it('treats an explicit empty array or empty Set as ALL disabled (None selected)', () => {
+    expect(isSlideEnabled([], 'words')).toBe(false);
+    expect(isSlideEnabled(new Set(), 'participation')).toBe(false);
+  });
+
+  it('enables only keys present in a non-empty list/Set', () => {
+    expect(isSlideEnabled(['words', 'emoji'], 'words')).toBe(true);
+    expect(isSlideEnabled(['words', 'emoji'], 'awards')).toBe(false);
+    expect(isSlideEnabled(new Set(['awards']), 'awards')).toBe(true);
+  });
+});
+
+describe('truncateQuote', () => {
+  it('returns short text unchanged', () => {
+    expect(truncateQuote('Short wish', 280)).toBe('Short wish');
+  });
+
+  it('truncates on a word boundary instead of mid-word', () => {
+    const text = 'Wishing you both a truly wonderful and unforgettable lifetime of happiness together';
+    const out = truncateQuote(text, 40);
+    expect(out.endsWith('…')).toBe(true);
+    expect(out.length).toBeLessThanOrEqual(41);
+    expect(out).not.toMatch(/unforgett…$/);
   });
 });

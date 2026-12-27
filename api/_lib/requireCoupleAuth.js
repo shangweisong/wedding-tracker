@@ -35,9 +35,13 @@ export async function authorizedHelperEmail(req) {
 // to any authorized account (same back-compat stance as isAllowedHelperEmail —
 // the couple is never locked out of their own deployment).
 export function isCoupleEmail(email) {
+  if (typeof email !== "string" || !email.trim()) return false;
+  const norm = email.trim().toLowerCase();
   const coupleEmail = (process.env.COUPLE_EMAIL || process.env.VITE_COUPLE_EMAIL || "").trim().toLowerCase();
-  if (!coupleEmail) return true;
-  return typeof email === "string" && email.trim().toLowerCase() === coupleEmail;
+  if (coupleEmail) return norm === coupleEmail;
+  const helperEmail = (process.env.HELPER_EMAIL || process.env.VITE_HELPER_EMAIL || "").trim().toLowerCase();
+  if (helperEmail && norm === helperEmail) return false;
+  return true;
 }
 
 // Returns the authenticated caller's email only when it is the couple's

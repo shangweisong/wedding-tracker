@@ -4,7 +4,7 @@ import { computeWrapped } from './wishesWrapped.js';
 // Slide definitions — check(data) returns true when the slide has applicable data
 const SLIDE_TOGGLES = [
   { key: 'participation', label: '📊 Participation',    check: () => true },
-  { key: 'silence',       label: '🤐 Hall of Silence',  check: (d) => (d.totalGuests - d.totalWishes) > 0 },
+  { key: 'silence',       label: '🤐 Hall of Silence',  check: (d) => (d.silentGuests?.length ?? 0) > 0 },
   { key: 'numbers',       label: '🔢 By the Numbers',   check: () => true },
   { key: 'sides',         label: '💐 Bride vs Groom',   check: (d) => d.sides?.bride?.total > 0 && d.sides?.groom?.total > 0 },
   { key: 'clusters',      label: '🎭 Personalities',    check: (d) => d.totalWishes >= 3 },
@@ -18,8 +18,9 @@ export default function WishesWrappedTab({ guests, wedding }) {
   const [theme, setTheme]                 = useState('elegant');
   const [enabledSlides, setEnabledSlides] = useState(new Set());
 
+  // Plus-one child rows (#38) never get a well-wishes input on the RSVP form.
   const confirmedGuests = useMemo(
-    () => guests.filter(g => g.rsvp_status === 'confirmed'),
+    () => guests.filter(g => g.rsvp_status === 'confirmed' && !g.primary_guest_id),
     [guests],
   );
 

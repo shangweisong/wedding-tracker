@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { theme } from '../shared/theme.js';
 import { coupleName, partyOrder } from '../lib/coupleName.js';
+import { participationComment, isSlideEnabled, truncateQuote } from '../admin/wishesWrapped.js';
 import { ArrowLeft, ArrowRight, Play, Pause, CornersOut, CornersIn, Sparkle } from '@phosphor-icons/react';
 
 // ─── Vibrant gradient backgrounds (one per slide type) ────────────────────────
@@ -24,18 +25,6 @@ const VBG = {
 };
 
 const VIBRANT_WORD_COLORS = ['#f9a8d4', '#c4b5fd', '#6ee7b7', '#7dd3fc', '#fbbf24', '#f87171'];
-
-// ─── Participation commentary (mirrored from stats engine) ────────────────────
-function participationComment(rate, count) {
-  if (count === 0)  return "Everyone came for the food, apparently 🍽️";
-  if (rate === 1)   return "Every. Single. Guest. You are SO loved 🥹";
-  if (rate >= 0.85) return "Basically everyone had something to say — you are well loved 🥹";
-  if (rate >= 0.65) return "Your guests really showed up for you 💝";
-  if (rate >= 0.50) return "More than half your guests wrote something 🎉";
-  if (rate >= 0.35) return "A solid group had things to say ✍️";
-  if (rate >= 0.15) return "A few kind souls took a moment to write 💬";
-  return "Seems like most guests were here for the food... and that's okay 🍽️";
-}
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const wwStyles = theme + `
@@ -456,7 +445,7 @@ function SilenceSlide({ silentGuests, bg }) {
         fontSize: 'clamp(15px, 1.8vw, 20px)',
         color: 'var(--ww-accent)', letterSpacing: '0.05em',
       }}>
-        🎤 MC — time to give them the mike!
+        🎤 MC — time to give them the mic!
       </div>
     </div>
   );
@@ -505,11 +494,17 @@ function SideVsSideSlide({ sides, wedding, bg }) {
     name: wedding?.[SIDE_META[key].nameKey] || SIDE_META[key].label,
   });
   const left = meta(leftKey), right = meta(rightKey);
+  const ls = sides[leftKey], rs = sides[rightKey];
+  const lRate = ls.participationRate ?? (ls.total ? Math.round((ls.wishers / ls.total) * 100) : 0);
+  const rRate = rs.participationRate ?? (rs.total ? Math.round((rs.wishers / rs.total) * 100) : 0);
+  const lAvgEmojis = ls.avgEmojis ?? (ls.wishers ? Number((ls.emojiCount / ls.wishers).toFixed(1)) : 0);
+  const rAvgEmojis = rs.avgEmojis ?? (rs.wishers ? Number((rs.emojiCount / rs.wishers).toFixed(1)) : 0);
 
+  // Compare normalized rates so a side with more invited guests doesn't win by headcount alone.
   const rows = [
-    { label: 'Messages',     l: sides[leftKey].wishers,    r: sides[rightKey].wishers },
-    { label: 'Avg Words',    l: sides[leftKey].avgWords,   r: sides[rightKey].avgWords },
-    { label: 'Total Emojis', l: sides[leftKey].emojiCount, r: sides[rightKey].emojiCount },
+    { label: 'Wrote a Wish', l: lRate,       r: rRate,       lDisp: `${lRate}%`,     rDisp: `${rRate}%` },
+    { label: 'Avg Words',    l: ls.avgWords, r: rs.avgWords, lDisp: ls.avgWords,     rDisp: rs.avgWords },
+    { label: 'Avg Emojis',   l: lAvgEmojis,  r: rAvgEmojis,  lDisp: lAvgEmojis,      rDisp: rAvgEmojis },
   ];
 
   let leftWins = 0, rightWins = 0;
@@ -540,13 +535,13 @@ function SideVsSideSlide({ sides, wedding, bg }) {
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'flex-end', marginBottom: '4px' }}>
           <div style={{ ...nameStyle, flex: 1, textAlign: 'right' }}>{left.emoji} {left.name}</div>
-          <div style={{ flex: '0 0 90px' }} />
+          <div style={{ flex: '0 0 100px' }} />
           <div style={{ ...nameStyle, flex: 1, textAlign: 'left' }}>{right.emoji} {right.name}</div>
         </div>
 
         {divider}
 
-        {rows.map(({ label, l, r }) => {
+        {rows.map(({ label, l, r, lDisp, rDisp }) => {
           const lWins = l > r, rWins = r > l;
           return (
             <div key={label} style={{ display: 'flex', alignItems: 'center', marginBottom: '14px' }}>
@@ -557,9 +552,9 @@ function SideVsSideSlide({ sides, wedding, bg }) {
                 lineHeight: 1.05,
                 color: lWins ? 'var(--ww-text)' : 'var(--ww-muted)',
                 fontWeight: lWins ? 600 : 300,
-              }}>{l}</div>
+              }}>{lDisp}</div>
               <div style={{
-                flex: '0 0 90px', textAlign: 'center',
+                flex: '0 0 100px', textAlign: 'center',
                 fontFamily: "'DM Sans', sans-serif",
                 fontSize: 'clamp(9px, 1.1vw, 12px)',
                 textTransform: 'uppercase', letterSpacing: '0.1em',
@@ -572,7 +567,7 @@ function SideVsSideSlide({ sides, wedding, bg }) {
                 lineHeight: 1.05,
                 color: rWins ? 'var(--ww-text)' : 'var(--ww-muted)',
                 fontWeight: rWins ? 600 : 300,
-              }}>{r}</div>
+              }}>{rDisp}</div>
             </div>
           );
         })}
@@ -710,15 +705,21 @@ function EmojiSlide({ topEmoji, topEmojiRanking, totalEmojis, bg }) {
 }
 
 function AwardSlide({ icon, title, award, bg }) {
-  const preview = (award.guest.rsvp_message || '').length > 220
-    ? award.guest.rsvp_message.slice(0, 217) + '…'
-    : award.guest.rsvp_message;
+  const preview = truncateQuote(award.guest.rsvp_message || '', 340);
+  const longQuote = preview.length > 180;
   return (
     <div className="ww-slide" style={bg ? { background: bg } : {}}>
       <div className="ww-slide-emoji">{icon}</div>
       <div className="ww-award-badge">{title}</div>
       <div className="ww-award-name">{award.guest.name}</div>
-      {preview && <div className="ww-award-quote">{preview}</div>}
+      {preview && (
+        <div
+          className="ww-award-quote"
+          style={longQuote ? { fontSize: 'clamp(15px, 1.8vw, 22px)', lineHeight: 1.6 } : undefined}
+        >
+          {preview}
+        </div>
+      )}
       <div className="ww-award-stat">{award.value} {award.label}</div>
     </div>
   );
@@ -752,11 +753,12 @@ const AWARD_DEFS = [
   { key: 'fewestWords',      icon: '💌',  title: 'Keeping It Short & Sweet' },
 ];
 
-// enabledSlides is a Set of slide keys. Empty set = show all (backwards compatible).
+// enabledSlides is a Set of slide keys, or null for legacy sessions (all on).
+// An explicit empty Set (user clicked "None") hides all toggleable slides.
 function buildSlides(data, wedding, theme, enabledSlides) {
   const isVibrant = theme === 'vibrant';
   const vbg = (key) => isVibrant ? (VBG[key] ?? null) : null;
-  const on = (key) => !enabledSlides?.size || enabledSlides.has(key);
+  const on = (key) => isSlideEnabled(enabledSlides, key);
 
   const slides = [
     <TitleSlide key="title" wedding={wedding} totalWishes={data.totalWishes} bg={vbg('title')} />,
@@ -855,7 +857,7 @@ export default function WishesWrappedPage() {
   const wedding      = session?.wedding  ?? null;
   const pageTheme    = session?.theme    ?? 'elegant';
   const enabledSlides = useMemo(
-    () => new Set(session?.enabledSlides ?? []),
+    () => (Array.isArray(session?.enabledSlides) ? new Set(session.enabledSlides) : null),
     [session],
   );
 
@@ -883,21 +885,18 @@ export default function WishesWrappedPage() {
     [data, wedding, pageTheme, enabledSlides],
   );
 
-  const navigate = useCallback((newIdxFn) => {
-    if (exitTimer.current) return;
+  const navigateTo = useCallback((target) => {
+    if (exitTimer.current || target === idx || target < 0 || target >= slides.length) return;
     setExiting(true);
     exitTimer.current = setTimeout(() => {
-      setIdx(newIdxFn);
+      setIdx(target);
       setExiting(false);
       exitTimer.current = null;
     }, 150);
-  }, []);
+  }, [idx, slides.length]);
 
-  const prev = useCallback(() => navigate(i => Math.max(0, i - 1)), [navigate]);
-  const next = useCallback(
-    () => navigate(i => (slides.length ? Math.min(slides.length - 1, i + 1) : i)),
-    [navigate, slides.length],
-  );
+  const prev = useCallback(() => navigateTo(idx - 1), [navigateTo, idx]);
+  const next = useCallback(() => navigateTo(idx + 1), [navigateTo, idx]);
 
   useEffect(() => {
     const handler = (e) => {
@@ -908,16 +907,19 @@ export default function WishesWrappedPage() {
     return () => window.removeEventListener('keydown', handler);
   }, [next, prev]);
 
+  // Reset the 8s countdown on every slide change so manual navigation stays in
+  // sync with the top progress bar, and stop cleanly at the final slide.
   useEffect(() => {
     if (!autoPlay || !slides.length) return;
-    const timer = setInterval(() => {
-      navigate(i => {
-        if (i >= slides.length - 1) { setAutoPlay(false); return i; }
-        return i + 1;
-      });
+    const timer = setTimeout(() => {
+      if (idx >= slides.length - 1) {
+        setAutoPlay(false);
+      } else {
+        navigateTo(idx + 1);
+      }
     }, 8000);
-    return () => clearInterval(timer);
-  }, [autoPlay, slides.length, navigate]);
+    return () => clearTimeout(timer);
+  }, [autoPlay, idx, slides.length, navigateTo]);
 
   useEffect(() => () => { if (exitTimer.current) clearTimeout(exitTimer.current); }, []);
 

@@ -50,10 +50,22 @@ describe("isCoupleEmail", () => {
     expect(isCoupleEmail("couple@wedding.local")).toBe(true);
   });
 
-  it("falls open to any authorized account when no couple email is configured (back-compat)", () => {
+  it("falls open to any non-helper authorized account when no couple email is configured (back-compat)", () => {
     delete process.env.COUPLE_EMAIL;
     delete process.env.VITE_COUPLE_EMAIL;
+    delete process.env.HELPER_EMAIL;
+    delete process.env.VITE_HELPER_EMAIL;
     expect(isCoupleEmail("anyone@x.com")).toBe(true);
+    expect(isCoupleEmail(null)).toBe(false);
+    expect(isCoupleEmail("")).toBe(false);
+  });
+
+  it("still rejects the configured helper email when couple email is unset", () => {
+    delete process.env.COUPLE_EMAIL;
+    delete process.env.VITE_COUPLE_EMAIL;
+    process.env.HELPER_EMAIL = "Helper@Wedding.local";
+    expect(isCoupleEmail("helper@wedding.local")).toBe(false);
+    expect(isCoupleEmail("other@wedding.local")).toBe(true);
   });
 });
 
