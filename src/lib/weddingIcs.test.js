@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildWeddingIcs, weddingForGuest } from "./weddingIcs.js";
+import { buildWeddingIcs, weddingForGuest, googleCalendarUrl } from "./weddingIcs.js";
 
 const W = {
   id: "abc-123",
@@ -81,6 +81,23 @@ describe("buildWeddingIcs", () => {
   it("honours name order and uses the given title when names are missing", () => {
     expect(lines({ name_order: "groom_first" })).toContain("SUMMARY:Wei & Mei's Wedding");
     expect(lines({ bride_name: "", groom_name: "" }, "婚禮")).toContain("SUMMARY:婚禮");
+  });
+});
+
+describe("googleCalendarUrl", () => {
+  const params = (w) => new URL(googleCalendarUrl(w)).searchParams;
+
+  it("pre-fills the same event as the file", () => {
+    const p = params({ ...W, venue_name: "Hall & Garden", venue_address: "1 Road\nSingapore" });
+    expect(p.get("dates")).toBe("20271212T030000Z/20271212T070000Z");
+    expect(p.get("location")).toBe("Hall & Garden, 1 Road, Singapore");
+    expect(p.get("text")).toMatch(/'s Wedding$/);
+  });
+
+  it("is all day without times, and null without a date", () => {
+    expect(params({ ...W, ceremony_time: null, dinner_time: null }).get("dates")).toBe("20271212/20271213");
+    expect(googleCalendarUrl({ ...W, wedding_date: null })).toBe(null);
+    expect(googleCalendarUrl(null)).toBe(null);
   });
 });
 

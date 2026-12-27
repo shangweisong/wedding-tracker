@@ -55,8 +55,9 @@ export function drawInvite(canvas, content, qrCanvases) {
   fitted(content.names[1], serif, 120, 64, INK, 12);
   fitted(content.greeting, italic, 60, 40, INK, 74);
   add("You are warmly invited to our wedding", sans, 32, BROWN, 24);
-  if (content.date || content.venue || content.address) rows.push({ rule: true, height: 56 });
+  if (content.date || content.meal || content.venue || content.address) rows.push({ rule: true, height: 56 });
   if (content.date) add(content.date, serif, 54, INK, 50);
+  if (content.meal) add(content.meal, serif, 42, GOLD_DARK, 22);
   if (content.venue) fitted(content.venue, sansBold, 34, 28, INK, 26);
   if (content.address) fitted(content.address, sans, 28, 24, BROWN, 14, 3);
 

@@ -116,6 +116,18 @@ export default function RsvpPage() {
   const setBodyMeal = (bodyKey, eventId, meal) =>
     setEventMeals((prev) => ({ ...prev, [bodyKey]: { ...(prev[bodyKey] || {}), [eventId]: meal } }));
 
+  // The events on offer depend on this, so answers given for another choice are
+  // asked again. A first choice keeps them: nothing was answered for another one.
+  const changeRelationship = (group) => {
+    if (relationshipGroup) {
+      setAttendance({});
+      setEventMeals({});
+    }
+    setRelationshipGroup(group);
+    setFriendSubgroup("");
+    setError("");
+  };
+
   const handlePlusOneCountChange = (n, pruneEvents = false) => {
     setPlusOneNames((prev) => {
       const next = prev.slice(0, n);
@@ -336,7 +348,7 @@ export default function RsvpPage() {
             attending={primaryConfirmedAny}
             wedding={w}
             events={locEvents}
-            answers={attendance[PRIMARY_KEY]}
+            answers={Object.fromEntries(visibleEvents.map((ev) => [ev.id, attendance[PRIMARY_KEY]?.[ev.id]]))}
           />
         ) : rsvpLocked ? (
           <RsvpClosedNotice deadline={wedding?.rsvp_deadline} />
@@ -408,7 +420,7 @@ export default function RsvpPage() {
               <select
                 className="rsvp-input"
                 value={relationshipGroup}
-                onChange={(e) => { setRelationshipGroup(e.target.value); setFriendSubgroup(""); }}
+                onChange={(e) => changeRelationship(e.target.value)}
               >
                 <option value="">{t("common.selectOne")}</option>
                 {relationshipOptions.map((o) => (

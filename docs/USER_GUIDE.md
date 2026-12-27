@@ -41,6 +41,7 @@ Open the **SQL Editor** in your Supabase dashboard and run the migrations **in o
 | [`0010_guest_dedupe.sql`](../supabase/migrations/0010_guest_dedupe.sql) | **Duplicate guest cleanup**: shared `normalize_guest_name` matching rule + trigram index, `guest_merges` audit table, `duplicate_dismissals`, couple-only `get_duplicate_candidates` / `dismiss_duplicate_pair` / `merge_guests` (depends on `guests.self_registered` from `0008`) |
 | [`0011_rsvp_deadline_lock.sql`](../supabase/migrations/0011_rsvp_deadline_lock.sql) | **RSVP deadline lock**: opt-in `lock_rsvp_after_deadline` + `wedding_timezone` on `weddings`, enforced by the RSVP write RPCs |
 | [`0012_events_for_all_guests.sql`](../supabase/migrations/0012_events_for_all_guests.sql) | Offers every guest every active event (`get_guest_by_rsvp_token`, `submit_rsvp_events`) and adds `guests.invitation_sent_at` for the **Invitations sent** log. Run after `0011_rsvp_deadline_lock.sql` |
+| [`0015_drop_hidden_event_answers.sql`](../supabase/migrations/0015_drop_hidden_event_answers.sql) | Removes a guest's answers to events they are no longer shown when they resubmit (`submit_rsvp_events`). Run after `0012_events_for_all_guests.sql` |
 
 All migrations are idempotent (`CREATE OR REPLACE`, `IF NOT EXISTS`) — safe to re-run,
 including against a database that already ran the pre-consolidation files.
@@ -308,7 +309,7 @@ This requires the Vercel CLI and a local `.env` with the server-only variables f
 
 ## 5. Email automation
 
-When a guest submits the RSVP form, they receive a confirmation email with a `.ics` calendar invite attached. It's the same event as the **Add to Calendar** link on the confirmation screen: it starts at the earlier of your solemnisation and meal times and ends 3 hours after the later one, or lasts all day if neither is set. With per-event RSVP on, the invite, the confirmation email and the 30-day reminder leave out the solemnisation or meal time (and the reminder the tea ceremony) for guests who aren't going to that event; for this to work, give the event the same start time as in Wedding Setup. Times use the **Wedding Timezone** on the Wedding Page tab (default `Asia/Singapore`), so set it if your wedding is elsewhere. Guests who haven't responded receive reminder emails 90 days and 30 days before the wedding. When a guest changes their RSVP status (confirmed ↔ declined), you receive a notification at `HOST_EMAIL`.
+When a guest submits the RSVP form, they receive a confirmation email with a `.ics` calendar invite attached. It's the same event as the **Add to Calendar** links (Apple / Outlook and Google) on the confirmation screen: it starts at the earlier of your solemnisation and meal times and ends 3 hours after the later one, or lasts all day if neither is set. With per-event RSVP on, the invite, the confirmation email and the 30-day reminder leave out the solemnisation or meal time (and the reminder the tea ceremony) for guests who aren't going to that event; for this to work, give the event the same start time as in Wedding Setup. Times use the **Wedding Timezone** on the Wedding Page tab (default `Asia/Singapore`), so set it if your wedding is elsewhere. Guests who haven't responded receive reminder emails 90 days and 30 days before the wedding. When a guest changes their RSVP status (confirmed ↔ declined), you receive a notification at `HOST_EMAIL`.
 
 You can also attach email reminders to your planning-checklist tasks (Checklist tab → bell icon on any task with a due date — e.g. 1 week before due, on the due date). The daily cron emails a digest of every reminder firing that day to `HOST_EMAIL`; each reminder is sent once, and finished tasks are skipped.
 
@@ -506,7 +507,7 @@ guests you picked — not their plus-ones, which have to be re-added by hand.
    - Optional: under **Wedding Page → Note to Guests**, add **Parking**, **Smoking**, and/or a general **Extra Notice** — each shows on the RSVP form (to attending guests) only if filled, and each is translatable. Attending guests are also asked *"Would you like to give a speech?"*; the RSVP tab flags volunteers with a 🎤.
    - Optional: **Open RSVP** (Wedding Setup) lets guests who aren't on your list register themselves — they type their name free-text and enter the **RSVP PIN** you set (required; share it on the invitation). The PIN is checked server-side and the form locks temporarily after too many wrong attempts. Self-registered guests are flagged in the RSVP tab so you can vet them after the deadline.
      - **Possible duplicates.** Because open RSVP takes a free-text name, someone already on your list can register a second time under a slightly different spelling ("Wei-Ming Tan" vs "Wei Ming Tan"). When that happens, a **⚠️ Possible duplicate guests** panel appears at the top of the RSVP tab (it stays hidden when there's nothing to review). Each pair offers **Merge…** — which shows exactly what will change before you confirm — or **Not a duplicate**, which stops that pair being offered again. Merging keeps the guest already on your list and fills in only the blanks from the self-registered row; per-event answers take whichever was answered most recently, plus-ones move over, and check-in / ang-bao state is never cleared. The deleted row is copied into a `guest_merges` table first, so a mistaken merge can be recovered from the database by hand. Requires the `0010_guest_dedupe` migration.
-   - If you use **smart per-event RSVP**, the form starts with a single *"Will you be attending?"* — a "No" declines every invited event at once, and a "Yes" needs at least one event that they or an additional guest will attend. Each event's editor has **Show to** checkboxes (family / friends / colleagues / other; none checked = everyone) to hide irrelevant events from the wrong crowd — note this only declutters the form, it is not access control (see `SECURITY.md`).
+   - If you use **smart per-event RSVP**, the form starts with a single *"Will you be attending?"* — a "No" declines every invited event at once, and a "Yes" needs at least one event that they or an additional guest will attend. Each event's editor has **Show to** checkboxes (family / friends / colleagues / other; none checked = everyone) to hide irrelevant events from the wrong crowd — note this only declutters the form, it is not access control (see `SECURITY.md`). A guest who changes how they know you is asked about the events again.
      - **Per-event attendance** counts every guest, additional guests included. Someone who has only given an overall yes or no counts that way for each event until they answer per event. Use the meal counts on the event card for catering; **Not set** is how many people coming have no meal recorded.
      - **Recording an answer yourself.** Click **Edit** on a guest in the RSVP tab and use **Per-event attendance**; changes there save straight away. The overall **RSVP Status** is worked out from these answers (any yes = confirmed, all no = declined, otherwise pending), so it becomes read-only once a guest has event answers. **Meal Choice** and **Dietary Notes** do too, once they have an answer for the meal event you chose in Wedding Setup; set them on that event instead.
    - **Invitations sent** (top of the RSVP tab) is a checklist of who you've sent an invitation to. Tick guests one by one, or filter and use **Mark … as sent**. It's only a record: it sends nothing and changes no RSVP. Requires the `0012` migration.
@@ -530,7 +531,7 @@ guests you picked — not their plus-ones, which have to be re-added by hand.
 
 ### Sending digital invites
 
-Digital invites are portrait PNG pictures with your names, wedding date and venue, ready to send over WhatsApp or any other chat app.
+Digital invites are portrait PNG pictures with your names, wedding date, meal time and venue, ready to send over WhatsApp or any other chat app.
 
 | | **💌 General invite** | **💌 Invite** |
 |---|---|---|
@@ -550,11 +551,11 @@ Digital invites are portrait PNG pictures with your names, wedding date and venu
 Good to know:
 
 - **Send a guest's invite only to that guest.** Anyone who scans their **RSVP here** code can see and change their RSVP.
-- Event times are left out on purpose: with per-event RSVP they could reveal events a guest isn't invited to.
+- The meal time comes from **Meal time** in Wedding Setup and is left out if that isn't set. Other event times are left out on purpose: with per-event RSVP they could reveal events a guest isn't invited to.
 - Additional guests are covered by the main guest's invite, so their rows have no **💌 Invite** button.
 - Invites are made one at a time, and the app doesn't send them for you.
 - To keep the photowall PIN for a sign at the venue, make your invites before you turn the photowall on.
-- If you change your names, date, venue, page URL or a PIN, make the invites again. Pictures you've already sent don't update.
+- If you change your names, date, meal time, venue, page URL or a PIN, make the invites again. Pictures you've already sent don't update.
 
 ### On the wedding day
 

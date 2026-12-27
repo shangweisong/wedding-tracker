@@ -5,6 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2026-12-27] — Calendar links, changed relationships and invite times
+
+### Added
+
+- **Add to Calendar has an Apple / Outlook link and a Google link.** Google opens with the event filled in. Apple / Outlook is now a real calendar address (`/api/calendar`), because iPhones only downloaded the previous file.
+- **Digital invites show the meal time** under the date, such as "Lunch at 12:00 PM", from **Meal time** in Wedding Setup.
+
+### Fixed
+
+- **Changing "How do you know the couple?" clears the event answers**, so guests answer again for the events they're now shown.
+- **A guest who resubmits with a different relationship no longer counts towards events they aren't shown.** The old answer stayed saved, which could also keep them confirmed after declining everything else. Requires the new `0015_drop_hidden_event_answers` migration; guests already affected are corrected when they next submit.
+
+---
+
 ## [2026-12-26] — RSVP answers that contradict each other
 
 ### Changed

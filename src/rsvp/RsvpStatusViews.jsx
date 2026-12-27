@@ -2,7 +2,8 @@ import { useLocale } from "../i18n/index.jsx";
 import { localizeWedding } from "../i18n/content.js";
 import { coupleName } from "../lib/coupleName.js";
 import { publishedWeddingPath } from "../lib/invite.js";
-import { buildIcsDataUrl } from "./buildIcs.js";
+import { isDemoMode } from "../lib/supabase.js";
+import { calendarLinks } from "./buildIcs.js";
 import { formatDate } from "./rsvpFormat.js";
 import { Heart, EnvelopeSimple, LockSimple } from "@phosphor-icons/react";
 
@@ -16,7 +17,9 @@ export function ConfirmationView({ name, attending, wedding, events, answers }) 
   // Guests who scanned the RSVP code first may not have seen the wedding page. The
   // link leaves out their RSVP token, so passing it on never shares their answers.
   const sitePath = publishedWeddingPath(wedding);
-  const icsUrl = attending ? buildIcsDataUrl(wedding, t("rsvp.confirm.eventTitleFallback"), events, answers) : null;
+  const calendar = attending
+    ? calendarLinks(wedding, { fallbackSummary: t("rsvp.confirm.eventTitleFallback"), events, answers, demo: isDemoMode })
+    : null;
 
   return (
     <div className="rsvp-confirm">
@@ -40,14 +43,14 @@ export function ConfirmationView({ name, attending, wedding, events, answers }) 
           {venue && <div className="rsvp-confirm-detail-row">📍 {venue}</div>}
         </div>
       )}
-      {icsUrl && (
-        <a
-          href={icsUrl}
-          download="wedding.ics"
-          style={{ display: "inline-block", marginTop: 16, fontSize: 13, color: "var(--gold-dark)", textDecoration: "underline", cursor: "pointer" }}
-        >
-          📅 {t("rsvp.confirm.addToCalendar")}
-        </a>
+      {calendar && (
+        <div className="rsvp-confirm-cal">
+          <div>📅 {t("rsvp.confirm.addToCalendar")}</div>
+          <div className="rsvp-confirm-cal-links">
+            <a href={calendar.file} download={isDemoMode ? "wedding.ics" : undefined}>Apple / Outlook</a>
+            <a href={calendar.google} target="_blank" rel="noopener noreferrer">Google</a>
+          </div>
+        </div>
       )}
       {sitePath && (
         <a className="rsvp-confirm-site" href={sitePath}>{t("rsvp.confirm.visitSite")}</a>

@@ -158,4 +158,54 @@ describe("RsvpPage", () => {
       );
     });
   });
+
+  describe("changing how the guest knows the couple", () => {
+    const ROM = { id: "rom", name: "ROM", start_time: "11:00", audience_groups: ["family"] };
+    const LUNCH = { id: "lunch", name: "Lunch", start_time: "12:00", audience_groups: [] };
+    const answer = (n) => fireEvent.click(screen.getAllByRole("button", { name: /Yes, I'll be there/i })[n]);
+    const relationship = () => screen.getByRole("option", { name: /colleague/i }).closest("select");
+    const pressed = () => document.querySelectorAll(".rsvp-yn-btn.active").length;
+
+    const open = async (guest) => {
+      rpcMock.mockImplementation((fn) => Promise.resolve({
+        get_wedding_config: [{
+          bride_name: "A", groom_name: "B", wedding_date: "2027-12-12", wedding_timezone: "Asia/Singapore",
+          ceremony_time: "11:00", dinner_time: "12:00", rsvp_locked: false, enable_smart_rsvp: true,
+        }],
+        get_guest_by_rsvp_token: [{
+          name: "Cai", email: "c@example.com", rsvp_status: "confirmed", invited_events: [ROM, LUNCH], event_responses: [], ...guest,
+        }],
+      }[fn] ?? []));
+      renderRsvp();
+      await waitFor(() => expect(screen.getByDisplayValue("Cai")).toBeTruthy());
+    };
+
+    it("clears the event answers so they are asked again", async () => {
+      await open({ relationship_group: "family" });
+      answer(1); answer(2);
+      expect(pressed()).toBe(2);
+      fireEvent.change(relationship(), { target: { value: "colleagues" } });
+      expect(pressed()).toBe(0);
+      fireEvent.change(relationship(), { target: { value: "family" } });
+      expect(pressed()).toBe(0);
+    });
+
+    it("keeps answers given before a relationship was first chosen", async () => {
+      await open({ relationship_group: "" });
+      answer(1);
+      fireEvent.change(relationship(), { target: { value: "family" } });
+      expect(pressed()).toBe(1);
+    });
+
+    it("leaves a saved answer to an event no longer shown out of the calendar links", async () => {
+      await open({
+        relationship_group: "colleagues",
+        event_responses: ["rom", "lunch"].map((event_id) => ({ event_id, is_primary: true, status: "confirmed" })),
+      });
+      fireEvent.click(screen.getByRole("button", { name: /Confirm My RSVP/i }));
+      const google = await screen.findByRole("link", { name: /google/i });
+      expect(new URL(google.href).searchParams.get("dates")).toMatch(/^20271212T040000Z/);
+      expect(screen.getByRole("link", { name: /apple/i }).getAttribute("href")).toBe("/api/calendar?events=lunch");
+    });
+  });
 });

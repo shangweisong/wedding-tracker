@@ -1,0 +1,3 @@
+# Vercel turns every file in api/ into a function, tests included, and the Hobby
+# plan allows 12 per deployment.
+api/**/*.test.js

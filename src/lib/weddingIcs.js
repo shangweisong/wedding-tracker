@@ -1,5 +1,5 @@
-// The wedding day as an RFC 5545 .ics calendar. Used by both the "Add to
-// Calendar" button and the confirmation email, with one stable UID, so a guest
+// The wedding day as an RFC 5545 .ics calendar, or a Google Calendar link. The
+// .ics is used by both the "Add to Calendar" link and the confirmation email, with one stable UID, so a guest
 // who opens both gets a single entry in calendars that match on UID.
 import { coupleName } from "./coupleName.js";
 
@@ -52,7 +52,8 @@ function zonedToUtc(local, timeZone) {
   }
 }
 
-function whenLines(wedding) {
+// [start, end] as iCalendar values, which Google's link also takes.
+function when(wedding) {
   const midnight = Date.parse(`${wedding.wedding_date.slice(0, 10)}T00:00:00Z`);
   // The tea ceremony is usually family-only, so it counts only when nothing else does.
   const main = [wedding.ceremony_time, wedding.dinner_time].filter(Boolean);
@@ -62,16 +63,21 @@ function whenLines(wedding) {
   });
   if (starts.length === 0) {
     // An all-day DTEND is exclusive, so it is the day after.
-    return [
-      `DTSTART;VALUE=DATE:${day(new Date(midnight))}`,
-      `DTEND;VALUE=DATE:${day(new Date(midnight + 24 * 60 * MINUTE))}`,
-    ];
+    return [day(new Date(midnight)), day(new Date(midnight + 24 * 60 * MINUTE))];
   }
   const local = [new Date(Math.min(...starts)), new Date(Math.max(...starts) + LAST_PART_MINUTES * MINUTE)];
   const utc = local.map((d) => zonedToUtc(d, wedding.wedding_timezone));
   // Without a usable zone, leave the times as plain local ones (no trailing Z).
-  const [start, end] = utc.every(Boolean) ? utc.map(stamp) : local.map((d) => stamp(d).slice(0, -1));
-  return [`DTSTART:${start}`, `DTEND:${end}`];
+  return utc.every(Boolean) ? utc.map(stamp) : local.map((d) => stamp(d).slice(0, -1));
+}
+
+function eventText(wedding, fallbackSummary) {
+  const couple = coupleName(wedding);
+  return {
+    summary: couple ? `${couple}'s Wedding` : fallbackSummary,
+    location: [wedding.venue_name, ...(wedding.venue_address || "").split(/[\r\n]+/)]
+      .map((s) => (s || "").trim()).filter(Boolean).join(", "),
+  };
 }
 
 /**
@@ -98,9 +104,9 @@ export function weddingForGuest(wedding, events, isAttending) {
  */
 export function buildWeddingIcs(wedding, fallbackSummary = "Wedding", now = new Date()) {
   if (!wedding?.wedding_date) return null;
-  const couple = coupleName(wedding);
-  const location = [wedding.venue_name, ...(wedding.venue_address || "").split(/[\r\n]+/)]
-    .map((s) => (s || "").trim()).filter(Boolean).join(", ");
+  const { summary, location } = eventText(wedding, fallbackSummary);
+  const [start, end] = when(wedding);
+  const type = start.length === 8 ? ";VALUE=DATE" : "";
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -108,10 +114,19 @@ export function buildWeddingIcs(wedding, fallbackSummary = "Wedding", now = new 
     "BEGIN:VEVENT",
     `UID:${wedding.id || wedding.slug || wedding.wedding_date}-wedding@weddingtracker`,
     `DTSTAMP:${stamp(now)}`,
-    ...whenLines(wedding),
-    `SUMMARY:${escapeText(couple ? `${couple}'s Wedding` : fallbackSummary)}`,
+    `DTSTART${type}:${start}`,
+    `DTEND${type}:${end}`,
+    `SUMMARY:${escapeText(summary)}`,
     ...(location ? [`LOCATION:${escapeText(location)}`] : []),
     "END:VEVENT",
     "END:VCALENDAR",
   ].map((l) => `${foldLine(l)}\r\n`).join("");
+}
+
+/** A link that opens Google Calendar with the event filled in, or null without a wedding date. */
+export function googleCalendarUrl(wedding, fallbackSummary = "Wedding") {
+  if (!wedding?.wedding_date) return null;
+  const { summary, location } = eventText(wedding, fallbackSummary);
+  const query = new URLSearchParams({ action: "TEMPLATE", text: summary, dates: when(wedding).join("/"), location });
+  return `https://calendar.google.com/calendar/render?${query}`;
 }

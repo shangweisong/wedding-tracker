@@ -105,6 +105,13 @@ textarea.rsvp-input { resize: vertical; min-height: 80px; }
   background: var(--warm-white); border: 1px solid rgba(201,168,76,0.2);
 }
 .rsvp-confirm-detail-row { font-size: 13px; color: var(--brown); line-height: 1.5; }
+.rsvp-confirm-cal { margin-top: 20px; font-size: 13px; color: var(--brown); }
+.rsvp-confirm-cal-links { display: flex; gap: 10px; margin-top: 8px; }
+.rsvp-confirm-cal-links a {
+  flex: 1; padding: 11px 8px; border-radius: 50px; border: 1px solid var(--gold);
+  color: var(--gold-dark); text-decoration: none; font-size: 13px; font-weight: 500;
+}
+.rsvp-confirm-cal-links a:hover { background: var(--warm-white); }
 .rsvp-confirm-site {
   display: block; margin-top: 20px; padding: 13px 20px; border-radius: 50px;
   border: 1.5px solid var(--gold); color: var(--gold-dark); text-decoration: none;

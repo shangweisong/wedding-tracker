@@ -8,20 +8,11 @@ import { sanitizeThemeTokens, isCompleteThemeTokens, themeTokenStyle } from "../
 import { normalizeSectionPhotos } from "../lib/sectionPhotos.js";
 import { normalizeFocalPoint } from "../lib/heroFocalPoint.js";
 import { coupleName, coupleParts } from "../lib/coupleName.js";
+import { getMealType } from "../lib/mealType.js";
 import LanguageSwitcher from "../i18n/LanguageSwitcher.jsx";
 import PhotowallSection from "./PhotowallSection.jsx";
 import { Coffee, Diamond, ForkKnife, Wine, Camera, Confetti, CalendarBlank, MapPin, Train, Car, PersonSimpleWalk } from "@phosphor-icons/react";
 import "./WeddingPage.css";
-
-// Returns the meal type key based on HH:MM time string (24h).
-// Brunch: 09:00–10:59 · Lunch: 11:00–16:59 · Dinner: everything else.
-function getMealType(time) {
-  if (!time) return "dinner";
-  const [h] = time.split(":").map(Number);
-  if (h >= 9 && h <= 10) return "brunch";
-  if (h >= 11 && h <= 16) return "lunch";
-  return "dinner";
-}
 
 // Maps a fun-fact id to the i18n key for its fallback question (used only when
 // the couple didn't supply their own question text).

@@ -62,7 +62,14 @@ describe("inviteContent", () => {
     const c = inviteContent({ wedding, guest: { name: "Aunt Mei" }, origin: ORIGIN });
     expect(c.codes.map((x) => x.label)).toEqual(["Wedding Site"]);
   });
-  it("does not leak event times", () => {
+  it("gives the meal time as lunch or dinner, when one is set", () => {
+    const meal = (dinner_time) => inviteContent({ wedding: { ...wedding, dinner_time }, guest: null, origin: ORIGIN }).meal;
+    expect(meal("12:00:00")).toBe("Lunch at 12:00 PM");
+    expect(meal("10:30")).toBe("Brunch at 10:30 AM");
+    expect(meal("18:30")).toBe("Dinner at 6:30 PM");
+    expect(meal(null)).toBe("");
+  });
+  it("does not leak the times of events a guest may not be invited to", () => {
     expect(JSON.stringify(inviteContent({ wedding, guest: null, origin: ORIGIN }))).not.toContain("14:00");
   });
 });
