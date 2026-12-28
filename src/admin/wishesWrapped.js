@@ -174,6 +174,15 @@ function escapeHtml(value) {
 }
 
 // Build a standalone, print-friendly HTML keepsake book of all curated wishes (#122).
+// What the admin tab last saved for the presentation and keepsake tabs.
+export function readStoredSession() {
+  try {
+    const raw = localStorage.getItem('wishesWrappedSession');
+    if (raw) return JSON.parse(raw);
+  } catch { /* malformed — treated as no data */ }
+  return null;
+}
+
 export function buildKeepsakeHtml({ wrapped, wedding, aiSummary = null }) {
   const names = coupleName(wedding, { fallback: 'Our Wedding' });
   const date = wedding?.wedding_date

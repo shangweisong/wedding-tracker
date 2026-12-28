@@ -6,6 +6,7 @@ import {
   truncateQuote,
   AWARD_DEFS,
   slideDurationMs,
+  readStoredSession,
 } from '../admin/wishesWrapped.js';
 import { ArrowLeft, ArrowRight, Play, Pause, CornersOut, CornersIn, Sparkle } from '@phosphor-icons/react';
 import "./WishesWrappedPage.css";
@@ -711,14 +712,6 @@ function buildSlides(data, wedding, theme, enabledSlides, enabledAwards, aiSumma
     element: <ThankYouSlide key="thanks" wedding={wedding} bg={vbg('thanks')} />,
   });
   return slides;
-}
-
-function readStoredSession() {
-  try {
-    const raw = localStorage.getItem('wishesWrappedSession');
-    if (raw) return JSON.parse(raw);
-  } catch { /* malformed — show no-data screen */ }
-  return null;
 }
 
 // ─── MAIN PAGE ───────────────────────────────────────────────────────────────

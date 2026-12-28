@@ -4,7 +4,6 @@ import {
   AWARD_DEFS,
   MAX_PINNED_WISHES,
   truncateQuote,
-  buildKeepsakeHtml,
 } from './wishesWrapped.js';
 import { downloadWrappedPng } from './drawWrappedCard.js';
 import { supabase, isDemoMode } from '../lib/supabase.js';
@@ -236,12 +235,6 @@ export default function WishesWrappedTab({ guests, wedding }) {
     }
   };
 
-  const openPresentation = () => {
-    if (!wrappedData) return;
-    writeSession(wrappedData);
-    window.open('/wishes-wrapped', '_blank', 'noopener,noreferrer');
-  };
-
   const handleDownloadPng = async (format) => {
     if (!wrappedData || exporting) return;
     setExporting(format);
@@ -250,16 +243,6 @@ export default function WishesWrappedTab({ guests, wedding }) {
     } finally {
       setExporting('');
     }
-  };
-
-  const openPrintableKeepsake = () => {
-    if (!wrappedData) return;
-    const html = buildKeepsakeHtml({ wrapped: wrappedData, wedding, aiSummary });
-    const win = window.open('', '_blank', 'noopener,noreferrer');
-    if (!win) return;
-    win.document.open();
-    win.document.write(html);
-    win.document.close();
   };
 
   if (rawWishers.length === 0 && declinedWithWishes.length === 0) {
@@ -297,9 +280,10 @@ export default function WishesWrappedTab({ guests, wedding }) {
             {generated ? '↺ Re-roll & Reset' : '✨ Generate Wrapped'}
           </button>
           {wrappedData && (
-            <button className="btn btn-gold" onClick={openPresentation}>
+            // Links, not window.open: blockers can stop a tab opened by script without a word.
+            <a className="btn btn-gold" href="/wishes-wrapped" target="_blank" rel="noopener noreferrer" onClick={() => writeSession(wrappedData)}>
               ▶ Open Presentation
-            </button>
+            </a>
           )}
         </div>
       </div>
@@ -446,9 +430,9 @@ export default function WishesWrappedTab({ guests, wedding }) {
                 <button className="wwt-mini-btn" disabled={!!exporting} onClick={() => handleDownloadPng('slide')}>
                   {exporting === 'slide' ? 'Drawing…' : '🖥️ Slide PNG (16:9)'}
                 </button>
-                <button className="wwt-mini-btn" onClick={openPrintableKeepsake}>
+                <a className="wwt-mini-btn" href="/wishes-keepsake" target="_blank" rel="noopener noreferrer" onClick={() => writeSession(wrappedData)}>
                   📖 Keepsake PDF
-                </button>
+                </a>
               </div>
             </div>
           </div>

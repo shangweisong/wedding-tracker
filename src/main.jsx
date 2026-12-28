@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import './index.css'
 import { LocaleProvider } from './i18n/index.jsx'
-import { AdminApp, RsvpPage, WeddingPage, WishesWrappedPage, RunsheetPage, PayNowPage } from './routes.jsx'
+import { AdminApp, RsvpPage, WeddingPage, WishesWrappedPage, KeepsakePage, RunsheetPage, PayNowPage } from './routes.jsx'
 import { ErrorBoundary, PageLoader, NotFoundPage } from './shared/AppShellFallbacks.jsx'
 import { shouldRedirectToPay } from './lib/payRoute.js'
 
@@ -31,6 +31,7 @@ createRoot(document.getElementById('root')).render(
             <Route path="/rsvp" element={<LocaleProvider><RsvpPage /></LocaleProvider>} />
             <Route path="/wedding/:slug" element={<LocaleProvider><WeddingPage /></LocaleProvider>} />
             <Route path="/wishes-wrapped" element={<WishesWrappedPage />} />
+            <Route path="/wishes-keepsake" element={<KeepsakePage />} />
             <Route path="/runsheet/:slug" element={<LocaleProvider><RunsheetPage /></LocaleProvider>} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

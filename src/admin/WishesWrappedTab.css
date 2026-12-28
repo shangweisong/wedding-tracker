@@ -124,6 +124,7 @@
   transition: all 0.15s;
 }
 
+a.wwt-mini-btn { text-decoration: none; }
 .wwt-mini-btn:hover { background: rgba(201,168,76,0.1); }
 .wwt-mini-btn.active { background: rgba(201,168,76,0.18); border-color: rgba(201,168,76,0.6); font-weight: 600; }
 .wwt-mini-btn.danger { color: var(--red); border-color: rgba(192,57,43,0.25); }

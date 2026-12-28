@@ -9,6 +9,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **Wishes Wrapped: *Open Presentation* and *Keepsake PDF* are now ordinary links**, so blockers that silently stop script-opened tabs leave them alone. *Keepsake PDF* used to open a blank page in every browser.
 - **RSVP errors appear at the question they are about.** Tapping *Confirm My RSVP* with something missing now jumps to that question; on phones the message used to sit out of sight further down the page.
 - A mistyped email is pointed out when declining too. It used to be dropped without a word.
 - **A name search that fails says so**, with a *Try again* button, instead of telling the guest there is no match.
