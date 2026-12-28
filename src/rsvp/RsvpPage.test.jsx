@@ -264,10 +264,13 @@ describe("meal options and speech question", () => {
     return rpcMock.mock.calls.find(([fn]) => fn === "submit_rsvp")[1];
   };
 
-  it("offers the couple's meals and sends the one chosen", async () => {
+  it("offers the couple's meals as accessible radio buttons and sends the one chosen", async () => {
     const container = await open({ meal_options: "Chicken, Fish" }, {});
     await waitFor(() => expect(meals(container)).toEqual(["Chicken", "Fish"]));
-    fireEvent.click(screen.getByText("Fish"));
+    const fishRadio = screen.getByRole("radio", { name: "Fish" });
+    expect(fishRadio.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(fishRadio);
+    expect(fishRadio.getAttribute("aria-checked")).toBe("true");
     expect((await submit(container)).p_meal_choice).toBe("Fish");
   });
 

@@ -74,6 +74,7 @@ export default function WeddingTracker() {
   const [approveSearch, setApproveSearch] = useState("");
   const [approveAmount, setApproveAmount] = useState("");
   const [setupOpen, setSetupOpen] = useState(false);
+  const [setupBannerOpen, setSetupBannerOpen] = useState(false);
   const [pendingDeletes, setPendingDeletes] = useState([]);
   const [onDeleteConfirmed, setOnDeleteConfirmed] = useState(null);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
@@ -584,15 +585,29 @@ export default function WeddingTracker() {
       <div className="content">
         <Suspense fallback={TAB_FALLBACK}>
           {isDemoMode && (
-            <div className="setup-panel">
-              <div className="setup-title">🔧 Connect to Supabase for multi-device sync</div>
-              <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "13px" }}>Currently in demo mode. Follow these steps to enable real-time multi-device tracking:</p>
-              <div className="setup-steps">
-                <div className="setup-step"><div className="step-num">1</div><div className="step-text">Go to <strong style={{ color: "var(--gold-light)" }}>supabase.com</strong> → create a free project</div></div>
-                <div className="setup-step"><div className="step-num">2</div><div className="step-text">In the SQL Editor, paste and run all of <code>supabase/setup.sql</code> from this project</div></div>
-                <div className="setup-step"><div className="step-num">3</div><div className="step-text">Create the couple and bridal team accounts, and turn off public sign-ups (step 1b of <code>docs/USER_GUIDE.md</code>)</div></div>
-                <div className="setup-step"><div className="step-num">4</div><div className="step-text">Copy your <strong style={{ color: "var(--gold-light)" }}>Project URL</strong> and <strong style={{ color: "var(--gold-light)" }}>anon key</strong> from Settings → API, and set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in your <code>.env</code> file</div></div>
+            <div className={`setup-panel${setupBannerOpen ? "" : " is-collapsed"}`}>
+              <div className="setup-panel-head">
+                <div className="setup-title">🔧 Connect to Supabase for multi-device sync</div>
+                <button
+                  type="button"
+                  className="setup-toggle-btn"
+                  aria-expanded={setupBannerOpen}
+                  onClick={() => setSetupBannerOpen((v) => !v)}
+                >
+                  {setupBannerOpen ? "Hide setup steps" : "Show setup steps"}
+                </button>
               </div>
+              {setupBannerOpen && (
+                <>
+                  <p className="setup-desc">Currently in demo mode. Follow these steps to enable real-time multi-device tracking:</p>
+                  <div className="setup-steps">
+                    <div className="setup-step"><div className="step-num">1</div><div className="step-text">Go to <strong style={{ color: "var(--gold-light)" }}>supabase.com</strong> → create a free project</div></div>
+                    <div className="setup-step"><div className="step-num">2</div><div className="step-text">In the SQL Editor, paste and run all of <code>supabase/setup.sql</code> from this project</div></div>
+                    <div className="setup-step"><div className="step-num">3</div><div className="step-text">Create the couple and bridal team accounts, and turn off public sign-ups (step 1b of <code>docs/USER_GUIDE.md</code>)</div></div>
+                    <div className="setup-step"><div className="step-num">4</div><div className="step-text">Copy your <strong style={{ color: "var(--gold-light)" }}>Project URL</strong> and <strong style={{ color: "var(--gold-light)" }}>anon key</strong> from Settings → API, and set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in your <code>.env</code> file</div></div>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
@@ -739,12 +754,18 @@ export default function WeddingTracker() {
 
       {setupOpen && (
         <div className="setup-modal-overlay" onClick={closeSetup}>
-          <div className="setup-modal" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="setup-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="setup-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="setup-modal-hd">
-              <div className="setup-modal-hd-title">
+              <div id="setup-modal-title" className="setup-modal-hd-title">
                 {wedding === null ? "👋 Set up your wedding" : "Wedding Setup"}
               </div>
-              <button className="setup-modal-close" aria-label="Close" onClick={closeSetup}>
+              <button type="button" className="setup-modal-close" aria-label="Close" onClick={closeSetup}>
                 <Icon.X />
               </button>
             </div>

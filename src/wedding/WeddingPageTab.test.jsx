@@ -36,6 +36,7 @@ describe("WeddingPageTab", () => {
     expect(screen.getByDisplayValue("siew-yong-and-wei-ming")).toBeTruthy();
     expect(screen.getByDisplayValue("We met in 2019.")).toBeTruthy();
     expect(screen.getByDisplayValue("At a coffee shop")).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: /Wedding page sections/i })).toBeTruthy();
 
     // Switch theme to Garden
     fireEvent.click(screen.getByText("Garden"));

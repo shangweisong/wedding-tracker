@@ -57,6 +57,7 @@ textarea.rsvp-input { resize: vertical; min-height: 80px; }
 .meal-opts { display: flex; flex-direction: column; gap: 8px; }
 .meal-opt {
   display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+  width: 100%; background: transparent; text-align: left; font-family: inherit;
   border-radius: 10px; border: 1.5px solid rgba(201,168,76,0.2);
   cursor: pointer; transition: all 0.15s; font-size: 14px; color: var(--charcoal);
 }

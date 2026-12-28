@@ -167,7 +167,12 @@ export function PublishSection({
           </div>
         </div>
         <label className="wpt-toggle">
-          <input type="checkbox" checked={isPublished} onChange={(e) => onIsPublishedChange(e.target.checked)} />
+          <input
+            type="checkbox"
+            aria-label="Publish wedding page"
+            checked={isPublished}
+            onChange={(e) => onIsPublishedChange(e.target.checked)}
+          />
           <div className="wpt-toggle-track" />
           <div className="wpt-toggle-thumb" />
         </label>
@@ -190,7 +195,12 @@ export function PublishSection({
           </div>
         </div>
         <label className="wpt-toggle">
-          <input type="checkbox" checked={enableFunRsvpOptions} onChange={(e) => onEnableFunRsvpOptionsChange(e.target.checked)} />
+          <input
+            type="checkbox"
+            aria-label="Enable fun RSVP options"
+            checked={enableFunRsvpOptions}
+            onChange={(e) => onEnableFunRsvpOptionsChange(e.target.checked)}
+          />
           <div className="wpt-toggle-track" />
           <div className="wpt-toggle-thumb" />
         </label>

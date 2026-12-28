@@ -203,19 +203,22 @@ export function LegacyAttendanceSection({
     <div className={`rsvp-collapse${attending === true ? " open" : ""}`}>
       <div className="rsvp-collapse-inner">
         <div className="rsvp-field" style={{ paddingTop: 4 }}>
-          <span className="rsvp-label">{t("rsvp.meal.label")}</span>
-          <div className="meal-opts">
+          <span className="rsvp-label" id="rsvp-meal-label">{t("rsvp.meal.label")}</span>
+          <div className="meal-opts" role="radiogroup" aria-labelledby="rsvp-meal-label">
             {mealOptions(wedding?.meal_options, mealChoice).map((meal) => (
-              <div
+              <button
                 key={meal}
+                type="button"
+                role="radio"
+                aria-checked={mealChoice === meal}
                 className={`meal-opt ${mealChoice === meal ? "active" : ""}`}
                 onClick={() => onMealChoiceChange(meal)}
               >
-                <span className="meal-radio">
+                <span className="meal-radio" aria-hidden="true">
                   {mealChoice === meal && <span className="meal-radio-dot" />}
                 </span>
                 {mealLabel(meal, t)}
-              </div>
+              </button>
             ))}
           </div>
         </div>

@@ -115,7 +115,8 @@
   .rsvp-row-actions {
     flex: 0 0 100%;
     max-width: none;
-    justify-content: flex-end;
+    flex-wrap: wrap;
+    justify-content: flex-start;
     padding-top: 8px;
     border-top: 1px solid rgba(201,168,76,0.08);
   }

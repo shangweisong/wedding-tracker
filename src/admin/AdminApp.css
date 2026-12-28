@@ -422,15 +422,29 @@ a.btn { text-decoration: none; }
 /* SETUP PANEL */
 .setup-panel {
   background: linear-gradient(135deg, var(--charcoal) 0%, #3d3020 100%);
-  border-radius: var(--radius); padding: 28px; margin-bottom: 24px;
-  border: 1px solid rgba(201,168,76,0.2);
+  border-radius: var(--radius); padding: 24px 28px; margin-bottom: 24px;
+  border: 1px solid rgba(201,168,76,0.24);
 }
-.setup-title { font-family: 'Cormorant Garamond', serif; font-size: 20px; color: var(--gold-light); margin-bottom: 8px; }
+.setup-panel.is-collapsed { padding: 14px 20px; }
+.setup-panel-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+}
+.setup-title { font-family: 'Cormorant Garamond', serif; font-size: 20px; color: var(--gold-light); margin-bottom: 4px; }
+.setup-panel.is-collapsed .setup-title { font-size: 17px; margin-bottom: 0; }
+.setup-desc { color: rgba(255,255,255,0.74); font-size: 13px; margin-top: 6px; }
+.setup-toggle-btn {
+  padding: 6px 12px; border-radius: 8px;
+  border: 1px solid rgba(201,168,76,0.4); background: rgba(255,255,255,0.08);
+  color: var(--gold-light); font-family: 'DM Sans', sans-serif; font-size: 12px;
+  font-weight: 500; cursor: pointer; white-space: nowrap; transition: all 0.15s;
+}
+.setup-toggle-btn:hover { background: rgba(201,168,76,0.18); border-color: var(--gold); }
 .setup-steps { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
 .setup-step { display: flex; gap: 12px; align-items: flex-start; }
 .step-num { width: 24px; height: 24px; border-radius: 50%; background: var(--gold); color: var(--charcoal); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
-.step-text { font-size: 13px; color: rgba(255,255,255,0.7); line-height: 1.6; }
-.step-text code { background: rgba(255,255,255,0.1); padding: 1px 6px; border-radius: 4px; font-size: 12px; color: var(--gold-light); font-family: monospace; }
+.step-text { font-size: 13px; color: rgba(255,255,255,0.8); line-height: 1.6; }
+.step-text code { background: rgba(255,255,255,0.12); padding: 1px 6px; border-radius: 4px; font-size: 12px; color: var(--gold-light); font-family: monospace; }
 
 /* EMPTY STATE */
 .empty { text-align: center; padding: 60px 20px; color: var(--brown); opacity: 0.8; }

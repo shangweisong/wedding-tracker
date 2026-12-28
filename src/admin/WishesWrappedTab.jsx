@@ -291,7 +291,7 @@ export default function WishesWrappedTab({ guests, wedding }) {
       {/* Opt-in declined wishes toggle (#118) */}
       {declinedWithWishes.length > 0 && (
         <div className="wwt-card" style={{ padding: '12px 18px' }}>
-          <label className="wwt-row" style={{ cursor: 'pointer', fontSize: '13px', color: 'var(--brown)' }}>
+          <label className="wwt-declined-toggle">
             <input
               type="checkbox"
               checked={includeDeclined}
@@ -331,6 +331,8 @@ export default function WishesWrappedTab({ guests, wedding }) {
                 ].map(({ key, label, desc }) => (
                   <button
                     key={key}
+                    type="button"
+                    aria-pressed={theme === key}
                     className={`wwt-theme-btn ${theme === key ? 'active' : ''}`}
                     onClick={() => setTheme(key)}
                   >
@@ -344,6 +346,8 @@ export default function WishesWrappedTab({ guests, wedding }) {
                 {SPEED_OPTIONS.map(({ label, value }) => (
                   <button
                     key={label}
+                    type="button"
+                    aria-pressed={speedMultiplier === value}
                     className={`wwt-mini-btn ${speedMultiplier === value ? 'active' : ''}`}
                     onClick={() => setSpeedMultiplier(value)}
                   >
@@ -360,12 +364,14 @@ export default function WishesWrappedTab({ guests, wedding }) {
               <span className="wwt-label">Slides to present (live-syncs to open projector tab)</span>
               <div className="wwt-row" style={{ gap: '6px' }}>
                 <button
+                  type="button"
                   className="wwt-mini-btn"
                   onClick={() => setEnabledSlides(new Set(SLIDE_TOGGLES.filter((s) => s.check(wrappedData, aiSummary)).map((s) => s.key)))}
                 >
                   All
                 </button>
                 <button
+                  type="button"
                   className="wwt-mini-btn"
                   onClick={() => setEnabledSlides(new Set())}
                 >
@@ -380,6 +386,8 @@ export default function WishesWrappedTab({ guests, wedding }) {
                 return (
                   <button
                     key={key}
+                    type="button"
+                    aria-pressed={enabled}
                     className={`wwt-pill ${enabled ? 'active' : ''}`}
                     onClick={() => toggleSlide(key)}
                   >
@@ -483,12 +491,13 @@ export default function WishesWrappedTab({ guests, wedding }) {
                     <button
                       key={key}
                       type="button"
+                      aria-pressed={on}
                       className={`wwt-award-item ${on ? '' : 'off'}`}
                       onClick={() => toggleAward(key)}
                     >
                       <div className="wwt-award-top">
                         <span>{icon} {title}</span>
-                        <span>{on ? '✓ Shown' : '○ Hidden'}</span>
+                        <span className="wwt-award-status">{on ? '✓ Shown' : '○ Hidden'}</span>
                       </div>
                       <div className="wwt-award-winner">{award.guest.name}</div>
                       <div style={{ fontSize: '12px', color: 'var(--gold-dark)' }}>

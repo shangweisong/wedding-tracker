@@ -17,7 +17,7 @@
 .seat-table-name { font-size: 15px; font-weight: 600; color: var(--charcoal); }
 .seat-table-label { font-size: 12px; color: var(--brown); opacity: 0.8; margin-top: 2px; }
 .seat-card-actions { display: flex; gap: 2px; flex-shrink: 0; }
-.seat-icon-btn { width: 30px; height: 30px; border: none; background: transparent; cursor: pointer; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 14px; opacity: 0.6; transition: all 0.15s; }
+.seat-icon-btn { width: 36px; height: 36px; border: none; background: transparent; cursor: pointer; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 15px; opacity: 0.78; transition: all 0.15s; }
 .seat-icon-btn:hover { background: var(--warm-white); opacity: 1; }
 
 .seat-capacity-bar { height: 4px; background: rgba(201,168,76,0.15); margin: 0 16px; border-radius: 2px; overflow: hidden; }
@@ -28,7 +28,7 @@
 .seat-guest-row { display: flex; align-items: center; gap: 8px; padding: 5px 16px; }
 .seat-guest-name { flex: 1; font-size: 13px; color: var(--charcoal); }
 .seat-meal-mini { font-size: 11px; color: var(--brown); opacity: 0.8; }
-.seat-remove-btn { width: 20px; height: 20px; border: none; background: transparent; cursor: pointer; color: var(--brown); opacity: 0.8; font-size: 16px; line-height: 1; border-radius: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s; padding: 0; }
+.seat-remove-btn { width: 32px; height: 32px; border: none; background: transparent; cursor: pointer; color: var(--brown); opacity: 0.8; font-size: 16px; line-height: 1; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s; padding: 0; }
 .seat-remove-btn:hover { background: var(--red-soft); color: var(--red); opacity: 1; }
 .seat-empty-table { padding: 10px 16px; font-size: 13px; color: var(--brown); opacity: 0.8; font-style: italic; }
 
@@ -42,6 +42,7 @@
   .seat-tables-grid { grid-template-columns: 1fr; }
   .seat-unassigned-row { flex-wrap: wrap; }
   .seat-assign-select { width: 100%; }
+  .seat-icon-btn, .seat-remove-btn { width: 40px; height: 40px; }
 }
 @media print {
   .seat-toolbar, .seat-toolbar *, .view-tabs, .toolbar, .header, .setup-panel, .seat-card-actions { display: none !important; }

@@ -1,18 +1,43 @@
+import { useEffect } from "react";
 import { guestImportTemplateCSV } from "../lib/csv.js";
 import { Icon } from "../shared/icons.jsx";
 
+function useModalBehavior(open, onClose) {
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open, onClose]);
+}
+
 export function AngbaoPromptModal({ guest, onDismiss, onConfirm }) {
+  useModalBehavior(!!guest, onDismiss);
   if (!guest) return null;
   return (
     <div className="modal-overlay" onClick={onDismiss}>
-      <div className="modal" style={{ maxWidth: "360px" }} onClick={(e) => e.stopPropagation()}>
-        <div className="modal-title">🧧 Angbao received?</div>
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="angbao-modal-title"
+        style={{ maxWidth: "360px" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div id="angbao-modal-title" className="modal-title">🧧 Angbao received?</div>
         <p style={{ margin: "4px 0 12px", color: "var(--brown)" }}>
           Did <strong>{guest.name}</strong> hand over an angbao?
         </p>
         <div className="modal-actions">
-          <button className="btn btn-outline" onClick={onDismiss}>Not yet</button>
-          <button className="btn btn-gold" autoFocus onClick={onConfirm}>
+          <button type="button" className="btn btn-outline" onClick={onDismiss}>Not yet</button>
+          <button type="button" className="btn btn-gold" autoFocus onClick={onConfirm}>
             Yes, received
           </button>
         </div>
@@ -22,27 +47,37 @@ export function AngbaoPromptModal({ guest, onDismiss, onConfirm }) {
 }
 
 export function GuestFormModal({ mode, form, onFormChange, formNameError, onClearError, onClose, onSave }) {
-  if (mode !== "add" && mode !== "edit") return null;
+  const open = mode === "add" || mode === "edit";
+  useModalBehavior(open, onClose);
+  if (!open) return null;
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-title">{mode === "edit" ? "Edit Guest" : "Add Guest"}</div>
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="guest-form-modal-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div id="guest-form-modal-title" className="modal-title">{mode === "edit" ? "Edit Guest" : "Add Guest"}</div>
         <div className="form-grid">
           <div className="form-row">
             <div className="form-group" style={{ flex: 2 }}>
-              <label className="form-label">Guest Name *</label>
+              <label className="form-label" htmlFor="guest-modal-name">Guest Name *</label>
               <input
+                id="guest-modal-name"
                 className="form-input"
                 placeholder="Full name"
                 value={form.name}
                 onChange={(e) => { onFormChange({ ...form, name: e.target.value }); onClearError(); }}
                 autoFocus
               />
-              {formNameError && <div style={{ color: "#c0392b", fontSize: 12, marginTop: 4 }}>{formNameError}</div>}
+              {formNameError && <div role="alert" style={{ color: "#c0392b", fontSize: 12, marginTop: 4 }}>{formNameError}</div>}
             </div>
             <div className="form-group">
-              <label className="form-label">Table No.</label>
+              <label className="form-label" htmlFor="guest-modal-table">Table No.</label>
               <input
+                id="guest-modal-table"
                 className="form-input"
                 type="text"
                 placeholder="e.g. 1 or VIP 1"
@@ -52,8 +87,9 @@ export function GuestFormModal({ mode, form, onFormChange, formNameError, onClea
             </div>
           </div>
           <div className="form-group">
-            <label className="form-label">Notes (dietary, relationship…)</label>
+            <label className="form-label" htmlFor="guest-modal-notes">Notes (dietary, relationship…)</label>
             <input
+              id="guest-modal-notes"
               className="form-input"
               placeholder="e.g. Vegetarian, Uncle of bride"
               value={form.notes}
@@ -61,8 +97,8 @@ export function GuestFormModal({ mode, form, onFormChange, formNameError, onClea
             />
           </div>
           <div className="form-group">
-            <label className="form-label">Side</label>
-            <select className="form-input" value={form.party} onChange={(e) => onFormChange({ ...form, party: e.target.value })}>
+            <label className="form-label" htmlFor="guest-modal-party">Side</label>
+            <select id="guest-modal-party" className="form-input" value={form.party} onChange={(e) => onFormChange({ ...form, party: e.target.value })}>
               <option value="">— None —</option>
               <option value="bride">💐 Bride</option>
               <option value="groom">🤵 Groom</option>
@@ -74,8 +110,8 @@ export function GuestFormModal({ mode, form, onFormChange, formNameError, onClea
           </label>
         </div>
         <div className="modal-actions">
-          <button className="btn btn-outline" onClick={onClose}>Cancel</button>
-          <button className="btn btn-gold" onClick={onSave}>
+          <button type="button" className="btn btn-outline" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn btn-gold" onClick={onSave}>
             {mode === "edit" ? "Save Changes" : "Add Guest"}
           </button>
         </div>
@@ -85,15 +121,23 @@ export function GuestFormModal({ mode, form, onFormChange, formNameError, onClea
 }
 
 export function CsvUploadModal({ open, csvText, onCsvTextChange, syncing, onDownloadTemplate, onClose, onImport }) {
+  useModalBehavior(open, onClose);
   if (!open) return null;
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-title">Import Guest List</div>
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="csv-modal-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div id="csv-modal-title" className="modal-title">Import Guest List</div>
         <div className="form-grid">
           <div className="form-group">
-            <label className="form-label">Upload CSV File</label>
+            <label className="form-label" htmlFor="csv-file-input">Upload CSV File</label>
             <input
+              id="csv-file-input"
               type="file"
               accept=".csv"
               className="form-input"
@@ -104,8 +148,9 @@ export function CsvUploadModal({ open, csvText, onCsvTextChange, syncing, onDown
             />
           </div>
           <div className="form-group">
-            <label className="form-label">Or Paste CSV Text</label>
+            <label className="form-label" htmlFor="csv-text-input">Or Paste CSV Text</label>
             <textarea
+              id="csv-text-input"
               className="form-input"
               rows={6}
               placeholder={"name,table,notes,vip\nTan Wei Ming,1,Best man,true\nLim Siew Yong,1,,false"}
@@ -114,7 +159,7 @@ export function CsvUploadModal({ open, csvText, onCsvTextChange, syncing, onDown
               style={{ resize: "vertical" }}
             />
           </div>
-          <div style={{ fontSize: "12px", color: "var(--brown)", opacity: 0.8, lineHeight: 1.5 }}>
+          <div style={{ fontSize: "12px", color: "var(--brown)", opacity: 0.85, lineHeight: 1.5 }}>
             Required column: <strong>name</strong>. Optional: <strong>table</strong> (or table_number), <strong>notes</strong>, <strong>vip</strong> (true/false), <strong>party</strong> (bride/groom).
             {" "}Not sure of the format?{" "}
             <button
@@ -128,8 +173,8 @@ export function CsvUploadModal({ open, csvText, onCsvTextChange, syncing, onDown
           </div>
         </div>
         <div className="modal-actions">
-          <button className="btn btn-outline" onClick={onClose}>Cancel</button>
-          <button className="btn btn-gold" onClick={onImport} disabled={!csvText.trim() || syncing}>
+          <button type="button" className="btn btn-outline" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn btn-gold" onClick={onImport} disabled={!csvText.trim() || syncing}>
             {syncing ? "Importing…" : "Import Guests"}
           </button>
         </div>
@@ -150,41 +195,48 @@ export function ApproveSubmissionModal({
   onApproveAsNew,
   onClose,
 }) {
+  useModalBehavior(!!sub, onClose);
   if (!sub) return null;
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-title">Confirm Ang-Bao</div>
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="approve-modal-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div id="approve-modal-title" className="modal-title">Confirm Ang-Bao</div>
         <div className="approve-claim">
           <div><strong>{sub.guest_name}</strong> uploaded a receipt</div>
-          <div style={{ fontSize: "13px", color: "var(--brown)", opacity: 0.8, marginTop: "4px" }}>
+          <div style={{ fontSize: "13px", color: "var(--brown)", opacity: 0.85, marginTop: "4px" }}>
             Claimed amount: {sub.claimed_amount ? `$${sub.claimed_amount}` : "not stated"}
           </div>
-          <button className="btn btn-outline btn-sm" style={{ marginTop: "8px" }} onClick={() => onViewReceipt(sub)}>View receipt</button>
+          <button type="button" className="btn btn-outline btn-sm" style={{ marginTop: "8px" }} onClick={() => onViewReceipt(sub)}>View receipt</button>
         </div>
         <div className="form-grid">
           <div className="form-group">
-            <label className="form-label">Confirmed amount ($)</label>
-            <input className="form-input" type="number" placeholder="0" value={approveAmount} onChange={(e) => onApproveAmountChange(e.target.value)} />
+            <label className="form-label" htmlFor="approve-amount-input">Confirmed amount ($)</label>
+            <input id="approve-amount-input" className="form-input" type="number" placeholder="0" value={approveAmount} onChange={(e) => onApproveAmountChange(e.target.value)} />
           </div>
           <div className="form-group">
-            <label className="form-label">Match to a guest on the list</label>
-            <input className="form-input" placeholder="Search guests…" value={approveSearch} onChange={(e) => onApproveSearchChange(e.target.value)} />
+            <label className="form-label" htmlFor="approve-search-input">Match to a guest on the list</label>
+            <input id="approve-search-input" className="form-input" placeholder="Search guests…" value={approveSearch} onChange={(e) => onApproveSearchChange(e.target.value)} />
             <div className="guest-pick-list" style={{ marginTop: "8px" }}>
               {guests
                 .filter((g) => g.name.toLowerCase().includes(approveSearch.toLowerCase()))
                 .slice(0, 30)
                 .map((g) => (
-                  <button key={g.id} className="guest-pick" onClick={() => onFinalize(sub, g, approveAmount)}>
-                    {g.name} <span style={{ opacity: 0.55, fontSize: "12px" }}>· Table {g.table_number}{g.angbao_given ? " · already gave" : ""}</span>
+                  <button key={g.id} type="button" className="guest-pick" onClick={() => onFinalize(sub, g, approveAmount)}>
+                    {g.name} <span style={{ opacity: 0.65, fontSize: "12px" }}>· Table {g.table_number}{g.angbao_given ? " · already gave" : ""}</span>
                   </button>
                 ))}
             </div>
           </div>
         </div>
         <div className="modal-actions">
-          <button className="btn btn-outline" onClick={onClose}>Cancel</button>
-          <button className="btn btn-gold" onClick={onApproveAsNew}>+ Add as new guest</button>
+          <button type="button" className="btn btn-outline" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn btn-gold" onClick={onApproveAsNew}>+ Add as new guest</button>
         </div>
       </div>
     </div>
@@ -204,11 +256,19 @@ export function DeleteConfirmModal({
   onClose,
   onConfirm,
 }) {
-  if (!open || pendingDeletes.length === 0) return null;
+  const isOpen = open && pendingDeletes.length > 0;
+  useModalBehavior(isOpen, onClose);
+  if (!isOpen) return null;
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-title">
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-modal-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div id="delete-modal-title" className="modal-title">
           {pendingDeletes.length === 1 ? "Delete Guest" : `Delete ${pendingDeletes.length} Guests`}
         </div>
         <p style={{ fontSize: 14, color: "var(--charcoal)", lineHeight: 1.6, marginBottom: 16 }}>
@@ -237,8 +297,9 @@ export function DeleteConfirmModal({
         )}
         {deleteNeedsTyping && (
           <div className="form-group" style={{ marginBottom: 16 }}>
-            <label className="form-label">Type DELETE to confirm</label>
+            <label className="form-label" htmlFor="delete-confirm-input">Type DELETE to confirm</label>
             <input
+              id="delete-confirm-input"
               className="form-input"
               value={deleteConfirmText}
               onChange={(e) => onDeleteConfirmTextChange(e.target.value)}
@@ -250,7 +311,7 @@ export function DeleteConfirmModal({
             />
           </div>
         )}
-        <label className="checkbox-label" style={{ fontSize: 12, opacity: 0.6, marginBottom: 4 }}>
+        <label className="checkbox-label" style={{ fontSize: 12, opacity: 0.78, marginBottom: 4 }}>
           <input
             type="checkbox"
             checked={safeDeleteEnabled}
@@ -263,8 +324,9 @@ export function DeleteConfirmModal({
           {pendingDeletes.length > 1 && " (always on for multiple guests)"}
         </label>
         <div className="modal-actions">
-          <button className="btn btn-outline" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn btn-outline" onClick={onClose}>Cancel</button>
           <button
+            type="button"
             className="btn"
             style={{
               background: "#c0392b", color: "white",

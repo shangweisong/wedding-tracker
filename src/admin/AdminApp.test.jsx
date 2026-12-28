@@ -139,8 +139,9 @@ describe("AdminModals", () => {
     vi.clearAllMocks();
   });
 
-  it("DeleteConfirmModal blocks confirm until DELETE is typed when required", () => {
+  it("DeleteConfirmModal blocks confirm until DELETE is typed, exposes dialog semantics, and closes on Escape", () => {
     const onConfirm = vi.fn();
+    const onClose = vi.fn();
     const { rerender } = render(
       <DeleteConfirmModal
         open
@@ -152,15 +153,20 @@ describe("AdminModals", () => {
         onDeleteConfirmTextChange={vi.fn()}
         safeDeleteEnabled={false}
         onToggleSafeDelete={vi.fn()}
-        onClose={vi.fn()}
+        onClose={onClose}
         onConfirm={onConfirm}
       />
     );
 
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(screen.getByText("Delete 2 Guests")).toBeTruthy();
     expect(screen.getByText(/3 rows in total/)).toBeTruthy();
     const deleteBtn = screen.getByText("Delete 2");
     expect(deleteBtn.disabled).toBe(true);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
 
     rerender(
       <DeleteConfirmModal
@@ -173,7 +179,7 @@ describe("AdminModals", () => {
         onDeleteConfirmTextChange={vi.fn()}
         safeDeleteEnabled={false}
         onToggleSafeDelete={vi.fn()}
-        onClose={vi.fn()}
+        onClose={onClose}
         onConfirm={onConfirm}
       />
     );
@@ -184,7 +190,7 @@ describe("AdminModals", () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
-  it("AngbaoPromptModal confirms receipt", () => {
+  it("AngbaoPromptModal confirms receipt and exposes dialog role", () => {
     const onConfirm = vi.fn();
     const onDismiss = vi.fn();
     render(
@@ -195,6 +201,7 @@ describe("AdminModals", () => {
       />
     );
 
+    expect(screen.getByRole("dialog").getAttribute("aria-modal")).toBe("true");
     expect(screen.getByText(/Angbao received\?/)).toBeTruthy();
     fireEvent.click(screen.getByText("Yes, received"));
     expect(onConfirm).toHaveBeenCalledTimes(1);
