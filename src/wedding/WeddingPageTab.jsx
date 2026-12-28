@@ -242,10 +242,11 @@ export default function WeddingPageTab({ wedding, onSave, showToast }) {
         </div>
 
         <div className="wpt-field">
-          <label className="wpt-label">Meal Options <span className="wpt-label-opt">(comma-separated, shown on RSVP form)</span></label>
+          <label className="wpt-label">Meal Options <span className="wpt-label-opt">(comma-separated, shown on RSVP form; blank = Halal, Vegetarian, Normal)</span></label>
           <input
             className="wpt-input"
             value={mealOptions}
+            maxLength={200}
             onChange={(e) => setMealOptions(e.target.value)}
             placeholder="e.g. Chicken, Fish, Vegetarian"
           />

@@ -42,3 +42,13 @@ describe("Invitations sent", () => {
     expect(ian.checked || ian.disabled).toBe(false);
   });
 });
+
+describe("meal choice", () => {
+  it("offers the couple's meals, plus one a guest already has", () => {
+    render(<RsvpTab guests={[guest("a", "Amy", { meal_choice: "Normal" })]} wedding={{ meal_options: "Chicken, Fish" }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    const select = screen.getByRole("option", { name: "Chicken" }).closest("select");
+    expect([...select.options].map((o) => o.value)).toEqual(["", "Chicken", "Fish", "Normal"]);
+    expect(select.value).toBe("Normal");
+  });
+});

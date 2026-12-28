@@ -18,6 +18,8 @@ const DEMO_WEDDING = {
   slug: "wei-ming-and-siew-yong",
   is_published: true,
   floorplans: [],
+  plus_one_limits: {},
+  speech_groups: null,
 };
 
 // Manages wedding configuration, smart-RSVP events, per-event RSVPs, and near-duplicate candidates.
@@ -181,8 +183,15 @@ export function useWeddingConfig({ unlocked, role, showToast }) {
         p_photowall_pin: form.photowall_pin || "",
         p_name_order: cleanNameOrder(form.name_order),
       });
+      let groupError = null;
+      if (form.plus_one_limits) {
+        ({ error: groupError } = await supabase.from("weddings")
+          .update({ plus_one_limits: form.plus_one_limits, speech_groups: form.speech_groups }).not("id", "is", null));
+      }
       await loadWedding();
-      showToastRef.current?.("Wedding details saved");
+      showToastRef.current?.(groupError
+        ? "Wedding details saved, but not the additional guest and speech settings — try again"
+        : "Wedding details saved");
       return true;
     } catch {
       showToastRef.current?.("Could not save wedding details — check connection");

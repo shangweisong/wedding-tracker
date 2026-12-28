@@ -7,14 +7,13 @@ import InviteModal from "./InviteModal.jsx";
 import { aggregateEventStats } from "../lib/eventStats.js";
 import { eventAnswers, rsvpFieldLocks, rsvpEditPatch } from "../lib/eventEdit.js";
 import { guestNameMatches } from "../lib/guestSearch.js";
+import { mealOptions } from "../lib/mealOptions.js";
 import { byParty } from "../lib/partyOrder.js";
 import { toggleId, pruneSelection, resolveDeletion, selectedGuests } from "../lib/guestSelection.js";
 import { buildRsvpLink } from "../lib/rsvpLink.js";
 import { MAX_NOTES, cleanNotes } from "../lib/validation.js";
 import { Icon } from "../shared/icons.jsx";
 import "./RsvpTab.css";
-
-const MEAL_OPTIONS = ["", "Halal", "Vegetarian", "Normal"];
 
 // Includes the opt-in playful options (#42) unconditionally so helpers can see
 // and set them regardless of the couple's public-form toggle.
@@ -539,7 +538,7 @@ export default function RsvpTab({
                           setEditForm({ ...editForm, meal_choice: e.target.value })
                         }
                       >
-                        {MEAL_OPTIONS.map((m) => (
+                        {["", ...mealOptions(wedding?.meal_options, g.meal_choice)].map((m) => (
                           <option key={m} value={m}>
                             {m || "Not set"}
                           </option>
@@ -664,7 +663,7 @@ export default function RsvpTab({
                                 value={meal}
                                 onChange={(e) => onSetEventResponse(g, ev.id, { meal_choice: e.target.value })}
                               >
-                                {MEAL_OPTIONS.map((m) => (
+                                {["", ...mealOptions(wedding?.meal_options, meal)].map((m) => (
                                   <option key={m} value={m}>{m || "Not set"}</option>
                                 ))}
                               </select>

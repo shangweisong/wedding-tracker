@@ -209,3 +209,76 @@ describe("RsvpPage", () => {
     });
   });
 });
+
+describe("additional guest limits", () => {
+  const saved = ["Ann", "Bob", "Cal"];
+  const open = async (plus_one_limits, relationship_group) => {
+    rpcMock.mockReset();
+    rpcMock.mockImplementation((fn) => Promise.resolve(
+      fn === "get_wedding_config" ? [{ bride_name: "B", groom_name: "G", plus_one_limits }]
+        : fn === "get_guest_by_rsvp_token"
+          ? [{ name: "Alice", email: "a@example.com", rsvp_status: "confirmed", relationship_group, plus_one_names: saved }]
+          : null));
+    const { container } = renderRsvp();
+    await waitFor(() => expect(container.querySelector(".rsvp-submit")).toBeTruthy());
+    return container;
+  };
+  const submit = async (container) => {
+    fireEvent.click(container.querySelector(".rsvp-submit"));
+    await waitFor(() => expect(rpcMock.mock.calls.some(([fn]) => fn === "submit_rsvp")).toBe(true));
+    return rpcMock.mock.calls.find(([fn]) => fn === "submit_rsvp")[1].p_plus_one_names;
+  };
+
+  it("offers and sends no more than the group's limit", async () => {
+    const container = await open({ family: 2 }, "family");
+    await waitFor(() => expect(screen.getByDisplayValue("Bob")).toBeTruthy());
+    expect(screen.queryByDisplayValue("Cal")).toBeNull();
+    const count = [...container.querySelectorAll("select")].find((s) => s.value === "2");
+    expect(count.options.length).toBe(3);
+    expect(await submit(container)).toEqual(["Ann", "Bob"]);
+  });
+
+  it("lets colleagues bring guests once the couple allows it, and not before", async () => {
+    expect(await submit(await open({ colleagues: 3 }, "colleagues"))).toEqual(saved);
+    cleanup();
+    expect(await submit(await open({}, "colleagues"))).toEqual([]);
+  });
+});
+
+describe("meal options and speech question", () => {
+  const open = async (config, guest) => {
+    rpcMock.mockReset();
+    rpcMock.mockImplementation((fn) => Promise.resolve(
+      fn === "get_wedding_config" ? [{ bride_name: "B", groom_name: "G", ...config }]
+        : fn === "get_guest_by_rsvp_token"
+          ? [{ name: "Alice", email: "a@example.com", rsvp_status: "confirmed", plus_one_names: [], ...guest }]
+          : null));
+    const { container } = renderRsvp();
+    await waitFor(() => expect(container.querySelector(".meal-opt")).toBeTruthy());
+    return container;
+  };
+  const meals = (container) => [...container.querySelectorAll(".meal-opt")].map((m) => m.textContent.trim());
+  const submit = async (container) => {
+    fireEvent.click(container.querySelector(".rsvp-submit"));
+    await waitFor(() => expect(rpcMock.mock.calls.some(([fn]) => fn === "submit_rsvp")).toBe(true));
+    return rpcMock.mock.calls.find(([fn]) => fn === "submit_rsvp")[1];
+  };
+
+  it("offers the couple's meals and sends the one chosen", async () => {
+    const container = await open({ meal_options: "Chicken, Fish" }, {});
+    await waitFor(() => expect(meals(container)).toEqual(["Chicken", "Fish"]));
+    fireEvent.click(screen.getByText("Fish"));
+    expect((await submit(container)).p_meal_choice).toBe("Fish");
+  });
+
+  it("asks only the chosen groups about a speech and keeps other saved answers", async () => {
+    const config = { speech_groups: ["family"] };
+    const colleague = await open(config, { relationship_group: "colleagues", wants_to_speak: "yes" });
+    await waitFor(() => expect(screen.queryByText(/speech/i)).toBeNull());
+    expect((await submit(colleague)).p_wants_to_speak).toBeNull();
+    cleanup();
+    const family = await open(config, { relationship_group: "family", wants_to_speak: "yes" });
+    expect(screen.getByText(/speech/i)).toBeTruthy();
+    expect((await submit(family)).p_wants_to_speak).toBe("yes");
+  });
+});

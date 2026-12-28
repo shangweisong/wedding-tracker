@@ -1,5 +1,6 @@
 import { useLocale } from "../i18n/index.jsx";
-import { MEAL_OPTIONS, formatEventTime } from "./rsvpFormat.js";
+import { mealOptions } from "../lib/mealOptions.js";
+import { formatEventTime, mealLabel } from "./rsvpFormat.js";
 
 function GuestNoticesBlock({ wedding }) {
   const { t } = useLocale();
@@ -54,7 +55,7 @@ function SpeechToggleField({ wantsToSpeak, onChange }) {
 }
 
 export function SmartEventsSection({
-  plusOnesAllowed,
+  plusOneLimit,
   plusOneNames,
   onPlusOneCountChange,
   onPlusOneNameChange,
@@ -66,6 +67,7 @@ export function SmartEventsSection({
   onBodyMealChange,
   dietary,
   onDietaryChange,
+  speechAsked,
   wantsToSpeak,
   onWantsToSpeakChange,
   wedding,
@@ -74,7 +76,7 @@ export function SmartEventsSection({
   const { t } = useLocale();
   return (
     <>
-      {plusOnesAllowed && (
+      {plusOneLimit > 0 && (
         <div className="rsvp-field">
           <label className="rsvp-label">{t("rsvp.plus.q")}</label>
           <select
@@ -82,7 +84,7 @@ export function SmartEventsSection({
             value={plusOneNames.length}
             onChange={(e) => onPlusOneCountChange(Number(e.target.value))}
           >
-            {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+            {Array.from({ length: plusOneLimit + 1 }, (_, n) => n).map((n) => (
               <option key={n} value={n}>
                 {n === 0 ? t("rsvp.plus.justMe") : t(n === 1 ? "rsvp.plus.more_one" : "rsvp.plus.more_other", { n })}
               </option>
@@ -142,7 +144,9 @@ export function SmartEventsSection({
                         onChange={(e) => onBodyMealChange(body.key, ev.id, e.target.value)}
                       >
                         <option value="">{t("rsvp.meal.label")}</option>
-                        {MEAL_OPTIONS.map((o) => <option key={o.value} value={o.value}>{t(o.labelKey)}</option>)}
+                        {mealOptions(wedding?.meal_options, eventMeals[body.key]?.[ev.id]).map((meal) => (
+                          <option key={meal} value={meal}>{mealLabel(meal, t)}</option>
+                        ))}
                       </select>
                     )}
                   </div>
@@ -166,7 +170,7 @@ export function SmartEventsSection({
         />
       </div>
 
-      <SpeechToggleField wantsToSpeak={wantsToSpeak} onChange={onWantsToSpeakChange} />
+      {speechAsked && <SpeechToggleField wantsToSpeak={wantsToSpeak} onChange={onWantsToSpeakChange} />}
       <GuestNoticesBlock wedding={wedding} />
     </>
   );
@@ -178,9 +182,10 @@ export function LegacyAttendanceSection({
   onMealChoiceChange,
   dietary,
   onDietaryChange,
+  speechAsked,
   wantsToSpeak,
   onWantsToSpeakChange,
-  plusOnesAllowed,
+  plusOneLimit,
   plusOneNames,
   onPlusOneCountChange,
   onPlusOneNameChange,
@@ -193,16 +198,16 @@ export function LegacyAttendanceSection({
         <div className="rsvp-field" style={{ paddingTop: 4 }}>
           <span className="rsvp-label">{t("rsvp.meal.label")}</span>
           <div className="meal-opts">
-            {MEAL_OPTIONS.map((opt) => (
+            {mealOptions(wedding?.meal_options, mealChoice).map((meal) => (
               <div
-                key={opt.value}
-                className={`meal-opt ${mealChoice === opt.value ? "active" : ""}`}
-                onClick={() => onMealChoiceChange(opt.value)}
+                key={meal}
+                className={`meal-opt ${mealChoice === meal ? "active" : ""}`}
+                onClick={() => onMealChoiceChange(meal)}
               >
                 <span className="meal-radio">
-                  {mealChoice === opt.value && <span className="meal-radio-dot" />}
+                  {mealChoice === meal && <span className="meal-radio-dot" />}
                 </span>
-                {t(opt.labelKey)}
+                {mealLabel(meal, t)}
               </div>
             ))}
           </div>
@@ -221,9 +226,9 @@ export function LegacyAttendanceSection({
           />
         </div>
 
-        <SpeechToggleField wantsToSpeak={wantsToSpeak} onChange={onWantsToSpeakChange} />
+        {speechAsked && <SpeechToggleField wantsToSpeak={wantsToSpeak} onChange={onWantsToSpeakChange} />}
 
-        {plusOnesAllowed && (
+        {plusOneLimit > 0 && (
           <div className="rsvp-field">
             <label className="rsvp-label">{t("rsvp.plus.q")}</label>
             <select
@@ -231,7 +236,7 @@ export function LegacyAttendanceSection({
               value={plusOneNames.length}
               onChange={(e) => onPlusOneCountChange(Number(e.target.value))}
             >
-              {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+              {Array.from({ length: plusOneLimit + 1 }, (_, n) => n).map((n) => (
                 <option key={n} value={n}>
                   {n === 0 ? t("rsvp.plus.justMe") : t(n === 1 ? "rsvp.plus.more_one" : "rsvp.plus.more_other", { n })}
                 </option>

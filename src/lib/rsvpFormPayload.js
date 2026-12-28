@@ -85,6 +85,3 @@ export function everyEventDeclined(attendance, bodies = [], events = []) {
   return events.length > 0
     && !party.some((b) => events.some((ev) => attendance?.[b.key]?.[ev.id] === 'confirmed'));
 }
-
-// Colleagues are invited solo, with no plus-ones.
-export const allowsPlusOnes = (relationshipGroup) => relationshipGroup !== 'colleagues';

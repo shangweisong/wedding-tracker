@@ -5,6 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2026-12-27] — RSVP settings by group, and your own meal options
+
+### Added
+
+- **Wedding Setup → Additional guests** sets how many additional guests each group (family, friends, colleagues, other) can add on the RSVP form, from none to 6. Colleagues were fixed at none and everyone else at 6; those stay the defaults.
+- **Wedding Setup → Speeches** sets which groups the form asks about giving a speech. Everyone is asked by default.
+- Both require the new `0016_rsvp_group_settings` migration.
+
+### Fixed
+
+- **Meal Options in the Wedding Page tab now reach guests.** The RSVP form and the RSVP tab always offered Halal, Vegetarian and Normal, whatever was typed there; those are now only the default.
+
+---
+
 ## [2026-12-27] — RSVP list grouping and self-registered invitations
 
 ### Changed

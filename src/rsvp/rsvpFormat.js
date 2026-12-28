@@ -1,8 +1,7 @@
-export const MEAL_OPTIONS = [
-  { value: "Halal", labelKey: "rsvp.meal.Halal" },
-  { value: "Vegetarian", labelKey: "rsvp.meal.Vegetarian" },
-  { value: "Normal", labelKey: "rsvp.meal.Normal" },
-];
+import { DEFAULT_MEALS } from "../lib/mealOptions.js";
+
+// The default meals are translated; the couple's own are shown as typed.
+export const mealLabel = (meal, t) => (DEFAULT_MEALS.includes(meal) ? t(`rsvp.meal.${meal}`) : meal);
 
 export function formatDate(dateStr, dtLocale = "en-GB") {
   if (!dateStr) return null;
