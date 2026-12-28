@@ -553,8 +553,8 @@ export default function WeddingTracker() {
               <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "13px" }}>Currently in demo mode. Follow these steps to enable real-time multi-device tracking:</p>
               <div className="setup-steps">
                 <div className="setup-step"><div className="step-num">1</div><div className="step-text">Go to <strong style={{ color: "var(--gold-light)" }}>supabase.com</strong> → create a free project</div></div>
-                <div className="setup-step"><div className="step-num">2</div><div className="step-text">In the SQL Editor, run: <code>create table guests (id uuid default gen_random_uuid() primary key, name text, table_number int, checked_in boolean default false, checked_in_at timestamptz, angbao_given boolean default false, angbao_amount numeric default 0, notes text, is_vip boolean default false);</code></div></div>
-                <div className="setup-step"><div className="step-num">3</div><div className="step-text">Also run: <code>alter table guests enable row level security; create policy "public" on guests for all using (true) with check (true);</code></div></div>
+                <div className="setup-step"><div className="step-num">2</div><div className="step-text">In the SQL Editor, paste and run all of <code>supabase/setup.sql</code> from this project</div></div>
+                <div className="setup-step"><div className="step-num">3</div><div className="step-text">Create the couple and bridal team accounts, and turn off public sign-ups (step 1b of <code>docs/USER_GUIDE.md</code>)</div></div>
                 <div className="setup-step"><div className="step-num">4</div><div className="step-text">Copy your <strong style={{ color: "var(--gold-light)" }}>Project URL</strong> and <strong style={{ color: "var(--gold-light)" }}>anon key</strong> from Settings → API, and set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in your <code>.env</code> file</div></div>
               </div>
             </div>

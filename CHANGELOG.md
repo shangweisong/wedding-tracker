@@ -5,6 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2026-12-28] — One database script for new projects
+
+### Added
+
+- **`supabase/setup.sql`** sets up a new project's database in one paste, replacing 15 separate migrations. Email automation (`0007`) stays separate and optional. Existing projects don't need to run anything.
+- `npm run setup-sql` rebuilds it from the migrations; a test fails if it is out of date.
+
+### Fixed
+
+- **The demo-mode setup steps no longer give out unsafe SQL.** They created an incomplete `guests` table that anyone could read and edit; they now point to `setup.sql`.
+- The User Guide's migration list was missing `0013` and `0014`.
+
+---
+
 ## [2026-12-27] — RSVP settings by group, and your own meal options
 
 ### Added

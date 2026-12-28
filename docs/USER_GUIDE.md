@@ -23,9 +23,18 @@ For a feature overview, see the [README](../README.md).
 
 ## 1. Set up Supabase
 
-### 1a. Database migrations
+### 1a. Database
 
-Open the **SQL Editor** in your Supabase dashboard and run the migrations **in order**:
+**New project:** open the **SQL Editor** in your Supabase dashboard, paste all of
+[`supabase/setup.sql`](../supabase/setup.sql) and run it once. If Supabase warns that
+the script contains destructive operations, confirm: on a new project there is nothing
+to lose. If the editor won't accept a script this long, run the files in the table below in
+order instead, leaving out `0007`. Then go to [1b](#1b-auth-accounts). The only other script is the optional
+[email automation](#5-email-automation).
+
+**Existing project:** when you update the app, run only the migrations you haven't run
+yet, in order. Supabase CLI users can keep using `supabase db push`, which doesn't use
+`setup.sql`.
 
 | File | What it creates |
 |---|---|
@@ -41,6 +50,8 @@ Open the **SQL Editor** in your Supabase dashboard and run the migrations **in o
 | [`0010_guest_dedupe.sql`](../supabase/migrations/0010_guest_dedupe.sql) | **Duplicate guest cleanup**: shared `normalize_guest_name` matching rule + trigram index, `guest_merges` audit table, `duplicate_dismissals`, couple-only `get_duplicate_candidates` / `dismiss_duplicate_pair` / `merge_guests` (depends on `guests.self_registered` from `0008`) |
 | [`0011_rsvp_deadline_lock.sql`](../supabase/migrations/0011_rsvp_deadline_lock.sql) | **RSVP deadline lock**: opt-in `lock_rsvp_after_deadline` + `wedding_timezone` on `weddings`, enforced by the RSVP write RPCs |
 | [`0012_events_for_all_guests.sql`](../supabase/migrations/0012_events_for_all_guests.sql) | Offers every guest every active event (`get_guest_by_rsvp_token`, `submit_rsvp_events`) and adds `guests.invitation_sent_at` for the **Invitations sent** log. Run after `0011_rsvp_deadline_lock.sql` |
+| [`0013_security_and_wishes_fixes.sql`](../supabase/migrations/0013_security_and_wishes_fixes.sql) | Security fixes: removes the unused `submit_rsvp_by_name`, stops wildcard searches in `find_guest_by_name`, closes a gap in the open-RSVP PIN lockout, and leaves additional guests out of `get_wishes_guests` |
+| [`0014_wishes_wrapped_metadata.sql`](../supabase/migrations/0014_wishes_wrapped_metadata.sql) | Adds the RSVP time and friend group to `get_wishes_guests` for Wishes Wrapped. Run after `0013_security_and_wishes_fixes.sql` |
 | [`0015_drop_hidden_event_answers.sql`](../supabase/migrations/0015_drop_hidden_event_answers.sql) | Removes a guest's answers to events they are no longer shown when they resubmit (`submit_rsvp_events`). Run after `0012_events_for_all_guests.sql` |
 | [`0016_rsvp_group_settings.sql`](../supabase/migrations/0016_rsvp_group_settings.sql) | Adds the per-group RSVP settings: limits on additional guests (`weddings.plus_one_limits`) and who is asked about a speech (`weddings.speech_groups`), read through `get_wedding_config`. Run after `0011_rsvp_deadline_lock.sql` |
 
@@ -624,7 +635,7 @@ See [`SECURITY.md`](../SECURITY.md) for the full threat model.
 
 | Problem | Fix |
 |---|---|
-| RSVP form says "name not found" | Run the `0003` and `0004` migrations in the Supabase SQL Editor. Or, if your guest list isn't final, enable **Open RSVP** (requires the `0008_open_rsvp` migration) so guests can self-register with the PIN. |
+| RSVP form says "name not found" | Check that the database setup in [step 1a](#1a-database) has been run. Or, if your guest list isn't final, enable **Open RSVP** (requires the `0008_open_rsvp` migration) so guests can self-register with the PIN. |
 | Open RSVP says the PIN is wrong / form is locked | PINs are checked server-side; after 20 wrong attempts in 15 minutes the form locks for everyone until attempts age out — wait a few minutes and re-share the exact PIN from Wedding Setup. |
 | Digital invite shows a message instead of a preview | Both of your names and a wedding page URL must be saved. Add the names in **Wedding Setup** and save the URL in the **Wedding Page** tab. |
 | No **💌 Invite** button on a guest's row | Additional guests don't have one, because the main guest's invite covers them. It's also hidden for the helper account, which can't see personalised RSVP links. |

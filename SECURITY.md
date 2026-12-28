@@ -26,8 +26,8 @@ This project is configured so that:
 
 ### Required setup to be secure
 
-1. Run the migrations in `supabase/migrations/` (0001–0013; 0007 is the
-   optional email automation) in your Supabase project.
+1. Run [`supabase/setup.sql`](supabase/setup.sql) in your Supabase project. It
+   holds every migration except the optional email automation (`0007`).
 2. In **Authentication → Providers → Email**, create one helper user and
    **disable public sign-ups** so strangers can't self-register an account.
 3. Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_HELPER_EMAIL`
