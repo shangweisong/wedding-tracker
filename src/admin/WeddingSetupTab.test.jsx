@@ -30,3 +30,16 @@ describe("WeddingSetupTab group settings", () => {
     expect(onSave.mock.calls[0][0].plus_one_limits).toBeUndefined();
   });
 });
+
+describe("WeddingSetupTab unsaved edits", () => {
+  it("reports an edit, and its undoing", () => {
+    const onUnsavedChange = vi.fn();
+    render(<WeddingSetupTab wedding={wedding} events={events} onSave={vi.fn()} onUnsavedChange={onUnsavedChange} showToast={() => {}} />);
+    expect(onUnsavedChange.mock.lastCall).toEqual(["setup", false]);
+    const venue = screen.getByDisplayValue("Hall");
+    fireEvent.change(venue, { target: { value: "Garden" } });
+    expect(onUnsavedChange.mock.lastCall).toEqual(["setup", true]);
+    fireEvent.change(venue, { target: { value: "Hall" } });
+    expect(onUnsavedChange.mock.lastCall).toEqual(["setup", false]);
+  });
+});

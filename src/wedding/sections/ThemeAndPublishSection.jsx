@@ -127,7 +127,7 @@ export function ThemeSection({ pageTheme, onPageThemeChange, themeTokens, onThem
         >
           {generatingTheme ? "Generating…" : "✨ Generate theme from an image"}
         </button>
-        <div style={{ fontSize: 11, color: "var(--brown)", opacity: 0.5, lineHeight: 1.4, marginTop: 6 }}>
+        <div style={{ fontSize: 12, color: "var(--brown)", opacity: 0.8, lineHeight: 1.4, marginTop: 6 }}>
           Upload a photo (your flowers, invite, venue…) and AI derives a matching color palette.
           Applied as the “Custom” theme above — you can always switch back to a preset.
         </div>

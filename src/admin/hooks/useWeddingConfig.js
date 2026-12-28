@@ -264,10 +264,11 @@ export function useWeddingConfig({ unlocked, role, showToast }) {
     }
   };
 
-  const saveBudgetConfig = async ({ overall_budget_cap, budget_categories }) => {
+  // `quiet` is for the defaults filled in on first opening the tab: nothing the couple saved.
+  const saveBudgetConfig = async ({ overall_budget_cap, budget_categories }, { quiet = false } = {}) => {
     if (isDemoMode) {
       setWedding((w) => ({ ...(w || {}), overall_budget_cap, budget_categories }));
-      showToastRef.current?.("Budget settings saved");
+      if (!quiet) showToastRef.current?.("Budget settings saved");
       return true;
     }
     try {
@@ -276,7 +277,7 @@ export function useWeddingConfig({ unlocked, role, showToast }) {
         p_budget_categories: budget_categories,
       });
       await loadWedding();
-      showToastRef.current?.("Budget settings saved");
+      if (!quiet) showToastRef.current?.("Budget settings saved");
       return true;
     } catch {
       showToastRef.current?.("Could not save budget settings — check connection");

@@ -316,7 +316,7 @@ export default function WishesWrappedTab({ guests, wedding }) {
             />
             <span>
               Include {declinedWithWishes.length} wish{declinedWithWishes.length !== 1 ? 'es' : ''} from guests who couldn&apos;t attend
-              <span style={{ opacity: 0.65 }}> (kept out of Hall of Silence &amp; attendance %)</span>
+              <span> (kept out of Hall of Silence &amp; attendance %)</span>
             </span>
           </label>
         </div>
@@ -329,7 +329,7 @@ export default function WishesWrappedTab({ guests, wedding }) {
           <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '20px', marginBottom: '8px' }}>
             Ready to generate your Wrapped
           </div>
-          <div style={{ fontSize: '13px', opacity: 0.65 }}>
+          <div style={{ fontSize: '13px' }}>
             Click &ldquo;Generate Wrapped&rdquo; to analyse {rawWishers.length} guest {rawWishers.length === 1 ? 'message' : 'messages'}
           </div>
         </div>
@@ -478,7 +478,7 @@ export default function WishesWrappedTab({ guests, wedding }) {
                 </div>
               </div>
             ) : (
-              <div style={{ fontSize: '12px', color: 'var(--brown)', opacity: 0.65 }}>
+              <div style={{ fontSize: '12px', color: 'var(--brown)', opacity: 0.8 }}>
                 Synthesize all curated wishes into a Spotify-Wrapped-style headline and 3 recurring themes using your configured AI provider.
               </div>
             )}
@@ -543,7 +543,7 @@ export default function WishesWrappedTab({ guests, wedding }) {
                 </div>
               </div>
               {wrappedData.silentGuests.length === 0 ? (
-                <div style={{ fontSize: '12px', color: 'var(--brown)', opacity: 0.6 }}>
+                <div style={{ fontSize: '12px', color: 'var(--brown)', opacity: 0.8 }}>
                   No guests selected — pick someone above or click Re-roll.
                 </div>
               ) : (

@@ -212,12 +212,12 @@ export function buildKeepsakeHtml({ wrapped, wedding, aiSummary = null }) {
   body { margin: 0; padding: 36px 24px; background: #faf7f2; color: #2c2416; font-family: Georgia, 'Times New Roman', serif; }
   .book { max-width: 820px; margin: 0 auto; }
   header { text-align: center; padding-bottom: 28px; border-bottom: 1px solid rgba(201,168,76,0.35); margin-bottom: 28px; }
-  .eyebrow { font-family: system-ui, sans-serif; font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: #a07830; }
+  .eyebrow { font-family: system-ui, sans-serif; font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: #8a6526; }
   h1 { font-size: 40px; font-weight: 400; margin: 10px 0 6px; }
   .date { font-style: italic; color: #5c4a2a; font-size: 18px; }
   .stats { display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; margin-top: 20px; font-family: system-ui, sans-serif; font-size: 13px; color: #5c4a2a; }
   .summary { background: #fff; border: 1px solid rgba(201,168,76,0.3); border-radius: 12px; padding: 22px 26px; margin-bottom: 28px; text-align: center; }
-  .summary .label { font-family: system-ui, sans-serif; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: #a07830; }
+  .summary .label { font-family: system-ui, sans-serif; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: #8a6526; }
   .summary h2 { margin: 8px 0; font-size: 26px; font-weight: 400; }
   .summary p { margin: 0 0 12px; font-style: italic; color: #5c4a2a; line-height: 1.6; }
   .chips { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }

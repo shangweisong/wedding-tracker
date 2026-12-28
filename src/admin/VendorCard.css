@@ -13,7 +13,7 @@
   font-family: 'Cormorant Garamond', serif; letter-spacing: 0.01em;
 }
 .vendor-status-badge {
-  font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
   padding: 3px 9px; border-radius: 20px; flex-shrink: 0; margin-top: 2px;
 }
 .vendor-card-actions { display: flex; gap: 6px; flex-shrink: 0; align-items: flex-start; }
@@ -30,7 +30,7 @@
   border-color: rgba(200,60,60,0.3); color: var(--red);
 }
 .vendor-action-btn.remove:hover { background: rgba(200,60,60,0.07); }
-.vendor-meta { font-size: 12px; color: var(--brown); opacity: 0.7; display: flex; flex-wrap: wrap; gap: 10px; }
+.vendor-meta { font-size: 12px; color: var(--brown); opacity: 0.8; display: flex; flex-wrap: wrap; gap: 10px; }
 .vendor-milestone-line { font-size: 12px; color: var(--brown); }
 .vendor-overdue { color: var(--red); font-weight: 500; }
 

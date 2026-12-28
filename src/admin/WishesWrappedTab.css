@@ -18,7 +18,7 @@
 .wwt-subtitle {
   font-size: 13px;
   color: var(--brown);
-  opacity: 0.72;
+  opacity: 0.85;
   margin-top: 4px;
 }
 
@@ -48,11 +48,11 @@
 }
 
 .wwt-label {
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.13em;
   color: var(--brown);
-  opacity: 0.55;
+  opacity: 0.8;
 }
 
 .wwt-row {
@@ -84,7 +84,7 @@
 
 .wwt-theme-desc {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   opacity: 0.65;
   font-weight: 400;
   margin-top: 1px;
@@ -117,7 +117,7 @@
   border-radius: 6px;
   cursor: pointer;
   font-family: 'DM Sans', sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   border: 1px solid rgba(201,168,76,0.28);
   background: transparent;
   color: var(--brown);
@@ -201,7 +201,7 @@
 }
 
 .wwt-award-item.off {
-  opacity: 0.45;
+  opacity: 0.8;
   background: rgba(0,0,0,0.02);
   border-style: dashed;
 }
@@ -210,7 +210,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--gold-dark);
@@ -273,7 +273,7 @@
 }
 
 .wwt-msg-row.excluded {
-  opacity: 0.45;
+  opacity: 0.8;
   background: rgba(0,0,0,0.02);
 }
 

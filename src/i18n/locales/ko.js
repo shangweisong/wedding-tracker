@@ -5,6 +5,7 @@ export default {
   // ── Shared ──────────────────────────────────────────────────────────────
   "common.selectOne": "선택하세요…",
   "common.optional": "(선택 사항)",
+  "common.sendGift": "PayNow로 축의금 보내기",
   "common.language": "언어",
 
   // ── Wedding page ────────────────────────────────────────────────────────
@@ -100,6 +101,8 @@ export default {
   "rsvp.name.clearAria": "이름 선택 지우기",
   "rsvp.searching": "검색 중…",
   "rsvp.noMatch": "일치하는 이름을 찾을 수 없습니다 — 철자를 확인하거나 신랑 신부에게 문의하세요",
+  "rsvp.searchFailed": "지금은 검색할 수 없습니다 — 인터넷 연결을 확인하고 다시 시도해 주세요.",
+  "rsvp.searchRetry": "다시 시도",
 
   // Open RSVP self-registration (#126)
   "rsvp.pin.label": "RSVP PIN",

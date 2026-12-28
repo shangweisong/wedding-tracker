@@ -114,7 +114,7 @@ export function CsvUploadModal({ open, csvText, onCsvTextChange, syncing, onDown
               style={{ resize: "vertical" }}
             />
           </div>
-          <div style={{ fontSize: "12px", color: "var(--brown)", opacity: 0.6, lineHeight: 1.5 }}>
+          <div style={{ fontSize: "12px", color: "var(--brown)", opacity: 0.8, lineHeight: 1.5 }}>
             Required column: <strong>name</strong>. Optional: <strong>table</strong> (or table_number), <strong>notes</strong>, <strong>vip</strong> (true/false), <strong>party</strong> (bride/groom).
             {" "}Not sure of the format?{" "}
             <button
@@ -157,7 +157,7 @@ export function ApproveSubmissionModal({
         <div className="modal-title">Confirm Ang-Bao</div>
         <div className="approve-claim">
           <div><strong>{sub.guest_name}</strong> uploaded a receipt</div>
-          <div style={{ fontSize: "13px", color: "var(--brown)", opacity: 0.7, marginTop: "4px" }}>
+          <div style={{ fontSize: "13px", color: "var(--brown)", opacity: 0.8, marginTop: "4px" }}>
             Claimed amount: {sub.claimed_amount ? `$${sub.claimed_amount}` : "not stated"}
           </div>
           <button className="btn btn-outline btn-sm" style={{ marginTop: "8px" }} onClick={() => onViewReceipt(sub)}>View receipt</button>

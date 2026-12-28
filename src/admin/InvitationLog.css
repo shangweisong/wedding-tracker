@@ -1,8 +1,8 @@
 .il-panel { background: white; border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
 .il-hd { display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px 18px; border: none; background: none; cursor: pointer; font-family: 'DM Sans', sans-serif; text-align: left; }
 .il-hd-title { font-size: 14px; font-weight: 600; color: var(--charcoal); }
-.il-hd-sub { font-size: 12px; color: var(--brown); opacity: 0.7; }
-.il-chevron { margin-left: auto; color: var(--brown); opacity: 0.5; transition: transform 0.15s; }
+.il-hd-sub { font-size: 12px; color: var(--brown); opacity: 0.8; }
+.il-chevron { margin-left: auto; color: var(--brown); opacity: 0.8; transition: transform 0.15s; }
 .il-chevron.open { transform: rotate(90deg); }
 .il-body { border-top: 1px solid rgba(201,168,76,0.15); padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
 .il-note { font-size: 12px; color: var(--brown); opacity: 0.75; line-height: 1.5; }

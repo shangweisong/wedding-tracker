@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { buildPayNowPayload, normalizeMobile } from "../paynow.js";
 import { sb, isDemoMode, supabase } from "../lib/supabase.js";
@@ -33,6 +33,8 @@ const DEMO_WEDDING = {
 
 export default function PayNowPage() {
   const navigate = useNavigate();
+  // Guest pages say where they sent the guest from; "" when there is nowhere to go back to.
+  const back = useLocation().state?.back ?? "/";
   const [wedding, setWedding] = useState(isDemoMode ? DEMO_WEDDING : null);
   const [amountText, setAmountText] = useState("");
   const [guestName, setGuestName] = useState("");
@@ -112,6 +114,7 @@ export default function PayNowPage() {
               <span className="pay-currency">S$</span>
               <input
                 className="pay-amount-input"
+                aria-label="Gift amount in Singapore dollars"
                 type="number"
                 inputMode="decimal"
                 min="1"
@@ -173,12 +176,14 @@ export default function PayNowPage() {
                     <input
                       className="pay-input"
                       type="text"
+                      aria-label="Your name"
                       placeholder="Your name (as on the guest list)"
                       value={guestName}
                       onChange={(e) => { setGuestName(e.target.value); setUploadError(""); }}
                     />
                     <input
                       className="pay-file"
+                      aria-label="Transfer receipt"
                       type="file"
                       accept="image/*,application/pdf"
                       onChange={(e) => { setReceiptFile(e.target.files?.[0] || null); setUploadError(""); }}
@@ -200,7 +205,7 @@ export default function PayNowPage() {
         )}
       </div>
 
-      <button className="pay-back" onClick={() => navigate("/")}>← Back</button>
+      {back && <button className="pay-back" onClick={() => navigate(back)}>← Back</button>}
     </div>
   );
 }

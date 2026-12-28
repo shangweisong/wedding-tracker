@@ -45,7 +45,7 @@ const primaryBtnStyle = {
   padding: "10px 22px",
   borderRadius: "8px",
   border: "none",
-  background: "#c9a84c",
+  background: "#8a6526",
   color: "#ffffff",
   fontSize: "14px",
   fontWeight: 500,
@@ -121,7 +121,7 @@ export function PageLoader() {
         style={{
           fontFamily: "'Cormorant Garamond', Georgia, serif",
           fontSize: "20px",
-          color: "#a07830",
+          color: "#8a6526",
           letterSpacing: "0.08em",
         }}
       >
@@ -135,7 +135,7 @@ export function NotFoundPage() {
   return (
     <div style={wrapStyle}>
       <div style={cardStyle}>
-        <div style={{ fontSize: "12px", letterSpacing: "0.18em", textTransform: "uppercase", color: "#a07830", marginBottom: "8px" }}>
+        <div style={{ fontSize: "12px", letterSpacing: "0.18em", textTransform: "uppercase", color: "#8a6526", marginBottom: "8px" }}>
           404
         </div>
         <h1 style={titleStyle}>Page not found</h1>

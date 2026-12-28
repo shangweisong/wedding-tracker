@@ -128,7 +128,7 @@ export default function TranslationsSection({
               style={{
                 border: active ? "1px solid var(--gold)" : "1px solid rgba(201,168,76,0.25)",
                 background: active ? "var(--gold)" : "transparent",
-                color: active ? "#fff" : "var(--brown)",
+                color: active ? "var(--charcoal)" : "var(--brown)",
                 cursor: "pointer",
                 fontSize: 13,
                 fontWeight: 600,
@@ -153,7 +153,7 @@ export default function TranslationsSection({
         >
           {translating ? "Translating…" : "Auto-translate from English ↻"}
         </button>
-        <div style={{ fontSize: 11, color: "var(--brown)", opacity: 0.5, lineHeight: 1.4, marginTop: 6 }}>
+        <div style={{ fontSize: 12, color: "var(--brown)", opacity: 0.8, lineHeight: 1.4, marginTop: 6 }}>
           Fills in blank fields only — your own edits are never overwritten.
         </div>
         {translateErr && (
@@ -167,11 +167,11 @@ export default function TranslationsSection({
         <div className="wpt-field" key={key}>
           <label className="wpt-label">{label}</label>
           {en && en.trim() ? (
-            <div style={{ fontSize: 11, color: "var(--brown)", opacity: 0.45, lineHeight: 1.4, marginBottom: 6, whiteSpace: "pre-wrap" }}>
+            <div style={{ fontSize: 12, color: "var(--brown)", opacity: 0.8, lineHeight: 1.4, marginBottom: 6, whiteSpace: "pre-wrap" }}>
               EN: {en}
             </div>
           ) : (
-            <div style={{ fontSize: 11, color: "var(--brown)", opacity: 0.35, lineHeight: 1.4, marginBottom: 6 }}>
+            <div style={{ fontSize: 12, color: "var(--brown)", opacity: 0.8, lineHeight: 1.4, marginBottom: 6 }}>
               EN: (empty)
             </div>
           )}
@@ -191,7 +191,7 @@ export default function TranslationsSection({
           <div className="wpt-qa-grid" style={{ marginTop: 6 }}>
             {customQA.filter((item) => item.answer?.trim()).map((item) => (
               <div key={item.id} style={{ padding: 14, background: "var(--warm-white)", borderRadius: 10, border: "1px solid rgba(201,168,76,0.15)" }}>
-                <div style={{ fontSize: 11, color: "var(--brown)", opacity: 0.45, lineHeight: 1.4, marginBottom: 6, whiteSpace: "pre-wrap" }}>
+                <div style={{ fontSize: 12, color: "var(--brown)", opacity: 0.8, lineHeight: 1.4, marginBottom: 6, whiteSpace: "pre-wrap" }}>
                   EN Q: {item.q}
                 </div>
                 <input
@@ -200,7 +200,7 @@ export default function TranslationsSection({
                   onChange={(e) => setTrFunQa(item.id, "q", e.target.value)}
                   placeholder={`Question (${LOCALES[activeLocale].label})…`}
                 />
-                <div style={{ fontSize: 11, color: "var(--brown)", opacity: 0.45, lineHeight: 1.4, margin: "10px 0 6px", whiteSpace: "pre-wrap" }}>
+                <div style={{ fontSize: 12, color: "var(--brown)", opacity: 0.8, lineHeight: 1.4, margin: "10px 0 6px", whiteSpace: "pre-wrap" }}>
                   EN A: {item.answer}
                 </div>
                 <textarea

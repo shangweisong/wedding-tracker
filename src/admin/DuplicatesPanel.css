@@ -5,12 +5,12 @@
 .dup-pair { background: white; border: 1px solid rgba(201,168,76,0.25); border-radius: 8px; padding: 10px 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .dup-names { flex: 1; min-width: 200px; font-size: 13px; color: var(--charcoal); }
 .dup-arrow { opacity: 0.5; margin: 0 6px; }
-.dup-meta { font-size: 11px; color: var(--brown); opacity: 0.7; margin-top: 2px; }
+.dup-meta { font-size: 12px; color: var(--brown); opacity: 0.8; margin-top: 2px; }
 .dup-actions { display: flex; gap: 6px; }
 .dup-modal { max-width: 520px; }
 .dup-preview { font-size: 13px; color: var(--charcoal); line-height: 1.6; }
 .dup-preview-group { margin-bottom: 14px; }
-.dup-preview-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--brown); font-weight: 500; margin-bottom: 4px; }
+.dup-preview-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--brown); font-weight: 500; margin-bottom: 4px; }
 .dup-preview ul { margin: 0; padding-left: 18px; }
 .dup-preview li { margin-bottom: 2px; }
 .dup-warn { color: var(--gold-dark); }

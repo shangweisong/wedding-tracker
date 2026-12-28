@@ -5,6 +5,36 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2026-12-28] — Clearer errors, and no more lost edits
+
+### Fixed
+
+- **RSVP errors appear at the question they are about.** Tapping *Confirm My RSVP* with something missing now jumps to that question; on phones the message used to sit out of sight further down the page.
+- A mistyped email is pointed out when declining too. It used to be dropped without a word.
+- **A name search that fails says so**, with a *Try again* button, instead of telling the guest there is no match.
+- **Unsaved edits are no longer lost silently.** Leaving the Wedding Page tab, closing Wedding Setup or closing the browser tab asks first.
+
+- **Buttons and small labels are easier to read:** darker gold behind white text, stronger greys, and no text under 12px on the main screens.
+- iPhones no longer zoom in when a guest taps a field.
+- Fields are named for screen readers, and keyboard focus is visible everywhere.
+
+### Added
+
+- **Shared links show a preview.** WhatsApp, iMessage, Telegram and similar apps show your names, date and venue, and your hero photo once the wedding page is published. It uses the existing `SUPABASE_SERVICE_ROLE_KEY`; without it the preview is a plain "You're invited".
+- **Send a gift by PayNow** link at the bottom of the wedding page and after an RSVP, once `VITE_PAYNOW_MOBILE` is set. `VITE_SHOW_GIFT_LINK=false` leaves it out.
+
+### Changed
+
+- *Save wedding page* stays in view while you scroll, and shows when there are unsaved changes.
+- Escape closes Wedding Setup.
+- **RSVP tab:** each guest row shows Invite and Edit; Link, QR and Delete are under **More**.
+- **D-Day guest list:** search stays in view while scrolling, and import, add, backup, edit and delete appear after tapping **Manage guests**.
+- **On phones** the admin header and RSVP totals are more compact, so the guest list starts higher up.
+- Refreshing the admin page returns to the tab you were on. The tabs share one icon style, and a shadow shows when there are more to swipe to.
+- Opening Budget for the first time no longer says "Budget settings saved".
+
+---
+
 ## [2026-12-28] — One database script for new projects
 
 ### Added

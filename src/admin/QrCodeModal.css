@@ -1,5 +1,5 @@
 .qr-modal { max-width: 360px; text-align: center; }
 .qr-modal .modal-title { margin-bottom: 16px; }
 .qr-modal-code { display: inline-block; padding: 12px; background: white; border: 1px solid rgba(201,168,76,0.3); border-radius: 12px; }
-.qr-modal-url { font-size: 11px; color: var(--brown); opacity: 0.7; margin-top: 12px; word-break: break-all; }
+.qr-modal-url { font-size: 12px; color: var(--brown); opacity: 0.8; margin-top: 12px; word-break: break-all; }
 .qr-modal .modal-actions { justify-content: center; }

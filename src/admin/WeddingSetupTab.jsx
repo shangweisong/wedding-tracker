@@ -70,7 +70,36 @@ function toDraft(e) {
   };
 }
 
-export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEvents, showToast }) {
+// The form's fields as saved.
+function formValues(wedding) {
+  return {
+    bride_name: wedding.bride_name || "",
+    groom_name: wedding.groom_name || "",
+    wedding_date: wedding.wedding_date || "",
+    venue_name: wedding.venue_name || "",
+    venue_address: wedding.venue_address || "",
+    ceremony_time: wedding.ceremony_time || "",
+    dinner_time: wedding.dinner_time || "",
+    tea_ceremony_time: wedding.tea_ceremony_time || "",
+    enable_smart_rsvp: !!wedding.enable_smart_rsvp,
+    primary_meal_event_id: wedding.primary_meal_event_id || "",
+    enable_open_rsvp: !!wedding.enable_open_rsvp,
+    rsvp_pin: wedding.rsvp_pin || "",
+    enable_photowall: !!wedding.enable_photowall,
+    photowall_pin: wedding.photowall_pin || "",
+    name_order: cleanNameOrder(wedding.name_order),
+    plus_one_limits: plusOneLimits(wedding.plus_one_limits),
+    speech_groups: speechGroups(wedding.speech_groups),
+  };
+}
+
+// Leaves out what isn't an edit: row keys, and the order groups were ticked in.
+const comparable = (form, events) => JSON.stringify([
+  { ...form, speech_groups: speechGroups(form.speech_groups) },
+  events.map((e) => ({ ...e, _key: undefined })),
+]);
+
+export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEvents, onUnsavedChange, showToast }) {
   const [form, setForm] = useState(blankForm);
   const [draftEvents, setDraftEvents] = useState([]);
   const [transLocale, setTransLocale] = useState(""); // "" = editing English only
@@ -78,25 +107,7 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
   useEffect(() => {
     if (wedding) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setForm({
-        bride_name: wedding.bride_name || "",
-        groom_name: wedding.groom_name || "",
-        wedding_date: wedding.wedding_date || "",
-        venue_name: wedding.venue_name || "",
-        venue_address: wedding.venue_address || "",
-        ceremony_time: wedding.ceremony_time || "",
-        dinner_time: wedding.dinner_time || "",
-        tea_ceremony_time: wedding.tea_ceremony_time || "",
-        enable_smart_rsvp: !!wedding.enable_smart_rsvp,
-        primary_meal_event_id: wedding.primary_meal_event_id || "",
-        enable_open_rsvp: !!wedding.enable_open_rsvp,
-        rsvp_pin: wedding.rsvp_pin || "",
-        enable_photowall: !!wedding.enable_photowall,
-        photowall_pin: wedding.photowall_pin || "",
-        name_order: cleanNameOrder(wedding.name_order),
-        plus_one_limits: plusOneLimits(wedding.plus_one_limits),
-        speech_groups: speechGroups(wedding.speech_groups),
-      });
+      setForm(formValues(wedding));
     }
   }, [wedding]);
 
@@ -105,6 +116,13 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setDraftEvents(Array.isArray(events) ? events.map(toDraft) : []);
   }, [events]);
+
+  const isUnsaved = wedding !== undefined
+    && comparable(form, draftEvents) !== comparable(wedding ? formValues(wedding) : blankForm, (events || []).map(toDraft));
+  useEffect(() => {
+    onUnsavedChange?.("setup", isUnsaved);
+    return () => onUnsavedChange?.("setup", false);
+  }, [isUnsaved, onUnsavedChange]);
 
   if (wedding === undefined) {
     return (
@@ -221,23 +239,23 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
           )}
           <div className="setup-form-grid">
             <div className="setup-form-group">
-              <label className="setup-form-label">Bride's name</label>
-              <input className="setup-form-input" value={form.bride_name} onChange={set("bride_name")} placeholder="e.g. Siew Yong" />
+              <label className="setup-form-label" htmlFor="setup-bride-s-name">Bride's name</label>
+              <input id="setup-bride-s-name" className="setup-form-input" value={form.bride_name} onChange={set("bride_name")} placeholder="e.g. Siew Yong" />
             </div>
             <div className="setup-form-group">
-              <label className="setup-form-label">Groom's name</label>
-              <input className="setup-form-input" value={form.groom_name} onChange={set("groom_name")} placeholder="e.g. Wei Ming" />
+              <label className="setup-form-label" htmlFor="setup-groom-s-name">Groom's name</label>
+              <input id="setup-groom-s-name" className="setup-form-input" value={form.groom_name} onChange={set("groom_name")} placeholder="e.g. Wei Ming" />
             </div>
 
             {/* Applies everywhere the pair is shown — public page, RSVP form,
                 emails, calendar invite and the browser tab title. */}
             <div className="setup-form-group full">
-              <label className="setup-form-label">Name order</label>
-              <select className="setup-form-select" value={form.name_order} onChange={set("name_order")}>
+              <label className="setup-form-label" htmlFor="setup-name-order">Name order</label>
+              <select id="setup-name-order" className="setup-form-select" value={form.name_order} onChange={set("name_order")}>
                 <option value="bride_first">Bride's name first</option>
                 <option value="groom_first">Groom's name first</option>
               </select>
-              <div style={{ fontSize: 11, color: "rgba(92,74,42,0.55)", marginTop: 4 }}>
+              <div style={{ fontSize: 12, color: "var(--brown)", marginTop: 4 }}>
                 {coupleName(form)
                   ? `Shown as “${coupleName(form)}” on your wedding page, RSVP form and emails`
                   : "Fill in both names to preview how they'll appear"}
@@ -245,36 +263,36 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
             </div>
 
             <div className="setup-form-group">
-              <label className="setup-form-label">Wedding date <span style={{ color: "#c0392b", fontWeight: 400 }}>*</span></label>
-              <input className="setup-form-input" type="date" value={form.wedding_date} onChange={set("wedding_date")} required />
-              {!form.wedding_date && <div style={{ fontSize: 11, color: "rgba(92,74,42,0.55)", marginTop: 4 }}>Required for confirmation email, calendar invite &amp; countdown</div>}
+              <label className="setup-form-label" htmlFor="setup-wedding-date">Wedding date <span style={{ color: "#c0392b", fontWeight: 400 }}>*</span></label>
+              <input id="setup-wedding-date" className="setup-form-input" type="date" value={form.wedding_date} onChange={set("wedding_date")} required />
+              {!form.wedding_date && <div style={{ fontSize: 12, color: "var(--brown)", marginTop: 4 }}>Required for confirmation email, calendar invite &amp; countdown</div>}
             </div>
             <div className="setup-form-group" />
 
             <div className="setup-form-group full">
-              <label className="setup-form-label">Venue name</label>
-              <input className="setup-form-input" value={form.venue_name} onChange={set("venue_name")} placeholder="e.g. The Grand Ballroom" />
+              <label className="setup-form-label" htmlFor="setup-venue-name">Venue name</label>
+              <input id="setup-venue-name" className="setup-form-input" value={form.venue_name} onChange={set("venue_name")} placeholder="e.g. The Grand Ballroom" />
             </div>
             <div className="setup-form-group full">
-              <label className="setup-form-label">Venue address</label>
-              <textarea className="setup-form-textarea" value={form.venue_address} onChange={set("venue_address")} placeholder="e.g. 123 Wedding Ave, Singapore" />
+              <label className="setup-form-label" htmlFor="setup-venue-address">Venue address</label>
+              <textarea id="setup-venue-address" className="setup-form-textarea" value={form.venue_address} onChange={set("venue_address")} placeholder="e.g. 123 Wedding Ave, Singapore" />
             </div>
 
             <div className="setup-form-group">
-              <label className="setup-form-label">Solemnisation time</label>
-              <select className="setup-form-select" value={form.ceremony_time} onChange={set("ceremony_time")}>
+              <label className="setup-form-label" htmlFor="setup-solemnisation-time">Solemnisation time</label>
+              <select id="setup-solemnisation-time" className="setup-form-select" value={form.ceremony_time} onChange={set("ceremony_time")}>
                 {ALL_TIME_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             </div>
             <div className="setup-form-group">
-              <label className="setup-form-label">Tea ceremony time <span style={{ color: "var(--brown)", fontWeight: 400 }}>(optional)</span></label>
-              <select className="setup-form-select" value={form.tea_ceremony_time} onChange={set("tea_ceremony_time")}>
+              <label className="setup-form-label" htmlFor="setup-tea-ceremony-time">Tea ceremony time <span style={{ color: "var(--brown)", fontWeight: 400 }}>(optional)</span></label>
+              <select id="setup-tea-ceremony-time" className="setup-form-select" value={form.tea_ceremony_time} onChange={set("tea_ceremony_time")}>
                 {ALL_TIME_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             </div>
             <div className="setup-form-group">
-              <label className="setup-form-label">Meal time</label>
-              <select className="setup-form-select" value={form.dinner_time} onChange={set("dinner_time")}>
+              <label className="setup-form-label" htmlFor="setup-meal-time">Meal time</label>
+              <select id="setup-meal-time" className="setup-form-select" value={form.dinner_time} onChange={set("dinner_time")}>
                 <option value="">— not set —</option>
                 <optgroup label="Lunch (12 PM – 4 PM)">
                   {LUNCH_TIME_OPTIONS.slice(1).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -323,8 +341,8 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
 
               {draftEvents.length > 0 && (
                 <div className="setup-form-group" style={{ maxWidth: 260 }}>
-                  <label className="setup-form-label">Translate event names to</label>
-                  <select className="setup-form-select" value={transLocale} onChange={(e) => setTransLocale(e.target.value)}>
+                  <label className="setup-form-label" htmlFor="setup-translate-event-names-to">Translate event names to</label>
+                  <select id="setup-translate-event-names-to" className="setup-form-select" value={transLocale} onChange={(e) => setTransLocale(e.target.value)}>
                     <option value="">English only</option>
                     {TRANSLATABLE_LOCALES.map((code) => (
                       <option key={code} value={code}>{LOCALES[code].label}</option>
@@ -416,8 +434,9 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
               <button type="button" className="smart-add" onClick={addEvent}>+ Add event</button>
 
               <div className="setup-form-group">
-                <label className="setup-form-label">Meal choice comes from</label>
+                <label className="setup-form-label" htmlFor="setup-meal-choice-comes-from">Meal choice comes from</label>
                 <select
+                  id="setup-meal-choice-comes-from"
                   className="setup-form-select"
                   value={form.primary_meal_event_id || ""}
                   onChange={set("primary_meal_event_id")}
@@ -526,8 +545,9 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
           {form.enable_open_rsvp && (
             <div className="smart-body">
               <div className="setup-form-group" style={{ maxWidth: 260 }}>
-                <label className="setup-form-label">RSVP PIN (required)</label>
+                <label className="setup-form-label" htmlFor="setup-rsvp-pin-required">RSVP PIN (required)</label>
                 <input
+                  id="setup-rsvp-pin-required"
                   className="setup-form-input"
                   value={form.rsvp_pin}
                   maxLength={MAX_PIN}
@@ -568,8 +588,9 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
           {form.enable_photowall && (
             <div className="smart-body">
               <div className="setup-form-group" style={{ maxWidth: 260 }}>
-                <label className="setup-form-label">Photowall PIN (required)</label>
+                <label className="setup-form-label" htmlFor="setup-photowall-pin-required">Photowall PIN (required)</label>
                 <input
+                  id="setup-photowall-pin-required"
                   className="setup-form-input"
                   value={form.photowall_pin}
                   maxLength={MAX_PIN}

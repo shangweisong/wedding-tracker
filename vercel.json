@@ -1,6 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
+    { "source": "/wedding/:slug", "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|WhatsApp/|TelegramBot|Twitterbot|Slackbot|LinkedInBot|Discordbot|kakaotalk-scrap|SkypeUriPreview).*" }], "destination": "/api/share-preview" },
+    { "source": "/rsvp", "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|WhatsApp/|TelegramBot|Twitterbot|Slackbot|LinkedInBot|Discordbot|kakaotalk-scrap|SkypeUriPreview).*" }], "destination": "/api/share-preview" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
   "crons": [

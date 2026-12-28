@@ -49,7 +49,7 @@ export default function RunsheetPage() {
   if (loading) {
     return (
       <div className="rs-loading">
-        <div style={{ color: "var(--brown)", opacity: 0.4, fontSize: 14 }}>{t("runsheet.loading")}</div>
+        <div style={{ color: "var(--brown)", opacity: 0.8, fontSize: 14 }}>{t("runsheet.loading")}</div>
       </div>
     );
   }
@@ -57,7 +57,7 @@ export default function RunsheetPage() {
   if (notFound) {
     return (
       <div className="rs-not-found">
-        <ClipboardText size={36} color="var(--brown)" style={{ opacity: 0.3 }} />
+        <ClipboardText size={36} color="var(--brown)" style={{ opacity: 0.8 }} />
         <div className="rs-not-found-text">{t("runsheet.notAvailable")}</div>
       </div>
     );
@@ -82,7 +82,7 @@ export default function RunsheetPage() {
       <div className="rs-page-content">
         {items.length === 0 ? (
           <div className="rs-page-empty">
-            <ClipboardText size={36} color="var(--brown)" style={{ opacity: 0.3 }} />
+            <ClipboardText size={36} color="var(--brown)" style={{ opacity: 0.8 }} />
             <div className="rs-page-empty-text">{t("runsheet.empty")}</div>
           </div>
         ) : (

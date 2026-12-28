@@ -10,16 +10,16 @@
   margin-bottom: 4px;
 }
 .wpt-card-sub {
-  font-size: 12px; color: var(--brown); opacity: 0.6; margin-bottom: 20px; line-height: 1.5;
+  font-size: 12px; color: var(--brown); opacity: 0.8; margin-bottom: 20px; line-height: 1.5;
 }
 
 .wpt-field { margin-bottom: 16px; }
 .wpt-field:last-child { margin-bottom: 0; }
 .wpt-label {
-  display: block; font-size: 11px; text-transform: uppercase;
+  display: block; font-size: 12px; text-transform: uppercase;
   letter-spacing: 0.1em; color: var(--brown); font-weight: 500; margin-bottom: 6px;
 }
-.wpt-label-opt { opacity: 0.5; font-weight: 400; margin-left: 4px; text-transform: none; letter-spacing: 0; }
+.wpt-label-opt { opacity: 0.85; font-weight: 400; margin-left: 4px; text-transform: none; letter-spacing: 0; }
 .wpt-input, .wpt-textarea, .wpt-select {
   width: 100%; padding: 10px 12px;
   border: 1.5px solid rgba(201,168,76,0.3); border-radius: 8px;
@@ -37,7 +37,7 @@
   display: flex; gap: 8px; align-items: center;
 }
 .wpt-url-prefix {
-  font-size: 13px; color: var(--brown); opacity: 0.5; white-space: nowrap; flex-shrink: 0;
+  font-size: 13px; color: var(--brown); opacity: 0.8; white-space: nowrap; flex-shrink: 0;
 }
 .wpt-url-input {
   flex: 1; padding: 10px 12px;
@@ -71,7 +71,7 @@
 }
 .wpt-qa-delete {
   padding: 9px 10px; border-radius: 8px; border: 1.5px solid rgba(192,57,43,0.2);
-  background: white; cursor: pointer; font-size: 13px; color: rgba(192,57,43,0.6);
+  background: white; cursor: pointer; font-size: 13px; color: var(--red);
   font-family: 'DM Sans', sans-serif; line-height: 1; transition: all 0.15s;
   margin-top: 1px;
 }
@@ -151,7 +151,7 @@
   position: absolute; top: -6px; right: -6px;
   width: 20px; height: 20px; border-radius: 50%; cursor: pointer;
   border: none; background: var(--red, #c0392b); color: white;
-  font-size: 11px; line-height: 1; display: flex; align-items: center; justify-content: center;
+  font-size: 12px; line-height: 1; display: flex; align-items: center; justify-content: center;
 }
 .wpt-gallery-actions { display: flex; align-items: center; gap: 12px; }
 
@@ -162,7 +162,7 @@
 }
 .wpt-publish-info {}
 .wpt-publish-title { font-size: 14px; font-weight: 500; color: var(--charcoal); margin-bottom: 2px; }
-.wpt-publish-desc { font-size: 12px; color: var(--brown); opacity: 0.6; }
+.wpt-publish-desc { font-size: 12px; color: var(--brown); opacity: 0.8; }
 .wpt-toggle {
   position: relative; width: 48px; height: 26px; flex-shrink: 0;
   cursor: pointer;
@@ -203,17 +203,22 @@
   width: 100%; height: 36px; border-radius: 8px; margin-bottom: 8px;
 }
 .wpt-theme-name { font-size: 12px; font-weight: 500; color: var(--charcoal); }
-.wpt-theme-sub  { font-size: 11px; color: var(--brown); opacity: 0.6; margin-top: 2px; }
+.wpt-theme-sub  { font-size: 12px; color: var(--brown); opacity: 0.8; margin-top: 2px; }
 
 /* Save button */
-.wpt-save-row { display: flex; justify-content: flex-end; padding-top: 4px; }
+.wpt-save-row {
+  position: sticky; bottom: 0; z-index: 5;
+  display: flex; align-items: center; justify-content: flex-end; gap: 14px;
+  padding: 12px 0; background: var(--cream); border-top: 1px solid rgba(201,168,76,0.25);
+}
+.wpt-unsaved { font-size: 13px; color: var(--brown); }
 .wpt-btn-gold {
   padding: 11px 28px; border-radius: 10px; border: none;
-  background: var(--gold); color: white; cursor: pointer;
+  background: var(--gold); color: var(--charcoal); cursor: pointer;
   font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500;
   transition: background 0.15s; letter-spacing: 0.02em;
 }
-.wpt-btn-gold:hover { background: var(--gold-dark); }
+.wpt-btn-gold:hover { background: var(--gold-light); }
 .wpt-btn-gold:disabled { opacity: 0.6; cursor: default; }
 
 @media (max-width: 600px) {

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import RsvpTab from "./RsvpTab.jsx";
 
@@ -50,5 +50,22 @@ describe("meal choice", () => {
     const select = screen.getByRole("option", { name: "Chicken" }).closest("select");
     expect([...select.options].map((o) => o.value)).toEqual(["", "Chicken", "Fish", "Normal"]);
     expect(select.value).toBe("Normal");
+  });
+});
+
+describe("row buttons", () => {
+  it("keeps Link, QR and Delete under More, one row at a time", () => {
+    const onDelete = vi.fn();
+    const people = [guest("a", "Amy", { rsvp_token: "t1" }), guest("b", "Ben", { rsvp_token: "t2" })];
+    const { container } = render(<RsvpTab guests={people} onDelete={onDelete} />);
+    const labels = () => [...container.querySelectorAll(".rsvp-row")]
+      .map((row) => [...row.querySelectorAll(".rsvp-row-actions button")].map((b) => b.textContent.replace(/[^A-Za-z]/g, "")).join(" "));
+    expect(labels()).toEqual(["Invite Edit More", "Invite Edit More"]);
+    fireEvent.click(screen.getByRole("button", { name: "More for Amy" }));
+    expect(labels()).toEqual(["Invite Edit Less Link QR Delete", "Invite Edit More"]);
+    fireEvent.click(screen.getByRole("button", { name: "More for Ben" }));
+    expect(labels()).toEqual(["Invite Edit More", "Invite Edit Less Link QR Delete"]);
+    fireEvent.click(screen.getByTitle("Delete guest"));
+    expect(onDelete).toHaveBeenCalledWith(people[1]);
   });
 });

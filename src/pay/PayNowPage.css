@@ -19,7 +19,7 @@
 
 .pay-sub {
   font-size: 12px;
-  color: rgba(255,255,255,0.35);
+  color: rgba(255,255,255,0.65);
   letter-spacing: 0.2em;
   text-transform: uppercase;
   margin-bottom: 40px;
@@ -40,7 +40,7 @@
 
 .pay-label {
   font-size: 13px;
-  color: rgba(255,255,255,0.4);
+  color: rgba(255,255,255,0.65);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -100,7 +100,7 @@
   left: 16px;
   top: 50%;
   transform: translateY(-50%);
-  color: rgba(255,255,255,0.45);
+  color: rgba(255,255,255,0.65);
   font-size: 15px;
   font-family: 'DM Sans', sans-serif;
 }
@@ -142,18 +142,18 @@
   color: var(--gold-light);
 }
 
-.pay-qr-to { font-size: 12px; color: rgba(255,255,255,0.5); letter-spacing: 0.05em; }
+.pay-qr-to { font-size: 12px; color: rgba(255,255,255,0.65); letter-spacing: 0.05em; }
 
 .pay-hint {
   font-size: 13px;
-  color: rgba(255,255,255,0.55);
+  color: rgba(255,255,255,0.65);
   text-align: center;
   line-height: 1.6;
   max-width: 280px;
 }
 
 .pay-lock {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--gold);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -168,11 +168,12 @@
   background: none;
   border: none;
   cursor: pointer;
-  color: rgba(255,255,255,0.45);
+  color: rgba(255,255,255,0.65);
   font-family: 'DM Sans', sans-serif;
   font-size: 14px;
   letter-spacing: 0.04em;
-  margin-top: 24px;
+  margin-top: 16px;
+  padding: 10px 16px;
   transition: color 0.15s;
 }
 

@@ -7,7 +7,7 @@
 .setup-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .setup-form-group { display: flex; flex-direction: column; gap: 6px; }
 .setup-form-group.full { grid-column: 1 / -1; }
-.setup-form-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--brown); font-weight: 500; }
+.setup-form-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--brown); font-weight: 500; }
 .setup-form-input, .setup-form-textarea, .setup-form-select {
   padding: 10px 12px; border: 1.5px solid rgba(201,168,76,0.3); border-radius: 8px;
   font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--charcoal);
@@ -22,7 +22,7 @@
 /* ── Smart RSVP (per-event) ── */
 .setup-card-hd { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .setup-card-title { font-family: 'Cormorant Garamond', serif; font-size: 22px; color: var(--charcoal); }
-.setup-card-sub { font-size: 13px; color: var(--brown); opacity: 0.75; margin-top: 4px; }
+.setup-card-sub { font-size: 13px; color: var(--brown); opacity: 0.85; margin-top: 4px; }
 .setup-switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
 .setup-switch input { opacity: 0; width: 0; height: 0; }
 .setup-switch-track {
@@ -46,12 +46,12 @@
 .smart-event .full { grid-column: 1 / -1; }
 .smart-event-remove {
   position: absolute; top: 8px; right: 8px; background: none; border: none; cursor: pointer;
-  color: var(--brown); opacity: 0.4; font-size: 16px; line-height: 1; padding: 4px;
+  color: var(--brown); opacity: 0.8; font-size: 16px; line-height: 1; padding: 4px;
 }
 .smart-event-remove:hover { opacity: 0.85; color: var(--red); }
 .smart-checks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 16px; padding-top: 2px; }
 .smart-tr { grid-column: 1 / -1; border-top: 1px dashed rgba(201,168,76,0.3); padding-top: 10px; }
-.smart-tr-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold-dark); font-weight: 600; margin-bottom: 6px; }
+.smart-tr-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold-dark); font-weight: 600; margin-bottom: 6px; }
 .smart-check { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--brown); cursor: pointer; }
 .smart-check input { width: 15px; height: 15px; accent-color: var(--gold); cursor: pointer; }
 .smart-add {
@@ -61,7 +61,7 @@
 }
 .smart-add:hover { border-color: var(--gold); background: var(--warm-white); }
 .smart-events-actions { display: flex; align-items: center; gap: 12px; justify-content: flex-end; }
-.smart-empty { font-size: 13px; color: var(--brown); opacity: 0.6; padding: 4px 0; }
+.smart-empty { font-size: 13px; color: var(--brown); opacity: 0.8; padding: 4px 0; }
 .smart-warn { font-size: 12px; color: var(--gold-dark); }
 
 @media (max-width: 640px) {

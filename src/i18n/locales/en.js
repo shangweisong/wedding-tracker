@@ -5,6 +5,7 @@ export default {
   // ── Shared ──────────────────────────────────────────────────────────────
   "common.selectOne": "Select one…",
   "common.optional": "(optional)",
+  "common.sendGift": "Send a gift by PayNow",
   "common.language": "Language",
 
   // ── Wedding page ────────────────────────────────────────────────────────
@@ -103,6 +104,8 @@ export default {
   "rsvp.name.clearAria": "Clear name selection",
   "rsvp.searching": "Searching…",
   "rsvp.noMatch": "No match found — check spelling or contact the couple",
+  "rsvp.searchFailed": "Couldn't search just now — check your connection and try again.",
+  "rsvp.searchRetry": "Try again",
 
   // Open RSVP self-registration (#126)
   "rsvp.pin.label": "RSVP PIN",

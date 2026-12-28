@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { sb } from "../lib/supabase.js";
+import FieldError from "./FieldError.jsx";
 import { useLocale } from "../i18n/index.jsx";
 
 // Handles all four RSVP name input modes:
@@ -19,38 +20,47 @@ export default function NameSearchField({
   onSelectGuest,
   onClearSelection,
   onClearError,
+  error,
 }) {
   const { t } = useLocale();
   const [nameResults, setNameResults] = useState([]);
   const [nameSearching, setNameSearching] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
+  const [retries, setRetries] = useState(0);
   const [suggestionFocus, setSuggestionFocus] = useState(-1);
 
   // Debounced name search — fires when guest types in the no-token name field.
   // Never in open mode: the whole point is that names are not cross-checked.
   useEffect(() => {
     if (activeToken || isDemoMode || openMode || nameQuery.trim().length < 2) return;
+    let stale = false; // a slow answer must not replace a newer one
     const timer = setTimeout(async () => {
       setNameSearching(true);
       try {
         const rows = await sb.rpc("find_guest_by_name", { p_name: nameQuery.trim() });
+        if (stale) return;
         setNameResults(Array.isArray(rows) ? rows : []);
+        setSearchFailed(false);
       } catch {
+        if (stale) return;
         setNameResults([]);
+        setSearchFailed(true);
       } finally {
-        setNameSearching(false);
+        if (!stale) setNameSearching(false);
       }
     }, 300);
-    return () => clearTimeout(timer);
-  }, [nameQuery, activeToken, isDemoMode, openMode]);
+    return () => { stale = true; clearTimeout(timer); };
+  }, [nameQuery, activeToken, isDemoMode, openMode, retries]);
 
   const showSuggestions = !activeToken && !isDemoMode && !openMode && nameQuery.trim().length >= 2;
 
   return (
     <div className="rsvp-field">
-      <label className="rsvp-label">{t("rsvp.name.label")}</label>
+      <label className="rsvp-label" htmlFor="rsvp-name">{t("rsvp.name.label")}</label>
 
       {isDemoMode || openMode ? (
         <input
+          id="rsvp-name"
           className="rsvp-input"
           placeholder={t("rsvp.name.placeholder")}
           value={name}
@@ -60,6 +70,7 @@ export default function NameSearchField({
       ) : activeToken ? (
         <div className={selectedToken ? "rsvp-name-selected" : ""}>
           <input
+          id="rsvp-name"
             className="rsvp-input"
             value={name}
             readOnly
@@ -74,6 +85,7 @@ export default function NameSearchField({
       ) : (
         <div className="rsvp-name-wrap">
           <input
+          id="rsvp-name"
             className="rsvp-input"
             placeholder={t("rsvp.name.searchPlaceholder")}
             value={nameQuery}
@@ -123,13 +135,22 @@ export default function NameSearchField({
               ))}
             </div>
           )}
-          {showSuggestions && !nameSearching && nameResults.length === 0 && (
+          {showSuggestions && !nameSearching && !searchFailed && nameResults.length === 0 && (
             <div className="rsvp-suggestions" role="listbox">
               <div className="rsvp-suggestion-empty">{t("rsvp.noMatch")}</div>
             </div>
           )}
+          {showSuggestions && !nameSearching && searchFailed && (
+            <div className="rsvp-suggestions rsvp-search-failed" role="alert">
+              {t("rsvp.searchFailed")}
+              <button type="button" onClick={() => { setNameSearching(true); setRetries((n) => n + 1); }}>
+                {t("rsvp.searchRetry")}
+              </button>
+            </div>
+          )}
         </div>
       )}
+      <FieldError error={error} field="name" />
     </div>
   );
 }
