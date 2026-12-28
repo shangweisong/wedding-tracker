@@ -26,8 +26,8 @@ This project is configured so that:
 
 ### Required setup to be secure
 
-1. Run the migrations in `supabase/migrations/` (0001–0010; 0007 is the
-   optional email automation) in your Supabase project.
+1. Run [`supabase/setup.sql`](supabase/setup.sql) in your Supabase project. It
+   holds every migration except the optional email automation (`0007`).
 2. In **Authentication → Providers → Email**, create one helper user and
    **disable public sign-ups** so strangers can't self-register an account.
 3. Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_HELPER_EMAIL`
@@ -176,13 +176,17 @@ This project is configured so that:
   authenticated couple ([`0003_weddings_page.sql`](supabase/migrations/0003_weddings_page.sql) §3;
   public read stays — the bucket serves the hero/section images).
 
-- **RSVP-by-name is anonymous by design.** `find_guest_by_name` and
-  `submit_rsvp_by_name` are executable by `anon` so guests can RSVP with just
-  their invitation name. The tradeoff: anyone can probe whether a name is on the
-  guest list and submit/alter that guest's RSVP without a token. The token deep
-  link (`/rsvp?token=…`) is the stricter path; if the enumeration tradeoff is
-  unacceptable for your deployment, revoke the by-name RPCs from `anon` and send
-  token links only.
+- **RSVP-by-name is anonymous by design.** `find_guest_by_name` is executable
+  by `anon` so guests can search for their invitation name and submit via their
+  resolved token (`submit_rsvp` / `submit_rsvp_events`). Since
+  [`0013_security_and_wishes_fixes.sql`](supabase/migrations/0013_security_and_wishes_fixes.sql),
+  the legacy `submit_rsvp_by_name` RPC has been retired, `LIKE` wildcards are
+  escaped, and `find_guest_by_name` returns no rows while PIN-gated Open RSVP is
+  active. The remaining tradeoff when Open RSVP is off: anyone can probe whether
+  a specific name is on the guest list and obtain that guest's token. The token
+  deep link (`/rsvp?token=…`) is the stricter path; if the enumeration tradeoff
+  is unacceptable for your deployment, revoke `find_guest_by_name` from `anon`
+  and send token links only.
 
 - **A personalised RSVP link or QR code works for whoever holds it.** The
   `?token=…` link carries no further check, and it is what a guest's **RSVP
@@ -232,8 +236,11 @@ This project is configured so that:
   form *shows*, keyed off the guest-**selected** `relationship_group` — so a
   guest can see any event by picking a different relationship. Do not treat it
   as a secrecy mechanism: event names/times in `get_public_events` remain
-  readable to `anon` regardless. The authoritative per-guest gate is and
-  remains `guest_event_rsvps.invited`.
+  readable to `anon` regardless. Since
+  [`0012_events_for_all_guests.sql`](supabase/migrations/0012_events_for_all_guests.sql)
+  there is no per-guest gate either: every guest is offered every active event
+  that **Show to** leaves visible. Leave an event out of the app if some guests
+  must not know about it.
 
 - **Outbound email hardening.** Guest-controlled fields (name, meal choice,
   dietary notes) are HTML-escaped before interpolation into RSVP/reminder email

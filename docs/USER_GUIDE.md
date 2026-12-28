@@ -23,9 +23,18 @@ For a feature overview, see the [README](../README.md).
 
 ## 1. Set up Supabase
 
-### 1a. Database migrations
+### 1a. Database
 
-Open the **SQL Editor** in your Supabase dashboard and run the migrations **in order**:
+**New project:** open the **SQL Editor** in your Supabase dashboard, paste all of
+[`supabase/setup.sql`](../supabase/setup.sql) and run it once. If Supabase warns that
+the script contains destructive operations, confirm: on a new project there is nothing
+to lose. If the editor won't accept a script this long, run the files in the table below in
+order instead, leaving out `0007`. Then go to [1b](#1b-auth-accounts). The only other script is the optional
+[email automation](#5-email-automation).
+
+**Existing project:** when you update the app, run only the migrations you haven't run
+yet, in order. Supabase CLI users can keep using `supabase db push`, which doesn't use
+`setup.sql`.
 
 | File | What it creates |
 |---|---|
@@ -39,6 +48,12 @@ Open the **SQL Editor** in your Supabase dashboard and run the migrations **in o
 | [`0008_open_rsvp.sql`](../supabase/migrations/0008_open_rsvp.sql) | **Open RSVP** self-registration: `guests.self_registered` flag, `register_open_rsvp` RPC (PIN-gated), `open_rsvp_pin_attempts` rate-limit log, couple-only PIN readback (the `weddings` flag/pin columns live in `0003`) |
 | [`0009_photowall.sql`](../supabase/migrations/0009_photowall.sql) | **Guest photowall** (#138): `photowall_photos` metadata table (files live in Cloudflare R2 / Vercel Blob, not Supabase), `photowall_pin_attempts` rate-limit log, anon `get_photowall_photos` read RPC, service-role-only upload RPCs, couple-only PIN readback (the `weddings` flag/pin columns live in `0003`) |
 | [`0010_guest_dedupe.sql`](../supabase/migrations/0010_guest_dedupe.sql) | **Duplicate guest cleanup**: shared `normalize_guest_name` matching rule + trigram index, `guest_merges` audit table, `duplicate_dismissals`, couple-only `get_duplicate_candidates` / `dismiss_duplicate_pair` / `merge_guests` (depends on `guests.self_registered` from `0008`) |
+| [`0011_rsvp_deadline_lock.sql`](../supabase/migrations/0011_rsvp_deadline_lock.sql) | **RSVP deadline lock**: opt-in `lock_rsvp_after_deadline` + `wedding_timezone` on `weddings`, enforced by the RSVP write RPCs |
+| [`0012_events_for_all_guests.sql`](../supabase/migrations/0012_events_for_all_guests.sql) | Offers every guest every active event (`get_guest_by_rsvp_token`, `submit_rsvp_events`) and adds `guests.invitation_sent_at` for the **Invitations sent** log. Run after `0011_rsvp_deadline_lock.sql` |
+| [`0013_security_and_wishes_fixes.sql`](../supabase/migrations/0013_security_and_wishes_fixes.sql) | Security fixes: removes the unused `submit_rsvp_by_name`, stops wildcard searches in `find_guest_by_name`, closes a gap in the open-RSVP PIN lockout, and leaves additional guests out of `get_wishes_guests` |
+| [`0014_wishes_wrapped_metadata.sql`](../supabase/migrations/0014_wishes_wrapped_metadata.sql) | Adds the RSVP time and friend group to `get_wishes_guests` for Wishes Wrapped. Run after `0013_security_and_wishes_fixes.sql` |
+| [`0015_drop_hidden_event_answers.sql`](../supabase/migrations/0015_drop_hidden_event_answers.sql) | Removes a guest's answers to events they are no longer shown when they resubmit (`submit_rsvp_events`). Run after `0012_events_for_all_guests.sql` |
+| [`0016_rsvp_group_settings.sql`](../supabase/migrations/0016_rsvp_group_settings.sql) | Adds the per-group RSVP settings: limits on additional guests (`weddings.plus_one_limits`) and who is asked about a speech (`weddings.speech_groups`), read through `get_wedding_config`. Run after `0011_rsvp_deadline_lock.sql` |
 
 All migrations are idempotent (`CREATE OR REPLACE`, `IF NOT EXISTS`) — safe to re-run,
 including against a database that already ran the pre-consolidation files.
@@ -306,7 +321,7 @@ This requires the Vercel CLI and a local `.env` with the server-only variables f
 
 ## 5. Email automation
 
-When a guest submits the RSVP form, they receive a confirmation email with a `.ics` calendar invite attached. Guests who haven't responded receive reminder emails 90 days and 30 days before the wedding. When a guest changes their RSVP status (confirmed ↔ declined), you receive a notification at `HOST_EMAIL`.
+When a guest submits the RSVP form, they receive a confirmation email with a `.ics` calendar invite attached. It's the same event as the **Add to Calendar** links (Apple / Outlook and Google) on the confirmation screen: it starts at the earlier of your solemnisation and meal times and ends 3 hours after the later one, or lasts all day if neither is set. With per-event RSVP on, the invite, the confirmation email and the 30-day reminder leave out the solemnisation or meal time (and the reminder the tea ceremony) for guests who aren't going to that event; for this to work, give the event the same start time as in Wedding Setup. Times use the **Wedding Timezone** on the Wedding Page tab (default `Asia/Singapore`), so set it if your wedding is elsewhere. Guests who haven't responded receive reminder emails 90 days and 30 days before the wedding. When a guest changes their RSVP status (confirmed ↔ declined), you receive a notification at `HOST_EMAIL`.
 
 You can also attach email reminders to your planning-checklist tasks (Checklist tab → bell icon on any task with a due date — e.g. 1 week before due, on the due date). The daily cron emails a digest of every reminder firing that day to `HOST_EMAIL`; each reminder is sent once, and finished tasks are skipped.
 
@@ -504,9 +519,16 @@ guests you picked — not their plus-ones, which have to be re-added by hand.
    - Optional: under **Wedding Page → Note to Guests**, add **Parking**, **Smoking**, and/or a general **Extra Notice** — each shows on the RSVP form (to attending guests) only if filled, and each is translatable. Attending guests are also asked *"Would you like to give a speech?"*; the RSVP tab flags volunteers with a 🎤.
    - Optional: **Open RSVP** (Wedding Setup) lets guests who aren't on your list register themselves — they type their name free-text and enter the **RSVP PIN** you set (required; share it on the invitation). The PIN is checked server-side and the form locks temporarily after too many wrong attempts. Self-registered guests are flagged in the RSVP tab so you can vet them after the deadline.
      - **Possible duplicates.** Because open RSVP takes a free-text name, someone already on your list can register a second time under a slightly different spelling ("Wei-Ming Tan" vs "Wei Ming Tan"). When that happens, a **⚠️ Possible duplicate guests** panel appears at the top of the RSVP tab (it stays hidden when there's nothing to review). Each pair offers **Merge…** — which shows exactly what will change before you confirm — or **Not a duplicate**, which stops that pair being offered again. Merging keeps the guest already on your list and fills in only the blanks from the self-registered row; per-event answers take whichever was answered most recently, plus-ones move over, and check-in / ang-bao state is never cleared. The deleted row is copied into a `guest_merges` table first, so a mistaken merge can be recovered from the database by hand. Requires the `0010_guest_dedupe` migration.
-   - If you use **smart per-event RSVP**, the form starts with a single *"Will you be attending?"* — a "No" declines every invited event at once. Each event's editor has **Show to** checkboxes (family / friends / colleagues / other; none checked = everyone) to hide irrelevant events from the wrong crowd — note this only declutters the form, it is not access control (see `SECURITY.md`).
+   - If you use **smart per-event RSVP**, the form starts with a single *"Will you be attending?"* — a "No" declines every invited event at once, and a "Yes" needs at least one event that they or an additional guest will attend. Each event's editor has **Show to** checkboxes (family / friends / colleagues / other; none checked = everyone) to hide irrelevant events from the wrong crowd — note this only declutters the form, it is not access control (see `SECURITY.md`). A guest who changes how they know you is asked about the events again.
+     - **Per-event attendance** counts every guest, additional guests included. Someone who has only given an overall yes or no counts that way for each event until they answer per event. Use the meal counts on the event card for catering; **Not set** is how many people coming have no meal recorded.
+     - **Recording an answer yourself.** Click **Edit** on a guest in the RSVP tab and use **Per-event attendance**; changes there save straight away. The overall **RSVP Status** is worked out from these answers (any yes = confirmed, all no = declined, otherwise pending), so it becomes read-only once a guest has event answers. **Meal Choice** and **Dietary Notes** do too, once they have an answer for the meal event you chose in Wedding Setup; set them on that event instead.
+   - **The guest list** is in name order, with each guest's additional guests indented directly underneath in their own name order. Search and filters still show only the people who match, so an additional guest can appear without their main guest.
+   - **Invitations sent** (top of the RSVP tab) is a checklist of who you've sent an invitation to. Tick guests one by one, or filter and use **Mark … as sent**. Guests who registered themselves are ticked automatically. It's only a record: it sends nothing and changes no RSVP. Requires the `0012` migration.
+   - After submitting, guests see a **Visit our wedding website** button, handy if they scanned the RSVP code first. It appears once your wedding page is published.
    - The **Runsheet tab** builds the day's programme (times show AM/PM); a **Gantt timeline** view visualises each item's start time and duration, on both the admin tab and the published public `/runsheet/:slug` page.
-   - Attending guests can bring up to **6 additional guests** — each becomes its own guest entry (seatable and checkable-in independently). In the **RSVP tab** these appear as rows labelled *"↳ additional guest of …"*; the confirmed **headcount** stat counts every body, while the confirmed/pending counts track invitations.
+   - **Meal choices** on the RSVP form come from **Meal Options** in the **Wedding Page** tab, separated by commas. Leave it blank for Halal, Vegetarian and Normal. Your own meals are shown as you type them in every language, and a guest who already chose a meal you remove keeps it until they change it.
+   - The form asks every attending guest whether they'd like to give a speech, unless you untick groups under **Wedding Setup → Speeches** (requires the `0016` migration).
+   - Attending guests can bring up to **6 additional guests**, and colleagues none, unless you change the limit for a group under **Wedding Setup → Additional guests** (requires the `0016` migration). Lowering a limit leaves replies you already have alone, but a guest who submits again keeps only as many as the new limit. Each additional guest becomes its own guest entry (seatable and checkable-in independently). In the **RSVP tab** these appear as rows labelled *"↳ additional guest of …"*; the confirmed **headcount** stat counts every body, while the confirmed/pending counts track invitations.
    - The public **Wedding page** and **RSVP form** offer a language selector (top-right) covering **English, 繁體中文 (Traditional Chinese), 简体中文 (Simplified Chinese), Bahasa Melayu, 日本語, and 한국어**. With more than three languages the toggle becomes a dropdown; the app's own labels are translated automatically, the guest's choice is remembered per browser, and the initial language is sniffed from the browser. The admin dashboard and emails stay in English.
    - To translate **your own text**, open **Wedding Setup → Wedding Page → Translations** and pick the target language: fill each field (or click **Auto-translate from English** to draft them, then edit). Blank fields fall back to English per-field on the public page. Auto-translate prefers **DeepL** for more natural output (set the server-only `DEEPL_API_KEY`; use `DEEPL_API_URL` for a Pro key) and falls back to **MyMemory** for languages DeepL doesn't cover (e.g. Malay) or when no DeepL key is set; the optional `MYMEMORY_EMAIL` raises MyMemory's daily limit.
    - Optional: under **Wedding Page**, add **section photo galleries** — photo bands inserted between the public page's sections (after the hero, Our Story, Fun Q&A, event details, or directions). Enable a slot, choose its column count (1–4), and paste the photo URLs (up to 12 per slot); they render as a masonry layout so tall and wide photos aren't cropped. (Schema support ships in `0003_weddings_page.sql`.)
@@ -518,13 +540,13 @@ guests you picked — not their plus-ones, which have to be re-added by hand.
    - Sending physical invitations? Click **🖨️ Print QR sheet** for a printable grid with one personalised QR card per guest (their name with **RSVP here**), plus a **Wedding Site** card for invites without a name (it opens the RSVP form instead until you save a wedding page URL) — cut them out and slip one into each envelope
    - Inviting guests by chat? Make a picture to send with **💌 General invite** or **💌 Invite** — see [Sending digital invites](#sending-digital-invites) below
 4. Guests fill in the RSVP form — responses appear in the **RSVP tab** in real time
-   - Optional: **Close RSVP after the deadline** (Wedding Page, right under **RSVP Deadline** — it only appears once a deadline is set). Off by default, in which case the deadline is only a printed suggestion and guests can keep changing their answer after you've arranged seating. Switch it on and, from the day *after* the deadline, guests see a notice asking them to contact you instead of the form, and the database itself refuses every RSVP submission — including open-RSVP self-registrations. The deadline day itself is inclusive, so guests get all of it. **Deadline Timezone** (shown when the toggle is on) decides when that day ends; leave it on `Asia/Singapore` unless your guests are elsewhere. Confirmation and reminder emails drop their *Update RSVP* button while the lock is active rather than linking to a form that will refuse. You can still add and edit any guest's response yourself from the **RSVP tab** — the lock only applies to guests. Requires the `0011_rsvp_deadline_lock` migration.
+   - Optional: **Close RSVP after the deadline** (Wedding Page, right under **RSVP Deadline** — it only appears once a deadline is set). Off by default, in which case the deadline is only a printed suggestion and guests can keep changing their answer after you've arranged seating. Switch it on and, from the day *after* the deadline, guests see a notice asking them to contact you instead of the form, and the database itself refuses every RSVP submission — including open-RSVP self-registrations. The deadline day itself is inclusive, so guests get all of it. **Wedding Timezone** (just below) decides when that day ends. Confirmation and reminder emails drop their *Update RSVP* button while the lock is active rather than linking to a form that will refuse. You can still add and edit any guest's response yourself from the **RSVP tab** — the lock only applies to guests. Requires the `0011_rsvp_deadline_lock` migration.
 5. Once RSVPs are in, open the **Seating Plan tab** to assign confirmed guests to tables
 6. Export the seating plan as CSV or print it
 
 ### Sending digital invites
 
-Digital invites are portrait PNG pictures with your names, wedding date and venue, ready to send over WhatsApp or any other chat app.
+Digital invites are portrait PNG pictures with your names, wedding date, meal time and venue, ready to send over WhatsApp or any other chat app.
 
 | | **💌 General invite** | **💌 Invite** |
 |---|---|---|
@@ -544,11 +566,11 @@ Digital invites are portrait PNG pictures with your names, wedding date and venu
 Good to know:
 
 - **Send a guest's invite only to that guest.** Anyone who scans their **RSVP here** code can see and change their RSVP.
-- Event times are left out on purpose: with per-event RSVP they could reveal events a guest isn't invited to.
+- The meal time comes from **Meal time** in Wedding Setup and is left out if that isn't set. Other event times are left out on purpose: with per-event RSVP they could reveal events a guest isn't invited to.
 - Additional guests are covered by the main guest's invite, so their rows have no **💌 Invite** button.
 - Invites are made one at a time, and the app doesn't send them for you.
 - To keep the photowall PIN for a sign at the venue, make your invites before you turn the photowall on.
-- If you change your names, date, venue, page URL or a PIN, make the invites again. Pictures you've already sent don't update.
+- If you change your names, date, meal time, venue, page URL or a PIN, make the invites again. Pictures you've already sent don't update.
 
 ### On the wedding day
 
@@ -613,7 +635,7 @@ See [`SECURITY.md`](../SECURITY.md) for the full threat model.
 
 | Problem | Fix |
 |---|---|
-| RSVP form says "name not found" | Run the `0003` and `0004` migrations in the Supabase SQL Editor. Or, if your guest list isn't final, enable **Open RSVP** (requires the `0008_open_rsvp` migration) so guests can self-register with the PIN. |
+| RSVP form says "name not found" | Check that the database setup in [step 1a](#1a-database) has been run. Or, if your guest list isn't final, enable **Open RSVP** (requires the `0008_open_rsvp` migration) so guests can self-register with the PIN. |
 | Open RSVP says the PIN is wrong / form is locked | PINs are checked server-side; after 20 wrong attempts in 15 minutes the form locks for everyone until attempts age out — wait a few minutes and re-share the exact PIN from Wedding Setup. |
 | Digital invite shows a message instead of a preview | Both of your names and a wedding page URL must be saved. Add the names in **Wedding Setup** and save the URL in the **Wedding Page** tab. |
 | No **💌 Invite** button on a guest's row | Additional guests don't have one, because the main guest's invite covers them. It's also hidden for the helper account, which can't see personalised RSVP links. |

@@ -1,7 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { computeWrapped, participationComment } from './wishesWrapped.js';
+import {
+  computeWrapped,
+  participationComment,
+  isSlideEnabled,
+  truncateQuote,
+  slideDurationMs,
+  buildKeepsakeHtml,
+} from './wishesWrapped.js';
 
-const g = (name, msg, party) => ({ id: name, name, rsvp_message: msg, party: party ?? null });
+const g = (name, msg, party, extra = {}) => ({ id: name, name, rsvp_message: msg, party: party ?? null, ...extra });
 
 describe('computeWrapped', () => {
   it('returns empty state for no guests', () => {
@@ -200,5 +207,259 @@ describe('participationComment', () => {
 
   it('returns positive message for high participation', () => {
     expect(participationComment(0.9, 9)).toContain('loved');
+  });
+});
+
+describe('computeWrapped — high-priority bug regressions', () => {
+  it('excludes plus-one child rows from totalGuests, participationRate, sides, and silentGuests', () => {
+    const r = computeWrapped([
+      g('Alice', 'So happy for you!', 'bride'),
+      g('Alice PlusOne', '', 'bride', { primary_guest_id: 'Alice' }),
+      g('Bob', 'Congrats!', 'groom'),
+      g('Bob PlusOne', '', 'groom', { primary_guest_id: 'Bob' }),
+    ]);
+    expect(r.totalGuests).toBe(2);
+    expect(r.totalWishes).toBe(2);
+    expect(r.participationRate).toBe(1);
+    expect(r.silentGuests).toHaveLength(0);
+    expect(r.sides.bride.total).toBe(1);
+    expect(r.sides.groom.total).toBe(1);
+  });
+
+  it('strips sensitive PII and financial fields from guest objects in output', () => {
+    const sensitive = {
+      angbao_amount: 888,
+      notes: 'VIP donor',
+      email: 'vip@example.com',
+      phone: '+6591234567',
+      rsvp_token: 'secret-token-123',
+    };
+    const r = computeWrapped([
+      g('Alice', 'Wishing you endless joy!! 🎉', 'bride', sensitive),
+      g('Bob', '', 'groom', sensitive),
+    ]);
+    for (const guestObj of [
+      r.longestWish.guest,
+      r.shortestWish.guest,
+      r.awards.mostWords.guest,
+      r.awards.mostEnthusiastic.guest,
+      r.awards.mostEmoji.guest,
+      r.silentGuests[0],
+    ]) {
+      expect(guestObj).not.toHaveProperty('angbao_amount');
+      expect(guestObj).not.toHaveProperty('notes');
+      expect(guestObj).not.toHaveProperty('email');
+      expect(guestObj).not.toHaveProperty('phone');
+      expect(guestObj).not.toHaveProperty('rsvp_token');
+      expect(guestObj.name).toBeTruthy();
+    }
+  });
+
+  it('counts and tokenizes CJK (Chinese) wishes accurately instead of treating them as 1 word or stripping them', () => {
+    const r = computeWrapped([
+      g('Wei', '新婚快乐，百年好合，永远幸福！'),
+      g('Mei', '新婚快乐，白头偕老！！'),
+    ]);
+    // Must count multiple words per Chinese sentence, not 1 whitespace token.
+    expect(r.totalWords).toBeGreaterThanOrEqual(6);
+    expect(r.topWords.some((w) => w.word.includes('新婚') || w.word.includes('快乐'))).toBe(true);
+    // Full-width exclamation marks (！) must count toward enthusiasm.
+    expect(r.awards.mostEnthusiastic?.guest.name).toBe('Mei');
+    expect(r.awards.mostEnthusiastic?.value).toBe(2);
+  });
+
+  it('filters common English contractions out of topWords', () => {
+    const r = computeWrapped([
+      g('A', "Can't wait! You're amazing and it's wonderful"),
+      g('B', "We're so happy, don't stop smiling, you're wonderful"),
+    ]);
+    const words = r.topWords.map((w) => w.word);
+    expect(words).not.toContain("can't");
+    expect(words).not.toContain("you're");
+    expect(words).not.toContain("it's");
+    expect(words).not.toContain("we're");
+    expect(words).not.toContain("don't");
+    expect(words).toContain('wonderful');
+  });
+
+  it('keeps ZWJ and variation-selector emojis intact as single grapheme clusters', () => {
+    const r = computeWrapped([
+      g('A', 'Love you both 👩‍❤️‍👨 ❤️'),
+      g('B', 'Best wishes ❤️'),
+    ]);
+    expect(r.totalEmojis).toBe(3);
+    expect(r.topEmoji?.emoji).toBe('❤️');
+    expect(r.topEmoji?.count).toBe(2);
+    expect(r.topEmojiRanking.some((e) => e.emoji === '👩‍❤️‍👨')).toBe(true);
+  });
+
+  it('favors rich longer messages over trivial 5-word messages for mostPoetic', () => {
+    const r = computeWrapped([
+      g('Short', 'congrats happy wedding lovely day'),
+      g('Poet', 'May every morning bring warm sunlight, gentle laughter, quiet grace, shared adventures, steadfast kindness, deep gratitude, joyful seasons, and enduring devotion throughout your marriage'),
+    ]);
+    expect(r.awards.mostPoetic.guest.name).toBe('Poet');
+  });
+
+  it('computes fair per-side participationRate and avgEmojis alongside raw counts', () => {
+    const r = computeWrapped([
+      g('B1', 'Love 🎉🎉', 'bride'),
+      g('B2', '', 'bride'),
+      g('B3', '', 'bride'),
+      g('B4', '', 'bride'),
+      g('G1', 'Congrats 🎉', 'groom'),
+    ]);
+    expect(r.sides.bride.participationRate).toBe(25);
+    expect(r.sides.groom.participationRate).toBe(100);
+    expect(r.sides.bride.avgEmojis).toBe(2);
+    expect(r.sides.groom.avgEmojis).toBe(1);
+  });
+});
+
+describe('isSlideEnabled', () => {
+  it('treats null/undefined enabledSlides as all enabled (legacy back-compat)', () => {
+    expect(isSlideEnabled(null, 'words')).toBe(true);
+    expect(isSlideEnabled(undefined, 'awards')).toBe(true);
+  });
+
+  it('treats an explicit empty array or empty Set as ALL disabled (None selected)', () => {
+    expect(isSlideEnabled([], 'words')).toBe(false);
+    expect(isSlideEnabled(new Set(), 'participation')).toBe(false);
+  });
+
+  it('enables only keys present in a non-empty list/Set', () => {
+    expect(isSlideEnabled(['words', 'emoji'], 'words')).toBe(true);
+    expect(isSlideEnabled(['words', 'emoji'], 'awards')).toBe(false);
+    expect(isSlideEnabled(new Set(['awards']), 'awards')).toBe(true);
+  });
+});
+
+describe('truncateQuote', () => {
+  it('returns short text unchanged', () => {
+    expect(truncateQuote('Short wish', 280)).toBe('Short wish');
+  });
+
+  it('truncates on a word boundary instead of mid-word', () => {
+    const text = 'Wishing you both a truly wonderful and unforgettable lifetime of happiness together';
+    const out = truncateQuote(text, 40);
+    expect(out.endsWith('…')).toBe(true);
+    expect(out.length).toBeLessThanOrEqual(41);
+    expect(out).not.toMatch(/unforgett…$/);
+  });
+});
+
+describe('computeWrapped — Wave 3 curation, spotlight, speed & crew (#118, #120, #121)', () => {
+  it('excludes moderated guests from wishes, awards, word cloud, and Hall of Silence', () => {
+    const r = computeWrapped(
+      [
+        g('Alice', 'Awesome awesome awesome!!!', 'bride'),
+        g('Bob', 'Warm congratulations to you both', 'groom'),
+        g('Quiet', '', 'groom'),
+      ],
+      { excludedGuestIds: ['Alice'] },
+    );
+    expect(r.totalWishes).toBe(1);
+    expect(r.allWishes.map((w) => w.name)).toEqual(['Bob']);
+    expect(r.awards.mostEnthusiastic).toBeUndefined();
+    expect(r.topWords.some((w) => w.word === 'awesome')).toBe(false);
+    expect(r.silentGuests.map((s) => s.name)).toEqual(['Quiet']);
+  });
+
+  it('filters excludedWords out of topWords (case-insensitive)', () => {
+    const r = computeWrapped(
+      [
+        g('A', 'congratulations forever joy'),
+        g('B', 'congratulations forever love'),
+      ],
+      { excludedWords: ['Congratulations'] },
+    );
+    const words = r.topWords.map((w) => w.word);
+    expect(words).not.toContain('congratulations');
+    expect(words).toContain('forever');
+  });
+
+  it('optionally includes declined guest wishes without inflating attendance denominator or Hall of Silence', () => {
+    const guests = [
+      g('Attending', 'See you soon!', 'bride', { rsvp_status: 'confirmed' }),
+      g('SilentAttending', '', 'bride', { rsvp_status: 'confirmed' }),
+      g('Overseas', 'Sorry to miss it, wishing you endless joy!', 'groom', { rsvp_status: 'declined' }),
+      g('SilentDeclined', '', 'groom', { rsvp_status: 'declined' }),
+    ];
+    const without = computeWrapped(guests, { includeDeclined: false });
+    expect(without.totalGuests).toBe(2);
+    expect(without.totalWishes).toBe(1);
+
+    const withDeclined = computeWrapped(guests, { includeDeclined: true });
+    expect(withDeclined.totalGuests).toBe(2);
+    expect(withDeclined.totalWishes).toBe(2);
+    expect(withDeclined.allWishes.map((w) => w.name)).toContain('Overseas');
+    expect(withDeclined.silentGuests.map((s) => s.name)).toEqual(['SilentAttending']);
+  });
+
+  it('supports manual Hall of Silence selection and exposes eligibleSilentGuests', () => {
+    const guests = [
+      g('Wisher', 'Congrats!', 'bride'),
+      g('S1', '', 'bride', { relationship_group: 'friends' }),
+      g('S2', '', 'groom', { relationship_group: 'colleagues' }),
+      g('Elder', '', 'bride', { relationship_group: 'family' }),
+    ];
+    const r = computeWrapped(guests, { hallOfSilenceIds: ['S2'] });
+    expect(r.eligibleSilentGuests.map((s) => s.id).sort()).toEqual(['S1', 'S2']);
+    expect(r.silentGuests.map((s) => s.id)).toEqual(['S2']);
+  });
+
+  it('builds pinnedWishes in requested order (capped at 6) and respects exclusions', () => {
+    const guests = Array.from({ length: 8 }, (_, i) => g(`G${i}`, `Lovely wish number ${i}`, 'bride'));
+    const r = computeWrapped(guests, {
+      pinnedGuestIds: ['G5', 'G1', 'G2', 'G3', 'G4', 'G6', 'G7'],
+      excludedGuestIds: ['G2'],
+    });
+    expect(r.pinnedWishes.map((w) => w.id)).toEqual(['G5', 'G1', 'G3', 'G4', 'G6', 'G7']);
+  });
+
+  it('awards firstToWish and lastToWish from rsvp_at timestamps', () => {
+    const r = computeWrapped([
+      g('Mid', 'Happy day', 'bride', { rsvp_at: '2026-08-10T10:00:00Z' }),
+      g('Early', 'First here!', 'groom', { rsvp_at: '2026-06-01T08:00:00Z' }),
+      g('Late', 'Just made it!', 'bride', { rsvp_at: '2026-10-30T23:00:00Z' }),
+    ]);
+    expect(r.awards.firstToWish?.guest.name).toBe('Early');
+    expect(r.awards.lastToWish?.guest.name).toBe('Late');
+  });
+
+  it('computes Chattiest Crew stats grouped by friend_subgroup or relationship_group', () => {
+    const r = computeWrapped([
+      g('Uni1', 'One two three four five six seven eight', 'bride', { relationship_group: 'friends', friend_subgroup: 'university' }),
+      g('Army1', 'Congrats bro!! 🎉🎉', 'groom', { relationship_group: 'friends', friend_subgroup: 'army' }),
+      g('Fam1', 'Blessings always', 'bride', { relationship_group: 'family' }),
+    ]);
+    expect(r.crewStats.length).toBe(3);
+    expect(r.crewStats[0].key).toBe('university');
+    expect(r.crewStats[0].label).toBe('University');
+    expect(r.crewStats[0].avgWords).toBe(8);
+  });
+});
+
+describe('slideDurationMs & buildKeepsakeHtml (#122)', () => {
+  it('scales slide duration by slide kind, quote length, and speed multiplier', () => {
+    expect(slideDurationMs({ kind: 'title' }, 1)).toBe(6000);
+    expect(slideDurationMs({ kind: 'award', textLength: 300 }, 1)).toBeGreaterThan(8000);
+    expect(slideDurationMs({ kind: 'title' }, 0.5)).toBe(3000);
+    expect(slideDurationMs({ kind: 'wall' }, 1)).toBeGreaterThanOrEqual(10000);
+  });
+
+  it('escapes HTML in keepsake guest names, wishes, and AI summary', () => {
+    const wrapped = computeWrapped([
+      g('<script>alert(1)</script>', 'Love & <b>joy</b>', 'bride'),
+    ]);
+    const html = buildKeepsakeHtml({
+      wrapped,
+      wedding: { bride_name: 'Mei', groom_name: 'Wei', wedding_date: '2026-12-12' },
+      aiSummary: { headline: '<img onerror=x>', vibe: 'Warm & joyful', themes: ['<svg>'] },
+    });
+    expect(html).not.toContain('<script>');
+    expect(html).not.toContain('<img onerror=x>');
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(html).toContain('Love &amp; &lt;b&gt;joy&lt;/b&gt;');
   });
 });

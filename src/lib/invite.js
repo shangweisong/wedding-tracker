@@ -1,6 +1,7 @@
 // Digital invite: pure content and text-fitting helpers. The canvas drawing
 // lives in src/admin/drawInvite.js.
 import { coupleParts } from "./coupleName.js";
+import { getMealType } from "./mealType.js";
 import { cleanPin } from "./openRsvp.js";
 import { buildRsvpLink } from "./rsvpLink.js";
 
@@ -9,6 +10,12 @@ const clean = (v) => String(v ?? "").trim();
 export function buildWeddingSiteLink(origin, slug) {
   const s = clean(slug);
   return s ? `${origin}/wedding/${encodeURIComponent(s)}` : "";
+}
+
+// Same-site link for guests, empty until the page is published (a draft page
+// would greet them with its "not published" banner).
+export function publishedWeddingPath(wedding) {
+  return wedding?.is_published ? buildWeddingSiteLink("", wedding.slug) : "";
 }
 
 // The printed sheet's card for invites without a name. Before a wedding page URL
@@ -39,8 +46,17 @@ function activePins(wedding, photowallAvailable) {
   ].filter((p) => p.on);
 }
 
-// Event times are left out on purpose: with per-event RSVP they could reveal
-// events this guest isn't invited to.
+// "Lunch at 12:00 PM", from a 24-hour time.
+function mealLine(time) {
+  const m = /^(\d{2}):(\d{2})/.exec(clean(time));
+  if (!m) return "";
+  const hour = Number(m[1]);
+  const type = getMealType(time);
+  return `${type[0].toUpperCase()}${type.slice(1)} at ${hour % 12 || 12}:${m[2]} ${hour < 12 ? "AM" : "PM"}`;
+}
+
+// The meal is the only time given. Others are left out on purpose: with per-event
+// RSVP they could reveal events this guest isn't invited to.
 export function inviteContent({ wedding, guest, origin, photowallAvailable = true }) {
   const codes = [{ label: "Wedding Site", url: buildWeddingSiteLink(origin, wedding?.slug) }];
   if (guest?.rsvp_token) {
@@ -50,6 +66,7 @@ export function inviteContent({ wedding, guest, origin, photowallAvailable = tru
     names: coupleParts(wedding),
     greeting: guest ? `Dear ${clean(guest.name)},` : "Dear family and friends,",
     date: formatInviteDate(wedding?.wedding_date),
+    meal: mealLine(wedding?.dinner_time),
     venue: clean(wedding?.venue_name),
     address: clean(wedding?.venue_address),
     codes,

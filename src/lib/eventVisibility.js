@@ -2,7 +2,7 @@
 // An event with a non-empty `audience_groups` is shown only to guests whose
 // relationship_group matches; an empty/missing audience means everyone. This
 // is a presentational declutter, NOT a security boundary — relationship_group
-// is guest-selected on the form, and the real gate stays guest_event_rsvps.invited.
+// is guest-selected on the form. Mirrored by submit_rsvp_events (0012, step 3b).
 
 const norm = (s) => String(s ?? '').trim().toLowerCase();
 
@@ -21,8 +21,7 @@ export function normalizeAudienceGroups(v) {
  * Filter events by the guest's relationship group. Unrestricted events are
  * always visible; restricted events stay hidden until the relationship matches
  * (unknown/'' /'complicated' see only unrestricted ones). If the filter would
- * hide EVERY event, all of them are shown instead — the guest was explicitly
- * invited to each (guest_event_rsvps.invited), and a declutter must never
+ * hide EVERY event, all of them are shown instead — a declutter must never
  * leave them an empty form that silently strands their RSVP on 'pending'.
  */
 export function visibleEventsFor(events, relationshipGroup) {

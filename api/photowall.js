@@ -260,6 +260,9 @@ async function pruneStalePending(admin) {
         // Storage first, row second — if the provider is down, keep the row
         // so a later prune can still find (and delete) the orphaned object.
         await deleteObject({ key: row.object_key, url: row.public_url });
+        await deleteOriginalObjects({ uuid: uuidFromObjectKey(row.object_key) }).catch((e) => {
+          console.error("photowall prune original delete failed:", e?.message || e);
+        });
         await admin.from("photowall_photos").delete().eq("id", row.id);
       } catch (e) {
         console.error("photowall prune skipped a row:", e?.message || e);

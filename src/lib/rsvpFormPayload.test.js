@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildEventResponses, declineAllResponses, hydrateEventState, primaryAnsweredAllEvents, allowsPlusOnes } from './rsvpFormPayload.js';
+import { buildEventResponses, declineAllResponses, hydrateEventState, primaryAnsweredAllEvents, everyEventDeclined } from './rsvpFormPayload.js';
 
 const bodies = [
   { key: '__p', name: 'Alice', is_primary: true },
@@ -106,11 +106,31 @@ describe('primaryAnsweredAllEvents', () => {
   });
 });
 
-describe('allowsPlusOnes', () => {
-  it('is false for colleagues', () => {
-    expect(allowsPlusOnes('colleagues')).toBe(false);
+describe('everyEventDeclined', () => {
+  const party = [
+    { key: '__p', name: 'Ann', is_primary: true },
+    { key: 'p0', name: 'Ben', is_primary: false },
+  ];
+  const no = { tea: 'declined', banquet: 'declined' };
+
+  it('is true when nobody in the party is going to anything', () => {
+    expect(everyEventDeclined({ __p: no }, party.slice(0, 1), events)).toBe(true);
+    expect(everyEventDeclined({ __p: no, p0: no }, party, events)).toBe(true);
+    expect(everyEventDeclined({ __p: no }, party, events)).toBe(true);
   });
-  it('is true for every other relationship, including unset', () => {
-    for (const g of ['friends', 'family', '']) expect(allowsPlusOnes(g)).toBe(true);
+
+  it('is false once anyone is going to something', () => {
+    expect(everyEventDeclined({ __p: { ...no, tea: 'confirmed' } }, party, events)).toBe(false);
+    expect(everyEventDeclined({ __p: no, p0: { ...no, banquet: 'confirmed' } }, party, events)).toBe(false);
+  });
+
+  it('ignores additional guests without a name and events that are not shown', () => {
+    const blank = [party[0], { ...party[1], name: '  ' }];
+    expect(everyEventDeclined({ __p: no, p0: { tea: 'confirmed' } }, blank, events)).toBe(true);
+    expect(everyEventDeclined({ __p: { ...no, hidden: 'confirmed' } }, party, events)).toBe(true);
+  });
+
+  it('is false when there are no events to answer', () => {
+    expect(everyEventDeclined({}, party, [])).toBe(false);
   });
 });

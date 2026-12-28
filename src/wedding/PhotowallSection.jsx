@@ -16,6 +16,7 @@ import {
   DEMO_PHOTOWALL,
 } from "../lib/photowall.js";
 import { uploadPhotowallPhoto } from "../lib/photowallUpload.js";
+import "./PhotowallSection.css";
 
 const POLL_MS = 20_000; // relaxed vs the admin 5s poll — anon RPC, many viewers
 
@@ -23,34 +24,6 @@ const PIN_STORAGE_KEY = "wt_photowall_pin";
 
 // Demo placeholders now live in ../lib/photowall.js (shared with the admin
 // D-Day slideshow, #149).
-
-const pwStyles = `
-  .wp-pw-figure {
-    break-inside: avoid; -webkit-column-break-inside: avoid;
-    margin: 0 0 12px;
-  }
-  .wp-pw-figure img {
-    width: 100%; height: auto; display: block; border-radius: 12px;
-  }
-  .wp-pw-caption {
-    font-size: 12.5px; line-height: 1.45; opacity: 0.75;
-    padding: 6px 4px 0; overflow-wrap: anywhere;
-  }
-  .wp-pw-by { font-style: italic; opacity: 0.85; }
-  .wp-pw-form {
-    max-width: 420px; margin: 20px auto 0; display: flex;
-    flex-direction: column; gap: 10px; text-align: left;
-  }
-  .wp-pw-input {
-    width: 100%; padding: 11px 14px; font-size: 15px; font-family: inherit;
-    border: 1px solid rgba(0,0,0,0.18); border-radius: 10px;
-    background: rgba(255,255,255,0.85); color: inherit; box-sizing: border-box;
-  }
-  .wp-pw-label { font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.7; }
-  .wp-pw-note { font-size: 13px; opacity: 0.75; text-align: center; margin-top: 12px; }
-  .wp-pw-error { font-size: 13px; color: var(--red, #c0392b); text-align: center; }
-  .wp-pw-success { font-size: 13px; color: var(--green, #2d6a4f); text-align: center; }
-`;
 
 export default function PhotowallSection({ slug }) {
   const { t } = useLocale();
@@ -130,7 +103,6 @@ export default function PhotowallSection({ slug }) {
 
   return (
     <section className="wp-section">
-      <style>{pwStyles}</style>
       <div className="wp-section-eyebrow">{t("wedding.photowall.eyebrow")}</div>
       <div className="wp-section-title">{t("wedding.photowall.title")}</div>
 

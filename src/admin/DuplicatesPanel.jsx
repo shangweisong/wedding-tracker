@@ -1,30 +1,11 @@
 import { useMemo, useState } from "react";
 import { mergePreview, eventMergePlan, childMergePlan } from "../lib/guestDedupe.js";
+import "./DuplicatesPanel.css";
 
 // Couple-only by construction: the whole RSVP tab is gated `role !== "helper"`
 // in AdminApp, and merge_guests / dismiss_duplicate_pair enforce it again
 // server-side. This component holds no `sb` access — every write goes back up
 // through a callback, matching the rest of RsvpTab.
-
-const styles = `
-  .dup-panel { background: #fff8e6; border: 1px solid rgba(201,168,76,0.4); border-radius: 10px; margin-bottom: 16px; overflow: hidden; }
-  .dup-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 16px; background: none; border: none; font-family: inherit; font-size: 13px; color: var(--gold-dark); cursor: pointer; text-align: left; }
-  .dup-head-count { margin-left: auto; opacity: 0.7; font-size: 12px; }
-  .dup-body { padding: 0 16px 12px; display: flex; flex-direction: column; gap: 8px; }
-  .dup-pair { background: white; border: 1px solid rgba(201,168,76,0.25); border-radius: 8px; padding: 10px 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .dup-names { flex: 1; min-width: 200px; font-size: 13px; color: var(--charcoal); }
-  .dup-arrow { opacity: 0.5; margin: 0 6px; }
-  .dup-meta { font-size: 11px; color: var(--brown); opacity: 0.7; margin-top: 2px; }
-  .dup-actions { display: flex; gap: 6px; }
-  .dup-modal { max-width: 520px; }
-  .dup-preview { font-size: 13px; color: var(--charcoal); line-height: 1.6; }
-  .dup-preview-group { margin-bottom: 14px; }
-  .dup-preview-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--brown); font-weight: 500; margin-bottom: 4px; }
-  .dup-preview ul { margin: 0; padding-left: 18px; }
-  .dup-preview li { margin-bottom: 2px; }
-  .dup-warn { color: var(--gold-dark); }
-  .dup-none { opacity: 0.6; font-style: italic; }
-`;
 
 const FIELD_LABELS = {
   rsvp_status: "RSVP status",
@@ -131,7 +112,6 @@ export default function DuplicatesPanel({
 
   return (
     <>
-      <style>{styles}</style>
       <div className="dup-panel">
         <button
           type="button"

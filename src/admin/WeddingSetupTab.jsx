@@ -3,84 +3,13 @@ import { cleanName, cleanVenueName, cleanVenueAddress } from "../lib/validation.
 import { MAX_PIN, cleanPin } from "../lib/openRsvp.js";
 import { blankEvent } from "../lib/eventDiff.js";
 import { EVENT_AUDIENCES } from "../lib/eventVisibility.js";
+import { MAX_PLUS_ONES, plusOneLimits, speechGroups } from "../lib/rsvpGroupSettings.js";
 import { DEFAULT_NAME_ORDER, cleanNameOrder, coupleName } from "../lib/coupleName.js";
 import { LOCALES } from "../i18n/index.jsx";
+import "./WeddingSetupTab.css";
 
 // Locales guests can switch to on the public page (English is the source).
 const TRANSLATABLE_LOCALES = Object.keys(LOCALES).filter((code) => code !== "en");
-
-const styles = `
-  .setup-tab { display: flex; flex-direction: column; gap: 20px; }
-  .setup-card { background: white; border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow); }
-  .setup-hint-banner {
-    background: var(--warm-white); border: 1px solid rgba(201,168,76,0.25); border-radius: 10px;
-    padding: 12px 16px; font-size: 13px; color: var(--brown); margin-bottom: 20px;
-  }
-  .setup-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .setup-form-group { display: flex; flex-direction: column; gap: 6px; }
-  .setup-form-group.full { grid-column: 1 / -1; }
-  .setup-form-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--brown); font-weight: 500; }
-  .setup-form-input, .setup-form-textarea, .setup-form-select {
-    padding: 10px 12px; border: 1.5px solid rgba(201,168,76,0.3); border-radius: 8px;
-    font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--charcoal);
-    outline: none; background: var(--warm-white); transition: border-color 0.15s;
-  }
-  .setup-form-select { cursor: pointer; appearance: auto; }
-  .setup-form-input:focus, .setup-form-textarea:focus, .setup-form-select:focus { border-color: var(--gold); background: white; }
-  .setup-form-textarea { resize: vertical; min-height: 64px; }
-  .setup-warn { grid-column: 1 / -1; font-size: 12px; color: var(--gold-dark); }
-  .setup-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; margin-top: 4px; }
-
-  /* ── Smart RSVP (per-event) ── */
-  .setup-card-hd { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .setup-card-title { font-family: 'Cormorant Garamond', serif; font-size: 22px; color: var(--charcoal); }
-  .setup-card-sub { font-size: 13px; color: var(--brown); opacity: 0.75; margin-top: 4px; }
-  .setup-switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
-  .setup-switch input { opacity: 0; width: 0; height: 0; }
-  .setup-switch-track {
-    position: absolute; inset: 0; border-radius: 26px; cursor: pointer;
-    background: rgba(92,74,42,0.22); transition: background 0.15s;
-  }
-  .setup-switch-track::before {
-    content: ""; position: absolute; height: 20px; width: 20px; left: 3px; top: 3px;
-    background: white; border-radius: 50%; transition: transform 0.15s; box-shadow: 0 1px 3px rgba(0,0,0,0.25);
-  }
-  .setup-switch input:checked + .setup-switch-track { background: var(--gold); }
-  .setup-switch input:checked + .setup-switch-track::before { transform: translateX(20px); }
-
-  .smart-body { margin-top: 20px; display: flex; flex-direction: column; gap: 14px; }
-  .smart-events { display: flex; flex-direction: column; gap: 12px; }
-  .smart-event {
-    border: 1px solid rgba(201,168,76,0.25); border-radius: 10px; padding: 14px 14px 12px;
-    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; position: relative; background: var(--warm-white);
-  }
-  .smart-event.inactive { opacity: 0.6; }
-  .smart-event .full { grid-column: 1 / -1; }
-  .smart-event-remove {
-    position: absolute; top: 8px; right: 8px; background: none; border: none; cursor: pointer;
-    color: var(--brown); opacity: 0.4; font-size: 16px; line-height: 1; padding: 4px;
-  }
-  .smart-event-remove:hover { opacity: 0.85; color: var(--red); }
-  .smart-checks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 16px; padding-top: 2px; }
-  .smart-tr { grid-column: 1 / -1; border-top: 1px dashed rgba(201,168,76,0.3); padding-top: 10px; }
-  .smart-tr-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold-dark); font-weight: 600; margin-bottom: 6px; }
-  .smart-check { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--brown); cursor: pointer; }
-  .smart-check input { width: 15px; height: 15px; accent-color: var(--gold); cursor: pointer; }
-  .smart-add {
-    align-self: flex-start; background: none; border: 1.5px dashed rgba(201,168,76,0.5);
-    color: var(--gold-dark); border-radius: 8px; padding: 9px 16px; cursor: pointer;
-    font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; transition: all 0.15s;
-  }
-  .smart-add:hover { border-color: var(--gold); background: var(--warm-white); }
-  .smart-events-actions { display: flex; align-items: center; gap: 12px; justify-content: flex-end; }
-  .smart-empty { font-size: 13px; color: var(--brown); opacity: 0.6; padding: 4px 0; }
-  .smart-warn { font-size: 12px; color: var(--gold-dark); }
-
-  @media (max-width: 640px) {
-    .setup-form-grid { grid-template-columns: 1fr; }
-    .smart-event { grid-template-columns: 1fr; }
-  }
-`;
 
 // Generates time options every 15 minutes in 12h format (stored as HH:MM 24h).
 function makeTimeOpts(startH, endH) {
@@ -120,6 +49,8 @@ const blankForm = {
   enable_photowall: false,
   photowall_pin: "",
   name_order: DEFAULT_NAME_ORDER,
+  plus_one_limits: plusOneLimits(),
+  speech_groups: speechGroups(),
 };
 
 // Map a persisted wedding_events row into the local editable draft shape.
@@ -163,6 +94,8 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
         enable_photowall: !!wedding.enable_photowall,
         photowall_pin: wedding.photowall_pin || "",
         name_order: cleanNameOrder(wedding.name_order),
+        plus_one_limits: plusOneLimits(wedding.plus_one_limits),
+        speech_groups: speechGroups(wedding.speech_groups),
       });
     }
   }, [wedding]);
@@ -176,11 +109,13 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
   if (wedding === undefined) {
     return (
       <>
-        <style>{styles}</style>
         <div className="empty"><div className="empty-icon">⏳</div><div className="empty-text">Loading…</div></div>
       </>
     );
   }
+
+  // Missing until migration 0016 has run.
+  const groupSettingsReady = wedding === null || "speech_groups" in wedding;
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -270,12 +205,12 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
       enable_photowall: form.enable_photowall,
       photowall_pin: cleanPin(form.photowall_pin),
       name_order: cleanNameOrder(form.name_order),
+      ...(groupSettingsReady && { plus_one_limits: form.plus_one_limits, speech_groups: form.speech_groups }),
     });
   };
 
   return (
     <>
-      <style>{styles}</style>
       <div className="setup-tab">
         <div className="setup-card">
           {wedding === null && (
@@ -507,6 +442,64 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
               </div>
             </div>
           )}
+        </div>
+
+        {/* ── ADDITIONAL GUESTS ── */}
+        <div className="setup-card">
+          <div className="setup-card-title">Additional guests</div>
+          <div className="setup-card-sub">
+            {groupSettingsReady
+              ? "The most each guest can add on the RSVP form, by how they know you. “Other” also covers guests who don’t say. If you lower a limit, replies already sent stay as they are, but a guest who submits again keeps only as many as the new limit."
+              : "⚠️ To change these, run the 0016_rsvp_group_settings migration in Supabase, then refresh."}
+          </div>
+          <div className="setup-form-grid" style={{ marginTop: 14 }}>
+            {EVENT_AUDIENCES.map((group) => (
+              <div key={group} className="setup-form-group">
+                <label className="setup-form-label" htmlFor={`plus-ones-${group}`}>{group}</label>
+                <select
+                  id={`plus-ones-${group}`}
+                  className="setup-form-select"
+                  disabled={!groupSettingsReady}
+                  value={form.plus_one_limits[group]}
+                  onChange={(e) => setForm((f) => ({
+                    ...f, plus_one_limits: { ...f.plus_one_limits, [group]: Number(e.target.value) },
+                  }))}
+                >
+                  {Array.from({ length: MAX_PLUS_ONES + 1 }, (_, n) => (
+                    <option key={n} value={n}>{n === 0 ? "None" : `Up to ${n}`}</option>
+                  ))}
+                </select>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* ── SPEECHES ── */}
+        <div className="setup-card">
+          <div className="setup-card-title">Speeches</div>
+          <div className="setup-card-sub">
+            {groupSettingsReady
+              ? "Who the RSVP form asks about giving a speech. “Other” also covers guests who don’t say how they know you. Answers you already have are kept."
+              : "⚠️ To change this, run the 0016_rsvp_group_settings migration in Supabase, then refresh."}
+          </div>
+          <div className="smart-checks" role="group" aria-label="Ask about a speech" style={{ marginTop: 14 }}>
+            {EVENT_AUDIENCES.map((group) => (
+              <label key={group} className="smart-check" style={{ textTransform: "capitalize" }}>
+                <input
+                  type="checkbox"
+                  disabled={!groupSettingsReady}
+                  checked={form.speech_groups.includes(group)}
+                  onChange={(e) => setForm((f) => ({
+                    ...f,
+                    speech_groups: e.target.checked
+                      ? [...f.speech_groups, group]
+                      : f.speech_groups.filter((g) => g !== group),
+                  }))}
+                />
+                {group}
+              </label>
+            ))}
+          </div>
         </div>
 
         {/* ── OPEN RSVP (self-registration, #126) ── */}

@@ -5,6 +5,107 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2026-12-28] — One database script for new projects
+
+### Added
+
+- **`supabase/setup.sql`** sets up a new project's database in one paste, replacing 15 separate migrations. Email automation (`0007`) stays separate and optional. Existing projects don't need to run anything.
+- `npm run setup-sql` rebuilds it from the migrations; a test fails if it is out of date.
+
+### Fixed
+
+- **The demo-mode setup steps no longer give out unsafe SQL.** They created an incomplete `guests` table that anyone could read and edit; they now point to `setup.sql`.
+- The User Guide's migration list was missing `0013` and `0014`.
+
+---
+
+## [2026-12-27] — RSVP settings by group, and your own meal options
+
+### Added
+
+- **Wedding Setup → Additional guests** sets how many additional guests each group (family, friends, colleagues, other) can add on the RSVP form, from none to 6. Colleagues were fixed at none and everyone else at 6; those stay the defaults.
+- **Wedding Setup → Speeches** sets which groups the form asks about giving a speech. Everyone is asked by default.
+- Both require the new `0016_rsvp_group_settings` migration.
+
+### Fixed
+
+- **Meal Options in the Wedding Page tab now reach guests.** The RSVP form and the RSVP tab always offered Halal, Vegetarian and Normal, whatever was typed there; those are now only the default.
+
+---
+
+## [2026-12-27] — RSVP list grouping and self-registered invitations
+
+### Changed
+
+- **Additional guests appear directly under the guest who registered them** in the RSVP tab, indented and in name order within that group, instead of being scattered through the list.
+- **Self-registered guests count as sent** in **Invitations sent**, including those already on the list.
+
+### Fixed
+
+- **The Delete button is no longer cut off on phones** for main guests in the RSVP tab.
+
+---
+
+## [2026-12-27] — Calendar links, changed relationships and invite times
+
+### Added
+
+- **Add to Calendar has an Apple / Outlook link and a Google link.** Google opens with the event filled in. Apple / Outlook is now a real calendar address (`/api/calendar`), because iPhones only downloaded the previous file.
+- **Digital invites show the meal time** under the date, such as "Lunch at 12:00 PM", from **Meal time** in Wedding Setup.
+
+### Fixed
+
+- **Changing "How do you know the couple?" clears the event answers**, so guests answer again for the events they're now shown.
+- **A guest who resubmits with a different relationship no longer counts towards events they aren't shown.** The old answer stayed saved, which could also keep them confirmed after declining everything else. Requires the new `0015_drop_hidden_event_answers` migration; guests already affected are corrected when they next submit.
+
+---
+
+## [2026-12-26] — RSVP answers that contradict each other
+
+### Changed
+
+- **Guests can't submit a "Yes, I'll be there!" with every event declined.** With per-event RSVP, the form asks them to choose at least one event or change their overall answer. It still accepts a guest who is sending an additional guest in their place.
+
+---
+
+## [2026-12-26] — Calendar invites
+
+### Changed
+
+- **Add to Calendar and the confirmation email now give the same event**, with the real start time in the wedding's time zone. It ends 3 hours after the meal starts; before, the email's version ended as the meal began and the button's was all-day.
+- **Calendar invites skip events a guest isn't going to.** With per-event RSVP, someone coming only to the lunch gets an invite that starts at the lunch, and a confirmation email that lists only the lunch time. This needs the event's start time to match the solemnisation or meal time in Wedding Setup.
+- **The 30-day reminder lists only the events each guest is going to**, tea ceremony included, matched by start time in the same way.
+- The confirmation and 30-day reminder emails say "Meal" instead of "Dinner", since it may be a lunch.
+- **Wedding Timezone** on the Wedding Page tab is always shown, because calendar invites use it. It was previously **Deadline Timezone**, visible only with the deadline lock on.
+
+### Fixed
+
+- A venue address with more than one line no longer produces a calendar file that apps reject.
+- Confirmation emails no longer fail to send when the solemnisation or meal time isn't set.
+
+---
+
+## [2026-12-24] — Event answers stay in step with the overall RSVP
+
+### Added
+
+- **Invitations sent log** in the RSVP tab: tick guests off, singly or in bulk, once you've sent their invitation; the date is kept. It's only a record and changes no RSVP or count. Couple account only. Requires the new `0012_events_for_all_guests` migration.
+- **The RSVP confirmation screen links to the wedding website**, for guests who scanned their RSVP code first. It shows after a yes or a no, in all six languages, once the wedding page is published. The link leaves out the guest's personal RSVP token.
+- **Dietary notes per event** in a guest's Edit panel, for the meal event and any other event that needs a meal.
+
+### Changed
+
+- **Per-event attendance now comes from every guest's RSVP** instead of only guests ticked under **Event invitations**, so it no longer disagrees with the overall totals. A guest who has only given a yes or no counts that way for each event. Counts refresh as replies arrive.
+- **Every guest is asked about every event**, narrowed by each event's **Show to** setting. The **Event invitations** grid is gone. Requires the `0012` migration; until it's run, guests who were never ticked still get the plain yes/no form.
+- **A blank meal on the meal event falls back to the guest's overall Meal Choice** (dietary notes too), so the event card matches the guest list, and editing another event no longer wipes the overall value.
+- **One set of meal counts.** Event cards now show how many people have no meal set, and the **Confirmed** card no longer repeats meal counts when an event has a meal, because it left out additional guests and could disagree.
+
+### Fixed
+
+- **Saving a guest's Edit panel could undo a per-event answer.** The panel wrote back the RSVP status, meal and dietary notes it had when it was opened, so a guest just marked as coming could drop out of seating and the wedding-day list. For guests with event invitations the overall status is now read-only and follows the event answers, as do the meal and dietary notes for guests invited to the meal event. A hidden event that still counts towards a guest's status is listed too, marked "(hidden)".
+
+---
+
 ## [2026-12-23] — PINs on digital invites
 
 ### Added

@@ -4,6 +4,7 @@ import BudgetSummaryCard from "./BudgetSummaryCard.jsx";
 import CategorySection from "./CategorySection.jsx";
 import VendorModal from "./VendorModal.jsx";
 import CategoryManagerModal from "./CategoryManagerModal.jsx";
+import "./BudgetTab.css";
 
 const DEFAULT_CATEGORIES = [
   { key: "venue",       label: "Venue",                    cap: 0 },
@@ -20,24 +21,6 @@ const DEFAULT_CATEGORIES = [
   { key: "transport",   label: "Transport",                 cap: 0 },
   { key: "misc",        label: "Miscellaneous",             cap: 0 },
 ];
-
-const styles = `
-  .budget-tab { padding: 0; }
-  .budget-uncategorised {
-    margin-bottom: 20px;
-    background: white; border-radius: var(--radius);
-    padding: 16px 18px; box-shadow: var(--shadow);
-    border: 1.5px dashed rgba(201,168,76,0.25);
-  }
-  .budget-uncategorised-title {
-    font-size: 13px; font-weight: 500; color: var(--brown); opacity: 0.7; margin-bottom: 8px;
-  }
-  .budget-empty-cat {
-    text-align: center; padding: 32px 20px; opacity: 0.45; color: var(--brown);
-  }
-  .budget-empty-cat .empty-icon { font-size: 28px; margin-bottom: 8px; }
-  .budget-empty-cat .empty-text { font-size: 14px; }
-`;
 
 let demoVendors = [];
 let demoNextId = 1;
@@ -198,7 +181,6 @@ export default function BudgetTab({ wedding, onSaveBudget, showToast, isCouple }
 
   return (
     <>
-      <style>{styles}</style>
       <div className="budget-tab">
 
         <BudgetSummaryCard

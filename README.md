@@ -22,7 +22,9 @@ A two-phase wedding management app — pre-wedding RSVP collection and seating p
 
 ### 📋 Planning Mode (pre-wedding)
 - **RSVP collection** — guests go to `/rsvp`, fill in their name + choices, submit. Fuzzy name matching verifies them against your guest list without exposing it.
-- **Smart per-event RSVP** — optionally define multiple events (tea ceremony, lunch, dinner…) and invite guests per event. The form opens with a single *"Will you be attending?"* — "No" declines everything in one tap, "Yes" collects a response per invited event. Each event can be shown only to selected relationship groups (family / friends / colleagues / other) to declutter the form.
+- **Smart per-event RSVP** — optionally define multiple events (tea ceremony, lunch, dinner…) and see who's coming to each. The form opens with a single *"Will you be attending?"* — "No" declines everything in one tap, "Yes" collects a response per invited event. Each event can be shown only to selected relationship groups (family / friends / colleagues / other) to declutter the form.
+- **Invitations sent log** — tick off who you've sent an invitation to, singly or in bulk.
+- **Link to the wedding website** — after submitting, guests get a button to your published wedding page, for those who scanned the RSVP code first.
 - **Open RSVP self-registration** — opt-in mode for guest lists that aren't finalised: guests type their name free-text (no cross-check) gated by a mandatory PIN you print on the invitation. Self-registered guests are flagged for review.
 - **RSVP dashboard** — see confirmed / declined / pending counts, headcount (including response rate), meal breakdown; filter by status or bride/groom side; edit any RSVP field inline
 - **Seating plan** — create tables with capacity limits, assign confirmed guests by dropdown or drag-and-drop, lock tables when done, export as CSV, print-ready layout
@@ -105,7 +107,9 @@ npm run dev
 
 Open `http://localhost:5173` for the admin. Open `http://localhost:5173/rsvp` to see the RSVP form.
 
-For the full setup — Supabase migrations, email automation, Vercel deployment, and CSV import — see the **[User Guide](docs/USER_GUIDE.md)**.
+The database is one script to paste into Supabase: [`supabase/setup.sql`](supabase/setup.sql).
+
+For the full setup — database, accounts, email automation, Vercel deployment, and CSV import — see the **[User Guide](docs/USER_GUIDE.md)**.
 
 ---
 

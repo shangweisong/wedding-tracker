@@ -173,11 +173,13 @@ export default {
   "rsvp.confirm.yesMsg": "Kehadiran anda telah disahkan. {couple} tidak sabar untuk meraikannya bersama anda.",
   "rsvp.confirm.noMsg": "Terima kasih kerana memberitahu kami. {couple} akan merindui anda.",
   "rsvp.confirm.addToCalendar": "Tambah ke Kalendar",
+  "rsvp.confirm.visitSite": "Lawati laman web perkahwinan kami",
 
   "rsvp.err.nameSelect": "Sila taip nama anda di atas dan pilih daripada senarai.",
   "rsvp.err.nameEnter": "Sila masukkan nama anda.",
   "rsvp.err.attendingSelect": "Sila pilih sama ada anda akan hadir.",
   "rsvp.err.answerAllEvents": "Sila jawab ya atau tidak untuk setiap acara.",
+  "rsvp.err.noEventChosen": "Anda menjawab akan hadir, tetapi semua acara ditandakan tidak hadir. Sila pilih sekurang-kurangnya satu acara untuk dihadiri, atau tukar jawapan kehadiran anda.",
   "rsvp.err.emailInvalid": "Sila masukkan alamat e-mel yang sah.",
   "rsvp.err.pinRequired": "Sila masukkan PIN RSVP daripada kad jemputan anda.",
   "rsvp.err.pinInvalid": "PIN tidak sepadan — sila semak kad jemputan anda.",

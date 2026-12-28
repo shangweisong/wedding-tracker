@@ -14,6 +14,7 @@ import { sb, supabase, isDemoMode } from "../lib/supabase.js";
 import { csvCell } from "../lib/csv.js";
 import { suggestSeating } from "./seatingSuggestion.js";
 import FloorplanPanel from "./FloorplanPanel.jsx";
+import "./SeatingTab.css";
 
 const DEMO_TABLES = [
   { id: "t1", table_number: "1", label: "Family", capacity: 10, is_locked: false },
@@ -34,58 +35,6 @@ function collisionDetection(args) {
   const pointerCollisions = pointerWithin(args);
   return pointerCollisions.length > 0 ? pointerCollisions : closestCenter(args);
 }
-
-const styles = `
-  .seat-tab { display: flex; flex-direction: column; gap: 20px; }
-  .seat-toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
-
-  .seat-section-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--brown); opacity: 0.7; margin-bottom: 10px; }
-  .seat-unassigned-list { display: flex; flex-direction: column; gap: 6px; }
-  .seat-unassigned-row { background: white; border-radius: 8px; padding: 12px 16px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 12px; border-left: 3px solid var(--gold); }
-  .seat-ua-name { flex: 1; font-size: 14px; font-weight: 500; color: var(--charcoal); }
-  .seat-meal-tag { font-size: 11px; background: var(--warm-white); border: 1px solid rgba(201,168,76,0.2); border-radius: 20px; padding: 2px 8px; color: var(--brown); flex-shrink: 0; }
-  .seat-assign-select { padding: 6px 10px; border: 1px solid rgba(201,168,76,0.3); border-radius: 6px; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--charcoal); background: white; cursor: pointer; flex-shrink: 0; }
-  .seat-assign-select:focus { outline: none; border-color: var(--gold); }
-
-  .seat-tables-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
-  .seat-table-card { background: white; border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; border: 1.5px solid transparent; transition: border-color 0.15s; }
-  .seat-table-card:hover { border-color: rgba(201,168,76,0.25); }
-  .seat-table-card.locked { border-color: rgba(192,57,43,0.15); }
-  .seat-card-header { padding: 16px 16px 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-  .seat-table-name { font-size: 15px; font-weight: 600; color: var(--charcoal); }
-  .seat-table-label { font-size: 12px; color: var(--brown); opacity: 0.6; margin-top: 2px; }
-  .seat-card-actions { display: flex; gap: 2px; flex-shrink: 0; }
-  .seat-icon-btn { width: 30px; height: 30px; border: none; background: transparent; cursor: pointer; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 14px; opacity: 0.6; transition: all 0.15s; }
-  .seat-icon-btn:hover { background: var(--warm-white); opacity: 1; }
-
-  .seat-capacity-bar { height: 4px; background: rgba(201,168,76,0.15); margin: 0 16px; border-radius: 2px; overflow: hidden; }
-  .seat-capacity-fill { height: 100%; border-radius: 2px; transition: width 0.3s; }
-  .seat-capacity-label { font-size: 11px; color: var(--brown); opacity: 0.5; text-align: right; padding: 4px 16px 0; }
-
-  .seat-guest-list { padding: 8px 0 12px; }
-  .seat-guest-row { display: flex; align-items: center; gap: 8px; padding: 5px 16px; }
-  .seat-guest-name { flex: 1; font-size: 13px; color: var(--charcoal); }
-  .seat-meal-mini { font-size: 11px; color: var(--brown); opacity: 0.55; }
-  .seat-remove-btn { width: 20px; height: 20px; border: none; background: transparent; cursor: pointer; color: var(--brown); opacity: 0.3; font-size: 16px; line-height: 1; border-radius: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s; padding: 0; }
-  .seat-remove-btn:hover { background: var(--red-soft); color: var(--red); opacity: 1; }
-  .seat-empty-table { padding: 10px 16px; font-size: 13px; color: var(--brown); opacity: 0.4; font-style: italic; }
-
-  .seat-drag-handle { cursor: grab; color: var(--brown); opacity: 0.35; font-size: 14px; flex-shrink: 0; touch-action: none; }
-  .seat-drag-handle:hover { opacity: 0.7; }
-  .seat-unassigned-list.drop-over { background: rgba(201,168,76,0.08); border-radius: 8px; outline: 2px dashed rgba(201,168,76,0.4); outline-offset: 4px; }
-  .seat-table-card.drop-over { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,168,76,0.2); }
-  .seat-drag-overlay { background: white; box-shadow: var(--shadow); border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 500; color: var(--charcoal); border-left: 3px solid var(--gold); }
-
-  @media (max-width: 600px) {
-    .seat-tables-grid { grid-template-columns: 1fr; }
-    .seat-unassigned-row { flex-wrap: wrap; }
-    .seat-assign-select { width: 100%; }
-  }
-  @media print {
-    .seat-toolbar, .seat-toolbar *, .view-tabs, .toolbar, .header, .setup-panel, .seat-card-actions { display: none !important; }
-    .seat-tables-grid { grid-template-columns: repeat(3, 1fr); }
-  }
-`;
 
 function UnassignedGuestRow({ guest, tables, assignedAt, onAssign }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -513,7 +462,6 @@ export default function SeatingTab({ guests, onUpdate, onResetSeating, showToast
 
   return (
     <>
-      <style>{styles}</style>
       <DndContext
         sensors={sensors}
         collisionDetection={collisionDetection}

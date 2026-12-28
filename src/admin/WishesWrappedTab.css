@@ -1,0 +1,330 @@
+.wwt-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.wwt-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px;
+  color: var(--charcoal);
+  font-weight: 500;
+  margin: 0;
+}
+
+.wwt-subtitle {
+  font-size: 13px;
+  color: var(--brown);
+  opacity: 0.72;
+  margin-top: 4px;
+}
+
+.wwt-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.wwt-card {
+  background: white;
+  border-radius: 12px;
+  padding: 16px 20px;
+  border: 1.5px solid rgba(201,168,76,0.15);
+  box-shadow: var(--shadow);
+  margin-bottom: 18px;
+}
+
+.wwt-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.wwt-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: var(--brown);
+  opacity: 0.55;
+}
+
+.wwt-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.wwt-theme-btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  text-align: left;
+  border: 1.5px solid rgba(201,168,76,0.15);
+  background: transparent;
+  color: rgba(100,80,50,0.55);
+  transition: all 0.15s;
+}
+
+.wwt-theme-btn.active {
+  border-color: rgba(201,168,76,0.65);
+  background: rgba(201,168,76,0.1);
+  color: var(--brown);
+  font-weight: 600;
+}
+
+.wwt-theme-desc {
+  display: block;
+  font-size: 10px;
+  opacity: 0.65;
+  font-weight: 400;
+  margin-top: 1px;
+}
+
+.wwt-pill {
+  padding: 6px 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  border: 1.5px solid rgba(201,168,76,0.15);
+  background: rgba(0,0,0,0.02);
+  color: rgba(100,80,50,0.45);
+  transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.wwt-pill.active {
+  border-color: rgba(201,168,76,0.55);
+  background: rgba(201,168,76,0.1);
+  color: var(--brown);
+  font-weight: 600;
+}
+
+.wwt-mini-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 11px;
+  border: 1px solid rgba(201,168,76,0.28);
+  background: transparent;
+  color: var(--brown);
+  transition: all 0.15s;
+}
+
+.wwt-mini-btn:hover { background: rgba(201,168,76,0.1); }
+.wwt-mini-btn.active { background: rgba(201,168,76,0.18); border-color: rgba(201,168,76,0.6); font-weight: 600; }
+.wwt-mini-btn.danger { color: var(--red); border-color: rgba(192,57,43,0.25); }
+.wwt-mini-btn.danger:hover { background: var(--red-soft); }
+
+.wwt-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.wwt-stat {
+  background: white;
+  border-radius: 12px;
+  padding: 16px;
+  border: 1.5px solid rgba(201,168,76,0.15);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.wwt-stat-val {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px;
+  color: var(--charcoal);
+}
+
+.wwt-chip {
+  background: rgba(201,168,76,0.07);
+  border: 1px solid rgba(201,168,76,0.22);
+  border-radius: 20px;
+  padding: 5px 14px;
+  font-size: 13px;
+  color: var(--brown);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.wwt-word-btn {
+  background: rgba(201,168,76,0.08);
+  border: 1px solid rgba(201,168,76,0.22);
+  padding: 4px 12px;
+  border-radius: 20px;
+  color: var(--brown);
+  font-family: 'Cormorant Garamond', serif;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.wwt-word-btn:hover {
+  border-color: rgba(192,57,43,0.35);
+  background: var(--red-soft);
+}
+
+.wwt-awards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.wwt-award-item {
+  border: 1.5px solid rgba(201,168,76,0.2);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: rgba(201,168,76,0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s;
+}
+
+.wwt-award-item.off {
+  opacity: 0.45;
+  background: rgba(0,0,0,0.02);
+  border-style: dashed;
+}
+
+.wwt-award-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold-dark);
+  font-weight: 600;
+}
+
+.wwt-award-winner {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 19px;
+  color: var(--charcoal);
+  font-weight: 600;
+}
+
+.wwt-award-quote {
+  font-size: 12px;
+  color: var(--brown);
+  opacity: 0.78;
+  font-style: italic;
+  line-height: 1.45;
+}
+
+.wwt-silence-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  background: rgba(192,57,43,0.06);
+  border: 1px solid rgba(192,57,43,0.2);
+  font-size: 13px;
+  color: var(--charcoal);
+}
+
+.wwt-silence-pill button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--red);
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 2px;
+}
+
+.wwt-select {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(201,168,76,0.3);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  color: var(--charcoal);
+  background: white;
+}
+
+.wwt-msg-row {
+  padding: 13px 20px;
+  border-bottom: 1px solid rgba(201,168,76,0.08);
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.wwt-msg-row.excluded {
+  opacity: 0.45;
+  background: rgba(0,0,0,0.02);
+}
+
+.wwt-msg-author {
+  flex-shrink: 0;
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--charcoal);
+  min-width: 130px;
+  padding-top: 1px;
+}
+
+.wwt-msg-body {
+  flex: 1;
+  font-size: 14px;
+  color: var(--brown);
+  font-style: italic;
+  line-height: 1.55;
+}
+
+.wwt-msg-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.wwt-ai-box {
+  background: rgba(201,168,76,0.06);
+  border: 1px solid rgba(201,168,76,0.28);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.wwt-ai-headline {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px;
+  color: var(--charcoal);
+  margin-bottom: 4px;
+}
+
+.wwt-ai-vibe {
+  font-size: 13px;
+  color: var(--brown);
+  line-height: 1.55;
+  margin-bottom: 10px;
+}
+
+.wwt-placeholder {
+  text-align: center;
+  padding: 52px 24px;
+  border: 2px dashed rgba(201,168,76,0.2);
+  border-radius: 16px;
+  color: var(--brown);
+}

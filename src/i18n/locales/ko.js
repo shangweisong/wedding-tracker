@@ -173,11 +173,13 @@ export default {
   "rsvp.confirm.yesMsg": "참석 회신이 확정되었습니다. {couple}가 함께 축하할 날을 손꼽아 기다립니다.",
   "rsvp.confirm.noMsg": "알려주셔서 감사합니다. {couple}가 아쉬워할 거예요.",
   "rsvp.confirm.addToCalendar": "캘린더에 추가",
+  "rsvp.confirm.visitSite": "결혼식 웹사이트 보기",
 
   "rsvp.err.nameSelect": "위에 성함을 입력하고 목록에서 선택해 주세요.",
   "rsvp.err.nameEnter": "성함을 입력해 주세요.",
   "rsvp.err.attendingSelect": "참석 여부를 선택해 주세요.",
   "rsvp.err.answerAllEvents": "각 행사에 대해 참석 여부를 선택해 주세요.",
+  "rsvp.err.noEventChosen": "참석한다고 답하셨지만 모든 행사가 불참으로 선택되어 있습니다. 참석할 행사를 하나 이상 선택하시거나, 참석 여부 답변을 불참으로 변경해 주세요.",
   "rsvp.err.emailInvalid": "유효한 이메일 주소를 입력해 주세요.",
   "rsvp.err.pinRequired": "청첩장에 적힌 RSVP PIN을 입력해 주세요.",
   "rsvp.err.pinInvalid": "PIN이 일치하지 않습니다 — 청첩장을 확인해 주세요.",

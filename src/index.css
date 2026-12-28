@@ -1,0 +1,29 @@
+/* Shared base reset and colour palette across admin and public pages (#115). */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --cream: #faf7f2;
+  --warm-white: #f5f0e8;
+  --gold: #c9a84c;
+  --gold-light: #e8d5a3;
+  --gold-dark: #a07830;
+  --charcoal: #2c2416;
+  --brown: #5c4a2a;
+  --red: #c0392b;
+  --red-soft: #fdf0ee;
+  --green: #2d6a4f;
+  --green-soft: #edf7f2;
+  --shadow: 0 2px 20px rgba(44,36,22,0.08);
+  --shadow-lg: 0 8px 40px rgba(44,36,22,0.12);
+  --radius: 12px;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--cream);
+  color: var(--charcoal);
+}

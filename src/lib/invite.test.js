@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  buildWeddingSiteLink, sheetLeadCode, formatInviteDate, inviteContent, inviteProblems, fitFontSize, wrapText,
+  buildWeddingSiteLink, publishedWeddingPath, sheetLeadCode, formatInviteDate, inviteContent, inviteProblems, fitFontSize, wrapText,
 } from "./invite.js";
 
 const ORIGIN = "https://example.com";
@@ -62,7 +62,14 @@ describe("inviteContent", () => {
     const c = inviteContent({ wedding, guest: { name: "Aunt Mei" }, origin: ORIGIN });
     expect(c.codes.map((x) => x.label)).toEqual(["Wedding Site"]);
   });
-  it("does not leak event times", () => {
+  it("gives the meal time as lunch or dinner, when one is set", () => {
+    const meal = (dinner_time) => inviteContent({ wedding: { ...wedding, dinner_time }, guest: null, origin: ORIGIN }).meal;
+    expect(meal("12:00:00")).toBe("Lunch at 12:00 PM");
+    expect(meal("10:30")).toBe("Brunch at 10:30 AM");
+    expect(meal("18:30")).toBe("Dinner at 6:30 PM");
+    expect(meal(null)).toBe("");
+  });
+  it("does not leak the times of events a guest may not be invited to", () => {
     expect(JSON.stringify(inviteContent({ wedding, guest: null, origin: ORIGIN }))).not.toContain("14:00");
   });
 });
@@ -126,5 +133,16 @@ describe("text fitting", () => {
   });
   it("returns no lines for blank text", () => {
     expect(wrapText("", { width: 7, maxLines: 2, measure })).toEqual([]);
+  });
+});
+
+describe("publishedWeddingPath", () => {
+  it("links to the wedding page once it is published", () => {
+    expect(publishedWeddingPath({ slug: "ann-and-ben", is_published: true })).toBe("/wedding/ann-and-ben");
+  });
+  it("gives no link for a draft page, a missing URL or no wedding", () => {
+    expect(publishedWeddingPath({ slug: "ann-and-ben", is_published: false })).toBe("");
+    expect(publishedWeddingPath({ slug: " ", is_published: true })).toBe("");
+    expect(publishedWeddingPath(null)).toBe("");
   });
 });

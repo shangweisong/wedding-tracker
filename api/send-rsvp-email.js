@@ -1,10 +1,11 @@
 import { supabaseAdmin } from "./_lib/supabaseAdmin.js";
-import { buildIcs } from "./_lib/ics.js";
 import { sendEmail, getFromAddress, missingEmailEnvVars } from "./_lib/emailProvider.js";
 import { escapeHtml, sanitizeSubject } from "./_lib/escapeHtml.js";
 import { secureCompare } from "./_lib/secureCompare.js";
+import { weddingAsAttended } from "./_lib/attendedWedding.js";
 import { coupleName } from "../src/lib/coupleName.js";
 import { isRsvpLocked } from "../src/lib/rsvpDeadline.js";
+import { buildWeddingIcs } from "../src/lib/weddingIcs.js";
 
 function toTitleCase(str) {
   return str.replace(/\w\S*/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
@@ -67,7 +68,10 @@ function emailShell({ coupleNames, heroImageUrl, children }) {
 </html>`;
 }
 
-function confirmedHtml({ guestName, coupleNames, heroImageUrl, venue, address, date, ceremonyTime, dinnerTime, rsvpUrl }) {
+function confirmedHtml({ guestName, coupleNames, heroImageUrl, venue, address, date, teaTime, ceremonyTime, dinnerTime, hasInvite, rsvpUrl }) {
+  // Either time can be unset in Wedding Setup, or belong to an event the guest is skipping.
+  const times = [ceremonyTime && `Ceremony: ${escapeHtml(ceremonyTime)}`, dinnerTime && `Meal: ${escapeHtml(dinnerTime)}`]
+    .filter(Boolean).join("&nbsp;&nbsp;·&nbsp;&nbsp;") || (teaTime ? `Tea Ceremony: ${escapeHtml(teaTime)}` : "");
   return emailShell({
     coupleNames,
     heroImageUrl,
@@ -91,14 +95,14 @@ function confirmedHtml({ guestName, coupleNames, heroImageUrl, venue, address, d
             <p style="margin:0;font-size:15px;line-height:1.85;color:#3d2e22;font-family:Georgia,serif;">
               <strong>${escapeHtml(venue)}</strong><br>
               ${escapeHtml(address)}<br>
-              ${escapeHtml(date)}<br>
-              Ceremony: ${escapeHtml(ceremonyTime)}&nbsp;&nbsp;·&nbsp;&nbsp;Dinner: ${escapeHtml(dinnerTime)}
+              ${escapeHtml(date)}${times && `<br>
+              ${times}`}
             </p>
           </td></tr>
         </table>
-        <p style="margin:24px 0 0;font-size:13px;color:#9c836a;font-family:Georgia,serif;font-style:italic;">
+        ${hasInvite ? `<p style="margin:24px 0 0;font-size:13px;color:#9c836a;font-family:Georgia,serif;font-style:italic;">
           A calendar invite is attached to this email for your convenience.
-        </p>
+        </p>` : ""}
       </td></tr>
       ${updateRsvpButton(rsvpUrl)}`,
   });
@@ -173,7 +177,7 @@ export default async function handler(req, res) {
   const supabase = supabaseAdmin();
   const { data: guest, error } = await supabase
     .from("guests")
-    .select("name, email, rsvp_status, rsvp_token, meal_choice, dietary_notes")
+    .select("id, name, email, rsvp_status, rsvp_token, relationship_group, meal_choice, dietary_notes")
     .eq("id", guestId)
     .single();
 
@@ -184,7 +188,7 @@ export default async function handler(req, res) {
   // not an error. That keeps `weddingError` meaning a genuine query failure.
   const { data: wedding, error: weddingError } = await supabase
     .from("weddings")
-    .select("bride_name, groom_name, name_order, hero_image_url, wedding_date, ceremony_time, dinner_time, venue_name, venue_address, rsvp_deadline, lock_rsvp_after_deadline, wedding_timezone")
+    .select("id, bride_name, groom_name, name_order, hero_image_url, wedding_date, tea_ceremony_time, ceremony_time, dinner_time, venue_name, venue_address, rsvp_deadline, lock_rsvp_after_deadline, wedding_timezone, enable_smart_rsvp")
     .limit(1)
     .maybeSingle();
   // A query failure (e.g. migrations not applied, so name_order doesn't exist)
@@ -219,14 +223,8 @@ export default async function handler(req, res) {
   }
 
   if (guest.rsvp_status === "confirmed") {
-    const ics = buildIcs({
-      coupleNames,
-      date: wedding.wedding_date,
-      ceremonyTime: wedding.ceremony_time.slice(0, 5),
-      dinnerTime: wedding.dinner_time.slice(0, 5),
-      venueName: wedding.venue_name,
-      venueAddress: wedding.venue_address,
-    });
+    const attended = await weddingAsAttended(supabase, wedding, guest);
+    const ics = buildWeddingIcs(attended);
 
     await sendEmail({
       from: coupleNames,
@@ -240,13 +238,13 @@ export default async function handler(req, res) {
         venue: wedding.venue_name,
         address: wedding.venue_address,
         date: formatDate(wedding.wedding_date),
-        ceremonyTime: wedding.ceremony_time.slice(0, 5),
-        dinnerTime: wedding.dinner_time.slice(0, 5),
+        teaTime: attended.tea_ceremony_time?.slice(0, 5),
+        ceremonyTime: attended.ceremony_time?.slice(0, 5),
+        dinnerTime: attended.dinner_time?.slice(0, 5),
+        hasInvite: !!ics,
         rsvpUrl,
       }),
-      attachments: [
-        { filename: "wedding.ics", content: Buffer.from(ics).toString("base64") },
-      ],
+      attachments: ics ? [{ filename: "wedding.ics", content: Buffer.from(ics).toString("base64") }] : [],
     });
   } else if (guest.rsvp_status === "declined") {
     await sendEmail({

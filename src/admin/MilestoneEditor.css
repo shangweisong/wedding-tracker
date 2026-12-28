@@ -1,0 +1,37 @@
+.milestone-editor { display: flex; flex-direction: column; gap: 8px; }
+.milestone-row {
+  display: grid;
+  grid-template-columns: 1fr 100px 130px 36px 36px;
+  gap: 6px;
+  align-items: center;
+}
+.milestone-paid-check { display: flex; align-items: center; justify-content: center; }
+.milestone-paid-check input { width: 16px; height: 16px; accent-color: var(--green); cursor: pointer; }
+.milestone-add-btn {
+  display: flex; align-items: center; gap: 6px;
+  background: none; border: 1.5px dashed rgba(201,168,76,0.4);
+  border-radius: 8px; padding: 8px 12px; cursor: pointer;
+  font-family: 'DM Sans', sans-serif; font-size: 12px;
+  color: var(--brown); opacity: 0.7; width: 100%;
+  transition: all 0.15s;
+}
+.milestone-add-btn:hover { opacity: 1; border-color: var(--gold); color: var(--gold-dark); }
+.milestone-del-btn {
+  width: 28px; height: 28px; border-radius: 6px; border: none; cursor: pointer;
+  background: transparent; color: var(--brown); opacity: 0.5;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; transition: all 0.12s;
+}
+.milestone-del-btn:hover { opacity: 1; background: var(--red-soft); color: var(--red); }
+.milestone-header {
+  display: grid;
+  grid-template-columns: 1fr 100px 130px 36px 36px;
+  gap: 6px;
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--brown); opacity: 0.6; padding-bottom: 2px;
+}
+@media (max-width: 600px) {
+  .milestone-row, .milestone-header { grid-template-columns: 1fr 80px; }
+  .milestone-row > *:nth-child(3),
+  .milestone-row > *:nth-child(4) { display: none; }
+}

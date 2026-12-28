@@ -1,17 +1,19 @@
 import { useState } from "react";
 import DuplicatesPanel from "./DuplicatesPanel.jsx";
-import EventTargeting from "./EventTargeting.jsx";
+import InvitationLog from "./InvitationLog.jsx";
 import QrCodeModal from "./QrCodeModal.jsx";
 import QrPrintSheet from "./QrPrintSheet.jsx";
 import InviteModal from "./InviteModal.jsx";
-import { buildInviteSet, inviteKey } from "../lib/eventTargeting.js";
 import { aggregateEventStats } from "../lib/eventStats.js";
+import { eventAnswers, rsvpFieldLocks, rsvpEditPatch } from "../lib/eventEdit.js";
 import { guestNameMatches } from "../lib/guestSearch.js";
+import { mealOptions } from "../lib/mealOptions.js";
+import { byParty } from "../lib/partyOrder.js";
 import { toggleId, pruneSelection, resolveDeletion, selectedGuests } from "../lib/guestSelection.js";
 import { buildRsvpLink } from "../lib/rsvpLink.js";
+import { MAX_NOTES, cleanNotes } from "../lib/validation.js";
 import { Icon } from "../shared/icons.jsx";
-
-const MEAL_OPTIONS = ["", "Halal", "Vegetarian", "Normal"];
+import "./RsvpTab.css";
 
 // Includes the opt-in playful options (#42) unconditionally so helpers can see
 // and set them regardless of the couple's public-form toggle.
@@ -29,114 +31,10 @@ const PARTY_OPTIONS = [
   ["", "Not set"], ["bride", "Bride"], ["groom", "Groom"],
 ];
 
-const styles = `
-  .rsvp-tab { display: flex; flex-direction: column; gap: 20px; }
-  .rsvp-stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-  .rsvp-stat-card { background: white; border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
-  .rsvp-stat-big { font-family: 'Cormorant Garamond', serif; font-size: 36px; font-weight: 400; color: var(--gold); line-height: 1; }
-  .rsvp-stat-big.green { color: var(--green); }
-  .rsvp-stat-big.red { color: var(--red); }
-  .rsvp-stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--brown); opacity: 0.6; margin-top: 6px; }
-  .rsvp-stat-sub { font-size: 12px; color: var(--brown); opacity: 0.7; margin-top: 4px; }
-  .rsvp-meal-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-  .rsvp-meal-chip { background: var(--warm-white); border: 1px solid rgba(201,168,76,0.2); border-radius: 20px; padding: 2px 9px; font-size: 11px; color: var(--brown); }
-
-  .rsvp-filters { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .rsvp-search-wrap { flex: 1; min-width: 160px; max-width: 280px; position: relative; }
-  .rsvp-search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 14px; color: var(--brown); opacity: 0.5; }
-  .rsvp-search-input { width: 100%; padding: 7px 12px 7px 32px; border: 1px solid rgba(201,168,76,0.25); border-radius: 8px; background: white; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--charcoal); outline: none; transition: border-color 0.2s; }
-  .rsvp-search-input:focus { border-color: var(--gold); }
-  .rsvp-search-input::placeholder { color: rgba(92,74,42,0.4); }
-  .rsvp-filter-tabs { display: flex; border: 1px solid rgba(201,168,76,0.25); border-radius: 8px; overflow: hidden; }
-  .rsvp-filter-tab { padding: 7px 14px; border: none; background: white; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--brown); opacity: 0.7; transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
-  .rsvp-filter-tab + .rsvp-filter-tab { border-left: 1px solid rgba(201,168,76,0.25); }
-  .rsvp-filter-tab.active { background: var(--gold); color: white; opacity: 1; }
-  .rsvp-party-select { padding: 7px 12px; border: 1px solid rgba(201,168,76,0.25); border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--brown); background: white; cursor: pointer; }
-  .rsvp-filter-count { margin-left: auto; font-size: 13px; color: var(--brown); opacity: 0.5; }
-
-  .rsvp-list { display: flex; flex-direction: column; gap: 6px; }
-  .rsvp-row { background: white; border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; border: 1.5px solid transparent; transition: border-color 0.15s; }
-  .rsvp-row:hover { border-color: rgba(201,168,76,0.25); }
-  .rsvp-row-main { display: flex; align-items: center; gap: 12px; padding: 14px 18px; }
-  .rsvp-name-col { flex: 1; min-width: 0; }
-  .rsvp-guest-name { font-size: 14px; font-weight: 500; color: var(--charcoal); }
-  .rsvp-guest-meta { font-size: 11px; color: var(--brown); opacity: 0.6; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .rsvp-status-badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; flex-shrink: 0; }
-  .rsvp-status-confirmed { background: #edf7f2; color: #2d6a4f; border: 1px solid rgba(45,106,79,0.3); }
-  .rsvp-status-declined { background: #fdf0ee; color: #c0392b; border: 1px solid rgba(192,57,43,0.3); }
-  .rsvp-status-pending { background: var(--warm-white); color: var(--gold-dark); border: 1px solid rgba(201,168,76,0.3); }
-  .rsvp-meal-col { font-size: 12px; color: var(--brown); opacity: 0.75; flex-shrink: 0; min-width: 90px; }
-  .rsvp-row-actions { display: flex; gap: 6px; flex-shrink: 0; }
-  .rsvp-btn { padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: 1px solid; transition: all 0.15s; font-family: 'DM Sans', sans-serif; white-space: nowrap; }
-  .rsvp-btn-edit { border-color: rgba(201,168,76,0.3); background: var(--warm-white); color: var(--brown); }
-  .rsvp-btn-edit:hover { border-color: var(--gold); color: var(--gold-dark); }
-  .rsvp-btn-link { border-color: rgba(92,74,42,0.15); background: white; color: var(--brown); opacity: 0.65; }
-  .rsvp-btn-link:hover { opacity: 1; border-color: var(--gold); }
-  .rsvp-btn-save { border-color: var(--green); background: var(--green); color: white; }
-  .rsvp-btn-save:hover { background: #1e4d38; }
-  .rsvp-btn-cancel { border-color: rgba(92,74,42,0.2); background: white; color: var(--brown); }
-  .rsvp-btn-delete { border-color: rgba(192,57,43,0.25); background: white; color: #c0392b; opacity: 0.7; margin-left: 8px; }
-  .rsvp-btn-delete:hover { opacity: 1; border-color: #c0392b; background: rgba(192,57,43,0.05); }
-
-  .rsvp-edit-panel { border-top: 1px solid rgba(201,168,76,0.15); padding: 14px 18px; background: var(--warm-white); display: grid; grid-template-columns: 1fr 1fr; gap: 12px; animation: fadeIn 0.15s ease; }
-  .rsvp-edit-group { display: flex; flex-direction: column; gap: 4px; }
-  .rsvp-edit-group.full { grid-column: 1 / -1; }
-  .rsvp-edit-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--brown); opacity: 0.6; font-weight: 600; }
-  .rsvp-edit-select, .rsvp-edit-input { padding: 8px 10px; border: 1px solid rgba(201,168,76,0.3); border-radius: 6px; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--charcoal); background: white; }
-  .rsvp-edit-select:focus, .rsvp-edit-input:focus { outline: none; border-color: var(--gold); }
-  .rsvp-edit-footer { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; }
-
-  .rsvp-empty { text-align: center; padding: 48px; color: var(--brown); opacity: 0.45; font-size: 14px; }
-
-  /* Multi-select delete (#178) */
-  .rsvp-select-box { width: 16px; height: 16px; accent-color: var(--gold); cursor: pointer; flex-shrink: 0; margin: 0; }
-  .rsvp-selectall { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--brown); opacity: 0.75; cursor: pointer; user-select: none; }
-  .rsvp-bulkbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #fdf0ee; border: 1px solid rgba(192,57,43,0.25); border-radius: var(--radius); padding: 10px 16px; }
-  .rsvp-bulkbar-count { font-size: 13px; font-weight: 600; color: #c0392b; margin-right: auto; }
-  .rsvp-bulkbar-delete { border-color: #c0392b; background: #c0392b; color: white; }
-  .rsvp-bulkbar-delete:hover { background: #a33227; }
-  .rsvp-row.selected { border-color: rgba(192,57,43,0.4); background: #fffbfa; }
-
-  /* Per-event stats + warnings (#78, Phase 6) */
-  .rsvp-warn-banner { background: #fff8e6; border: 1px solid rgba(201,168,76,0.4); border-radius: 10px; padding: 12px 16px; font-size: 13px; color: var(--gold-dark); }
-  .rsvp-section-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--brown); opacity: 0.7; font-weight: 600; margin-bottom: 8px; }
-  .rsvp-evstats { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
-  .rsvp-evstat-card { background: white; border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
-  .rsvp-evstat-name { font-size: 14px; font-weight: 600; color: var(--charcoal); }
-  .rsvp-evstat-time { font-size: 11px; color: var(--brown); opacity: 0.6; font-weight: 400; margin-left: 6px; }
-  .rsvp-evstat-nums { display: flex; gap: 14px; margin-top: 10px; }
-  .rsvp-evstat-num { font-family: 'Cormorant Garamond', serif; font-size: 26px; line-height: 1; }
-  .rsvp-evstat-num.green { color: var(--green); }
-  .rsvp-evstat-num.red { color: var(--red); }
-  .rsvp-evstat-num.gold { color: var(--gold); }
-  .rsvp-evstat-numlabel { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--brown); opacity: 0.6; margin-top: 3px; }
-  .rsvp-evstat-meals { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
-
-  /* Manual per-event attendance editor inside the edit panel */
-  .rsvp-event-edit { grid-column: 1 / -1; border-top: 1px dashed rgba(201,168,76,0.3); padding-top: 10px; }
-  .rsvp-event-edit-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; flex-wrap: wrap; }
-  .rsvp-event-edit-name { flex: 1; min-width: 110px; font-size: 13px; color: var(--charcoal); }
-
-  @media (max-width: 640px) {
-    .rsvp-stats-grid { grid-template-columns: repeat(2, 1fr); }
-    .rsvp-meal-col { display: none; }
-    .rsvp-edit-panel { grid-template-columns: 1fr; }
-    /* Stack actions below name+badge so the name gets full width */
-    .rsvp-row-main { flex-wrap: wrap; padding: 10px 14px; gap: 8px; }
-    .rsvp-name-col { flex: 1 1 auto; min-width: 0; }
-    .rsvp-row-actions {
-      flex: 0 0 100%;
-      justify-content: flex-end;
-      padding-top: 8px;
-      border-top: 1px solid rgba(201,168,76,0.08);
-    }
-  }
-`;
-
 export default function RsvpTab({
   guests, wedding = null, onUpdate, onDelete, onBulkDelete, showToast,
   enableSmartRsvp = false, events = [], eventRsvps = [], primaryMealEventId = null,
-  onSetInvited, onBulkInvite, onSetEventResponse,
+  onMarkInvitationsSent, invitationLogReady = true, onSetEventResponse,
   duplicates = [], onMergeGuests, onDismissDuplicate,
 }) {
   const [search, setSearch] = useState("");
@@ -154,15 +52,16 @@ export default function RsvpTab({
   // primaries (the invitations); headcount counts every confirmed body.
   const primaries = guests.filter((g) => !g.primary_guest_id);
 
-  // Per-guest event targeting (#78, Phase 4). Only primaries are targeted;
-  // plus-ones inherit their primary's invited events at submit time.
   const activeEvents = (events || []).filter((e) => e.is_active !== false);
-  const inviteSet = buildInviteSet(eventRsvps);
-  const showTargeting = enableSmartRsvp && activeEvents.length > 0 && onSetInvited && onBulkInvite;
+  // Every guest's answer per event, from their RSVP details.
+  const answers = enableSmartRsvp ? eventAnswers(guests, events, eventRsvps, primaryMealEventId) : new Map();
 
   // Per-event stats + the meal-event misconfiguration warning (#78, Phase 6).
   const showEventStats = enableSmartRsvp && activeEvents.length > 0;
-  const eventStats = showEventStats ? aggregateEventStats(activeEvents, eventRsvps) : [];
+  const eventStats = showEventStats ? aggregateEventStats(activeEvents, answers) : [];
+  const servesMeal = (ev) => !!ev && (ev.requires_meal || ev.id === primaryMealEventId);
+  // One set of meal numbers: the event cards own them once an event has a meal.
+  const eventsOwnMeals = showEventStats && activeEvents.some(servesMeal);
   const mealEventMissing = enableSmartRsvp
     && activeEvents.some((e) => e.requires_meal)
     && !primaryMealEventId;
@@ -184,24 +83,15 @@ export default function RsvpTab({
     return acc;
   }, {});
 
-  // The editing guest's invited events + their current per-event answer (Phase 6).
-  // Plus-ones inherit their primary's invited set, so resolve eligibility against
-  // the owning primary (a plus-one may not have its own row for a later-added event).
-  const guestEventRows = (g) => {
-    const ownerId = g.primary_guest_id || g.id;
-    return activeEvents
-      .filter((ev) => inviteSet.has(inviteKey(ownerId, ev.id)))
-      .map((ev) => {
-        const row = eventRsvps.find((r) => r.guest_id === g.id && r.event_id === ev.id);
-        return { ev, status: row?.status || "pending", meal: row?.meal_choice || "" };
-      });
-  };
+  const eventRowsFor = (g) => (onSetEventResponse && answers.get(g.id)) || [];
 
   const filtered = guests
     .filter((g) => guestNameMatches(g, search))
-    .filter((g) => statusFilter === "all" || g.rsvp_status === statusFilter)
+    // Keep the row being edited: an event answer can move it out of the filter.
+    .filter((g) => statusFilter === "all" || g.rsvp_status === statusFilter || g.id === editingId)
     .filter((g) => partyFilter === "all" || (g.party || "") === partyFilter)
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort(byParty(guests));
+  const shownIds = new Set(filtered.map((g) => g.id));
 
   // Multi-select deletion (#178). Derived, not stored: the 5s poll can drop a
   // row out from under a live selection, and a stale id would inflate the
@@ -253,19 +143,8 @@ export default function RsvpTab({
   };
 
   const saveEdit = async (g) => {
-    const patch = {
-      rsvp_status: editForm.rsvp_status,
-      meal_choice: editForm.meal_choice,
-      dietary_notes: editForm.dietary_notes,
-      relationship_group: editForm.relationship_group,
-      friend_subgroup: editForm.relationship_group === "friends" ? editForm.friend_subgroup : "",
-      party: editForm.party,
-      email: editForm.email.trim(),
-      wants_to_speak: editForm.wants_to_speak,
-    };
-    if (editForm.rsvp_status !== (g.rsvp_status || "pending")) {
-      patch.rsvp_at = new Date().toISOString();
-    }
+    const locks = rsvpFieldLocks(eventRowsFor(g), primaryMealEventId);
+    const patch = rsvpEditPatch(editForm, g, locks);
     setSavingId(g.id);
     try {
       const ok = await onUpdate(g.id, patch);
@@ -313,7 +192,6 @@ export default function RsvpTab({
 
   return (
     <>
-      <style>{styles}</style>
       <div className="rsvp-tab">
         {/* Open-RSVP near-duplicates awaiting the couple's decision. Renders
             nothing when there are none, which is the normal state. */}
@@ -326,14 +204,12 @@ export default function RsvpTab({
           onDismiss={onDismissDuplicate}
         />
 
-        {/* Per-guest event targeting (#78) */}
-        {showTargeting && (
-          <EventTargeting
-            primaries={primaries}
-            events={activeEvents}
-            inviteSet={inviteSet}
-            onSetInvited={onSetInvited}
-            onBulkInvite={onBulkInvite}
+        {/* A record of who has been sent an invitation; no effect on RSVPs or counts */}
+        {onMarkInvitationsSent && (
+          <InvitationLog
+            guests={primaries}
+            available={invitationLogReady}
+            onMarkSent={onMarkInvitationsSent}
           />
         )}
 
@@ -359,6 +235,9 @@ export default function RsvpTab({
                       {s.name || "Untitled"}
                       {ev?.start_time && <span className="rsvp-evstat-time">{String(ev.start_time).slice(0, 5)}</span>}
                     </div>
+                    {ev?.audience_groups?.length > 0 && (
+                      <div className="rsvp-evstat-base">Asked: {ev.audience_groups.join(", ")}</div>
+                    )}
                     <div className="rsvp-evstat-nums">
                       <div>
                         <div className="rsvp-evstat-num green">{s.confirmed}</div>
@@ -373,11 +252,12 @@ export default function RsvpTab({
                         <div className="rsvp-evstat-numlabel">Pending</div>
                       </div>
                     </div>
-                    {ev?.requires_meal && Object.keys(s.mealCounts).length > 0 && (
+                    {servesMeal(ev) && s.confirmed > 0 && (
                       <div className="rsvp-evstat-meals">
                         {Object.entries(s.mealCounts).map(([m, c]) => (
                           <span key={m} className="rsvp-meal-chip">{m}: {c}</span>
                         ))}
+                        {s.mealsNotSet > 0 && <span className="rsvp-meal-chip">Not set: {s.mealsNotSet}</span>}
                       </div>
                     )}
                   </div>
@@ -397,7 +277,7 @@ export default function RsvpTab({
             <div className="rsvp-stat-big green">{confirmed.length}</div>
             <div className="rsvp-stat-label">Confirmed</div>
             <div className="rsvp-stat-sub">Headcount: {headcount}</div>
-            {Object.keys(mealCounts).length > 0 && (
+            {!eventsOwnMeals && Object.keys(mealCounts).length > 0 && (
               <div className="rsvp-meal-row">
                 {Object.entries(mealCounts).map(([m, c]) => (
                   <span key={m} className="rsvp-meal-chip">
@@ -505,7 +385,7 @@ export default function RsvpTab({
         </div>
 
         {/* Bulk actions (#178) — only once something is ticked, and only if
-            the parent can act on it. Same idiom as showTargeting above: gate
+            the parent can act on it. Gate
             the UI on the callback rather than defaulting it to a no-op, so a
             caller that forgets it gets no button instead of a dead one. */}
         {selected.size > 0 && onBulkDelete && (
@@ -535,8 +415,16 @@ export default function RsvpTab({
           {filtered.length === 0 ? (
             <div className="rsvp-empty">No guests match this filter</div>
           ) : (
-            filtered.map((g) => (
-              <div key={g.id} className={selected.has(g.id) ? "rsvp-row selected" : "rsvp-row"}>
+            filtered.map((g) => {
+              const evRows = editingId === g.id ? eventRowsFor(g) : [];
+              const locks = rsvpFieldLocks(evRows, primaryMealEventId);
+              const rowClass = [
+                "rsvp-row",
+                shownIds.has(g.primary_guest_id) && "rsvp-row-additional",
+                selected.has(g.id) && "selected",
+              ].filter(Boolean).join(" ");
+              return (
+              <div key={g.id} className={rowClass}>
                 <div className="rsvp-row-main">
                   <input
                     type="checkbox"
@@ -628,7 +516,8 @@ export default function RsvpTab({
                       <label className="rsvp-edit-label">RSVP Status</label>
                       <select
                         className="rsvp-edit-select"
-                        value={editForm.rsvp_status}
+                        value={locks.status ? g.rsvp_status || "pending" : editForm.rsvp_status}
+                        disabled={locks.status}
                         onChange={(e) =>
                           setEditForm({ ...editForm, rsvp_status: e.target.value })
                         }
@@ -637,22 +526,25 @@ export default function RsvpTab({
                         <option value="confirmed">Confirmed</option>
                         <option value="declined">Declined</option>
                       </select>
+                      {locks.status && <span className="rsvp-edit-hint">Set by the event answers below</span>}
                     </div>
                     <div className="rsvp-edit-group">
                       <label className="rsvp-edit-label">Meal Choice</label>
                       <select
                         className="rsvp-edit-select"
-                        value={editForm.meal_choice}
+                        value={locks.meal ? g.meal_choice || "" : editForm.meal_choice}
+                        disabled={locks.meal}
                         onChange={(e) =>
                           setEditForm({ ...editForm, meal_choice: e.target.value })
                         }
                       >
-                        {MEAL_OPTIONS.map((m) => (
+                        {["", ...mealOptions(wedding?.meal_options, g.meal_choice)].map((m) => (
                           <option key={m} value={m}>
                             {m || "Not set"}
                           </option>
                         ))}
                       </select>
+                      {locks.meal && <span className="rsvp-edit-hint">Set by the meal event below</span>}
                     </div>
                     <div className="rsvp-edit-group">
                       <label className="rsvp-edit-label">Email</label>
@@ -670,12 +562,14 @@ export default function RsvpTab({
                       <label className="rsvp-edit-label">Dietary Notes</label>
                       <input
                         className="rsvp-edit-input"
-                        value={editForm.dietary_notes}
+                        value={locks.meal ? g.dietary_notes || "" : editForm.dietary_notes}
+                        disabled={locks.meal}
                         onChange={(e) =>
                           setEditForm({ ...editForm, dietary_notes: e.target.value })
                         }
                         placeholder="e.g. No pork, Halal…"
                       />
+                      {locks.meal && <span className="rsvp-edit-hint">Set by the meal event below</span>}
                     </div>
                     <div className="rsvp-edit-group">
                       <label className="rsvp-edit-label">Side</label>
@@ -738,14 +632,18 @@ export default function RsvpTab({
 
                     {/* Manual per-event attendance (#78, Phase 6). Writes immediately;
                         the derived RSVP status/meal above follow via the mirror trigger. */}
-                    {enableSmartRsvp && onSetEventResponse && guestEventRows(g).length > 0 && (
+                    {evRows.length > 0 && (
                       <div className="rsvp-event-edit">
                         <label className="rsvp-edit-label">Per-event attendance</label>
-                        {guestEventRows(g).map(({ ev, status, meal }) => (
+                        <div className="rsvp-edit-hint">Changes here save straight away.</div>
+                        {evRows.map(({ ev, status, meal, dietary }) => (
                           <div key={ev.id} className="rsvp-event-edit-row">
-                            <span className="rsvp-event-edit-name">{ev.name || "Untitled"}</span>
+                            <span className="rsvp-event-edit-name">
+                              {ev.name || "Untitled"}{ev.is_active === false && " (hidden)"}
+                            </span>
                             <select
                               className="rsvp-edit-select"
+                              aria-label={`${ev.name || "Untitled"} attendance`}
                               value={status}
                               onChange={(e) => {
                                 const next = e.target.value;
@@ -758,16 +656,30 @@ export default function RsvpTab({
                               <option value="confirmed">Confirmed</option>
                               <option value="declined">Declined</option>
                             </select>
-                            {ev.requires_meal && status === "confirmed" && (
+                            {(ev.requires_meal || ev.id === primaryMealEventId) && status === "confirmed" && (
                               <select
                                 className="rsvp-edit-select"
+                                aria-label={`${ev.name || "Untitled"} meal`}
                                 value={meal}
                                 onChange={(e) => onSetEventResponse(g, ev.id, { meal_choice: e.target.value })}
                               >
-                                {MEAL_OPTIONS.map((m) => (
+                                {["", ...mealOptions(wedding?.meal_options, meal)].map((m) => (
                                   <option key={m} value={m}>{m || "Not set"}</option>
                                 ))}
                               </select>
+                            )}
+                            {(ev.id === primaryMealEventId || (ev.requires_meal && status === "confirmed")) && (
+                              <input
+                                className="rsvp-edit-input rsvp-event-edit-diet"
+                                aria-label={`${ev.name || "Untitled"} dietary notes`}
+                                placeholder="Dietary notes, e.g. No pork, Halal…"
+                                maxLength={MAX_NOTES}
+                                defaultValue={dietary}
+                                onBlur={(e) => {
+                                  const next = cleanNotes(e.target.value);
+                                  if (next !== dietary) onSetEventResponse(g, ev.id, { dietary_notes: next });
+                                }}
+                              />
                             )}
                           </div>
                         ))}
@@ -792,7 +704,8 @@ export default function RsvpTab({
                   </div>
                 )}
               </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>

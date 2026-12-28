@@ -172,11 +172,13 @@ export default {
   "rsvp.confirm.yesMsg": "您的回覆已確認。{couple} 迫不及待想與您一同慶祝。",
   "rsvp.confirm.noMsg": "感謝您的告知。{couple} 會想念您。",
   "rsvp.confirm.addToCalendar": "加入行事曆",
+  "rsvp.confirm.visitSite": "瀏覽我們的婚禮網站",
 
   "rsvp.err.nameSelect": "請在上方輸入您的名字並從清單中選擇。",
   "rsvp.err.nameEnter": "請輸入您的名字。",
   "rsvp.err.attendingSelect": "請選擇您是否出席。",
   "rsvp.err.answerAllEvents": "請為每項活動選擇是否出席。",
+  "rsvp.err.noEventChosen": "您選擇了出席，但所有活動都選了無法出席。請至少選擇一項要出席的活動，或更改您的出席回覆。",
   "rsvp.err.emailInvalid": "請輸入有效的電子郵件地址。",
   "rsvp.err.pinRequired": "請輸入邀請函上的回覆密碼。",
   "rsvp.err.pinInvalid": "密碼不正確 — 請核對您的邀請函。",
