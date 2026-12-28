@@ -28,7 +28,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - *Save wedding page* stays in view while you scroll, and shows when there are unsaved changes.
 - Escape closes Wedding Setup.
-- **RSVP tab:** each guest row shows Invite and Edit; Link, QR and Delete are under **More**.
+- **RSVP tab:** each guest row shows Invite and Edit; Link, QR and Delete are under **More**. The guest's email is no longer in the row; it is still under **Edit**.
 - **D-Day guest list:** search stays in view while scrolling, and import, add, backup, edit and delete appear after tapping **Manage guests**.
 - **On phones** the admin header and RSVP totals are more compact, so the guest list starts higher up.
 - Refreshing the admin page returns to the tab you were on. The tabs share one icon style, and a shadow shows when there are more to swipe to.

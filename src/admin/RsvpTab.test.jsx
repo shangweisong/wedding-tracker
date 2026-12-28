@@ -53,6 +53,15 @@ describe("meal choice", () => {
   });
 });
 
+describe("guest details", () => {
+  it("leaves the email out of the row but keeps it under Edit", () => {
+    render(<RsvpTab guests={[guest("a", "Amy", { party: "bride", dietary_notes: "No nuts", email: "amy@example.com" })]} />);
+    expect(screen.getByText("bride side · No nuts")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByLabelText("Email").value).toBe("amy@example.com");
+  });
+});
+
 describe("row buttons", () => {
   it("keeps Link, QR and Delete under More, one row at a time", () => {
     const onDelete = vi.fn();

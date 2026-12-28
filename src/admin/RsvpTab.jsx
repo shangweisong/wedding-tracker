@@ -453,7 +453,6 @@ export default function RsvpTab({
                             childCount[g.id] ? `+${childCount[g.id]} guest${childCount[g.id] > 1 ? "s" : ""}` : null,
                             g.wants_to_speak === "yes" ? "🎤 speech" : null,
                             g.dietary_notes?.trim() || null,
-                            g.email?.trim() || null,
                           ]
                             .filter(Boolean)
                             .join(" · ")}
