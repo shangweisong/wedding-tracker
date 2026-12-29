@@ -10,7 +10,7 @@
   --warm-white: #f5f0e8;
   --gold: #c9a84c;
   --gold-light: #e8d5a3;
-  --gold-dark: #a07830;
+  --gold-dark: #8a6526;
   --charcoal: #2c2416;
   --brown: #5c4a2a;
   --red: #c0392b;
@@ -26,4 +26,27 @@ body {
   font-family: 'DM Sans', sans-serif;
   background: var(--cream);
   color: var(--charcoal);
+}
+
+/* iPhones zoom the whole page in when a field's text is under 16px. */
+@media (pointer: coarse) {
+  input:not(.pay-amount-input, [type="checkbox"], [type="radio"]), select, textarea { font-size: 16px !important; }
+}
+
+/* Many fields drop the browser's own outline; keyboard users still need one. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--gold-dark) !important; outline-offset: 2px;
+}
+:where(input, select, textarea):focus-visible { outline-offset: -1px; }
+:where(.header, .view-tabs, .pin-screen, .pay-screen, .wp-hero, .wp-cta) :where(a, button, input):focus-visible {
+  outline-color: var(--gold-light) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -4,7 +4,6 @@ import {
   AWARD_DEFS,
   MAX_PINNED_WISHES,
   truncateQuote,
-  buildKeepsakeHtml,
 } from './wishesWrapped.js';
 import { downloadWrappedPng } from './drawWrappedCard.js';
 import { supabase, isDemoMode } from '../lib/supabase.js';
@@ -236,12 +235,6 @@ export default function WishesWrappedTab({ guests, wedding }) {
     }
   };
 
-  const openPresentation = () => {
-    if (!wrappedData) return;
-    writeSession(wrappedData);
-    window.open('/wishes-wrapped', '_blank', 'noopener,noreferrer');
-  };
-
   const handleDownloadPng = async (format) => {
     if (!wrappedData || exporting) return;
     setExporting(format);
@@ -250,16 +243,6 @@ export default function WishesWrappedTab({ guests, wedding }) {
     } finally {
       setExporting('');
     }
-  };
-
-  const openPrintableKeepsake = () => {
-    if (!wrappedData) return;
-    const html = buildKeepsakeHtml({ wrapped: wrappedData, wedding, aiSummary });
-    const win = window.open('', '_blank', 'noopener,noreferrer');
-    if (!win) return;
-    win.document.open();
-    win.document.write(html);
-    win.document.close();
   };
 
   if (rawWishers.length === 0 && declinedWithWishes.length === 0) {
@@ -297,9 +280,10 @@ export default function WishesWrappedTab({ guests, wedding }) {
             {generated ? '↺ Re-roll & Reset' : '✨ Generate Wrapped'}
           </button>
           {wrappedData && (
-            <button className="btn btn-gold" onClick={openPresentation}>
+            // Links, not window.open: blockers can stop a tab opened by script without a word.
+            <a className="btn btn-gold" href="/wishes-wrapped" target="_blank" rel="noopener noreferrer" onClick={() => writeSession(wrappedData)}>
               ▶ Open Presentation
-            </button>
+            </a>
           )}
         </div>
       </div>
@@ -307,7 +291,7 @@ export default function WishesWrappedTab({ guests, wedding }) {
       {/* Opt-in declined wishes toggle (#118) */}
       {declinedWithWishes.length > 0 && (
         <div className="wwt-card" style={{ padding: '12px 18px' }}>
-          <label className="wwt-row" style={{ cursor: 'pointer', fontSize: '13px', color: 'var(--brown)' }}>
+          <label className="wwt-declined-toggle">
             <input
               type="checkbox"
               checked={includeDeclined}
@@ -316,7 +300,7 @@ export default function WishesWrappedTab({ guests, wedding }) {
             />
             <span>
               Include {declinedWithWishes.length} wish{declinedWithWishes.length !== 1 ? 'es' : ''} from guests who couldn&apos;t attend
-              <span style={{ opacity: 0.65 }}> (kept out of Hall of Silence &amp; attendance %)</span>
+              <span> (kept out of Hall of Silence &amp; attendance %)</span>
             </span>
           </label>
         </div>
@@ -329,7 +313,7 @@ export default function WishesWrappedTab({ guests, wedding }) {
           <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '20px', marginBottom: '8px' }}>
             Ready to generate your Wrapped
           </div>
-          <div style={{ fontSize: '13px', opacity: 0.65 }}>
+          <div style={{ fontSize: '13px' }}>
             Click &ldquo;Generate Wrapped&rdquo; to analyse {rawWishers.length} guest {rawWishers.length === 1 ? 'message' : 'messages'}
           </div>
         </div>
@@ -347,6 +331,8 @@ export default function WishesWrappedTab({ guests, wedding }) {
                 ].map(({ key, label, desc }) => (
                   <button
                     key={key}
+                    type="button"
+                    aria-pressed={theme === key}
                     className={`wwt-theme-btn ${theme === key ? 'active' : ''}`}
                     onClick={() => setTheme(key)}
                   >
@@ -360,6 +346,8 @@ export default function WishesWrappedTab({ guests, wedding }) {
                 {SPEED_OPTIONS.map(({ label, value }) => (
                   <button
                     key={label}
+                    type="button"
+                    aria-pressed={speedMultiplier === value}
                     className={`wwt-mini-btn ${speedMultiplier === value ? 'active' : ''}`}
                     onClick={() => setSpeedMultiplier(value)}
                   >
@@ -376,12 +364,14 @@ export default function WishesWrappedTab({ guests, wedding }) {
               <span className="wwt-label">Slides to present (live-syncs to open projector tab)</span>
               <div className="wwt-row" style={{ gap: '6px' }}>
                 <button
+                  type="button"
                   className="wwt-mini-btn"
                   onClick={() => setEnabledSlides(new Set(SLIDE_TOGGLES.filter((s) => s.check(wrappedData, aiSummary)).map((s) => s.key)))}
                 >
                   All
                 </button>
                 <button
+                  type="button"
                   className="wwt-mini-btn"
                   onClick={() => setEnabledSlides(new Set())}
                 >
@@ -396,6 +386,8 @@ export default function WishesWrappedTab({ guests, wedding }) {
                 return (
                   <button
                     key={key}
+                    type="button"
+                    aria-pressed={enabled}
                     className={`wwt-pill ${enabled ? 'active' : ''}`}
                     onClick={() => toggleSlide(key)}
                   >
@@ -446,9 +438,9 @@ export default function WishesWrappedTab({ guests, wedding }) {
                 <button className="wwt-mini-btn" disabled={!!exporting} onClick={() => handleDownloadPng('slide')}>
                   {exporting === 'slide' ? 'Drawing…' : '🖥️ Slide PNG (16:9)'}
                 </button>
-                <button className="wwt-mini-btn" onClick={openPrintableKeepsake}>
+                <a className="wwt-mini-btn" href="/wishes-keepsake" target="_blank" rel="noopener noreferrer" onClick={() => writeSession(wrappedData)}>
                   📖 Keepsake PDF
-                </button>
+                </a>
               </div>
             </div>
           </div>
@@ -478,7 +470,7 @@ export default function WishesWrappedTab({ guests, wedding }) {
                 </div>
               </div>
             ) : (
-              <div style={{ fontSize: '12px', color: 'var(--brown)', opacity: 0.65 }}>
+              <div style={{ fontSize: '12px', color: 'var(--brown)', opacity: 0.8 }}>
                 Synthesize all curated wishes into a Spotify-Wrapped-style headline and 3 recurring themes using your configured AI provider.
               </div>
             )}
@@ -499,12 +491,13 @@ export default function WishesWrappedTab({ guests, wedding }) {
                     <button
                       key={key}
                       type="button"
+                      aria-pressed={on}
                       className={`wwt-award-item ${on ? '' : 'off'}`}
                       onClick={() => toggleAward(key)}
                     >
                       <div className="wwt-award-top">
                         <span>{icon} {title}</span>
-                        <span>{on ? '✓ Shown' : '○ Hidden'}</span>
+                        <span className="wwt-award-status">{on ? '✓ Shown' : '○ Hidden'}</span>
                       </div>
                       <div className="wwt-award-winner">{award.guest.name}</div>
                       <div style={{ fontSize: '12px', color: 'var(--gold-dark)' }}>
@@ -543,7 +536,7 @@ export default function WishesWrappedTab({ guests, wedding }) {
                 </div>
               </div>
               {wrappedData.silentGuests.length === 0 ? (
-                <div style={{ fontSize: '12px', color: 'var(--brown)', opacity: 0.6 }}>
+                <div style={{ fontSize: '12px', color: 'var(--brown)', opacity: 0.8 }}>
                   No guests selected — pick someone above or click Re-roll.
                 </div>
               ) : (

@@ -95,4 +95,17 @@ describe("WishesWrappedTab", () => {
     session = JSON.parse(localStorage.getItem("wishesWrappedSession"));
     expect(session.wrapped.totalWishes).toBe(2);
   });
+
+  it("opens the presentation and keepsake as plain links, which blockers leave alone", () => {
+    render(<WishesWrappedTab guests={SAMPLE_GUESTS} wedding={WEDDING} />);
+    fireEvent.click(screen.getAllByRole("button", { name: /Generate Wrapped/ })[0]);
+    for (const [name, href] of [[/Open Presentation/, "/wishes-wrapped"], [/Keepsake PDF/, "/wishes-keepsake"]]) {
+      const link = screen.getByRole("link", { name });
+      expect([link.getAttribute("href"), link.target]).toEqual([href, "_blank"]);
+      link.addEventListener("click", (e) => e.preventDefault());
+      localStorage.clear();
+      fireEvent.click(link);
+      expect(JSON.parse(localStorage.getItem("wishesWrappedSession")).wrapped.totalWishes).toBe(2);
+    }
+  });
 });

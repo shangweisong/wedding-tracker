@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { sb, isDemoMode } from "../lib/supabase.js";
 import { LOCALES, useLocale } from "../i18n/index.jsx";
 import { localizeWedding, TRANSLATABLE_FIELDS } from "../i18n/content.js";
@@ -7,6 +7,7 @@ import { localizeEvents } from "../lib/eventLocalize.js";
 import { sanitizeThemeTokens, isCompleteThemeTokens, themeTokenStyle } from "../lib/themeTokens.js";
 import { normalizeSectionPhotos } from "../lib/sectionPhotos.js";
 import { normalizeFocalPoint } from "../lib/heroFocalPoint.js";
+import { showsGiftLink } from "../lib/giftLink.js";
 import { coupleName, coupleParts } from "../lib/coupleName.js";
 import { getMealType } from "../lib/mealType.js";
 import LanguageSwitcher from "../i18n/LanguageSwitcher.jsx";
@@ -159,6 +160,7 @@ export default function WeddingPage() {
   }
 
   const { slug } = useParams();
+  const { pathname, search } = useLocation();
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
 
@@ -542,6 +544,10 @@ export default function WeddingPage() {
             )}
             <a className="wp-cta-btn" href={rsvpHref}>{t("wedding.ctaWaiting", { couple: coupleNames })}</a>
           </section>
+
+          {showsGiftLink() && (
+            <Link className="wp-gift" to="/pay" state={{ back: pathname + search }}>{t("common.sendGift")}</Link>
+          )}
 
         </div>
       </div>

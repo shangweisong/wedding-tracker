@@ -264,10 +264,13 @@ describe("meal options and speech question", () => {
     return rpcMock.mock.calls.find(([fn]) => fn === "submit_rsvp")[1];
   };
 
-  it("offers the couple's meals and sends the one chosen", async () => {
+  it("offers the couple's meals as accessible radio buttons and sends the one chosen", async () => {
     const container = await open({ meal_options: "Chicken, Fish" }, {});
     await waitFor(() => expect(meals(container)).toEqual(["Chicken", "Fish"]));
-    fireEvent.click(screen.getByText("Fish"));
+    const fishRadio = screen.getByRole("radio", { name: "Fish" });
+    expect(fishRadio.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(fishRadio);
+    expect(fishRadio.getAttribute("aria-checked")).toBe("true");
     expect((await submit(container)).p_meal_choice).toBe("Fish");
   });
 
@@ -280,5 +283,78 @@ describe("meal options and speech question", () => {
     const family = await open(config, { relationship_group: "family", wants_to_speak: "yes" });
     expect(screen.getByText(/speech/i)).toBeTruthy();
     expect((await submit(family)).p_wants_to_speak).toBe("yes");
+  });
+});
+
+describe("errors shown where the problem is", () => {
+  const EVENTS = [{ id: "rom", name: "ROM", audience_groups: [] }, { id: "lunch", name: "Lunch", audience_groups: [] }];
+  const answers = (over = {}) => (fn) => {
+    const value = {
+      get_wedding_config: [{ bride_name: "A", groom_name: "B", rsvp_locked: false, enable_smart_rsvp: true }],
+      get_guest_by_rsvp_token: [{ name: "Cai", email: "", rsvp_status: "pending", invited_events: EVENTS, event_responses: [] }],
+      ...over,
+    }[fn];
+    return value instanceof Error ? Promise.reject(value) : Promise.resolve(value ?? []);
+  };
+  const open = async (over) => {
+    rpcMock.mockReset();
+    rpcMock.mockImplementation(answers(over));
+    renderRsvp();
+    await waitFor(() => expect(screen.getByDisplayValue("Cai")).toBeTruthy());
+  };
+  const confirm = () => fireEvent.click(document.querySelector(".rsvp-submit"));
+  const card = (name) => [...document.querySelectorAll(".rsvp-event-card")].find((c) => c.textContent.includes(name));
+  const yes = (el) => fireEvent.click(el.querySelector("button"));
+
+  it("walks through attending, the first unanswered event, then the email", async () => {
+    await open();
+    confirm();
+    const attending = document.querySelector(".attend-btns").closest(".rsvp-field");
+    expect(attending.contains(screen.getByRole("alert"))).toBe(true);
+    expect(attending.contains(document.activeElement)).toBe(true);
+
+    yes(attending);
+    expect(screen.queryByRole("alert")).toBeNull();
+    yes(card("ROM"));
+    confirm();
+    expect(card("Lunch").contains(screen.getByRole("alert"))).toBe(true);
+
+    yes(card("Lunch"));
+    confirm();
+    expect(document.activeElement.type).toBe("email");
+    expect(rpcMock).not.toHaveBeenCalledWith("submit_rsvp_events", expect.anything());
+  });
+
+  it("points out a mistyped email when declining, but doesn't require one", async () => {
+    await open();
+    fireEvent.click(document.querySelector(".attend-btn.no"));
+    const email = document.querySelector('input[type="email"]');
+    fireEvent.change(email, { target: { value: "cai@" } });
+    confirm();
+    expect(screen.getByRole("alert").textContent).toMatch(/valid email/i);
+    fireEvent.change(email, { target: { value: "" } });
+    confirm();
+    await waitFor(() => expect(rpcMock).toHaveBeenCalledWith("submit_rsvp_events", expect.anything()));
+  });
+
+  it("shows a failed send beside the button", async () => {
+    await open({ submit_rsvp_events: new Error("Failed to fetch") });
+    fireEvent.click(document.querySelector(".attend-btn.no"));
+    confirm();
+    const alert = await screen.findByRole("alert");
+    expect(document.querySelector(".rsvp-submit-wrap").contains(alert)).toBe(true);
+  });
+
+  it("says a name search failed, and retries it", async () => {
+    rpcMock.mockReset();
+    rpcMock.mockImplementation(answers({ find_guest_by_name: new Error("Failed to fetch") }));
+    renderRsvp("/rsvp");
+    fireEvent.change(await screen.findByPlaceholderText(/name/i), { target: { value: "Cai" } });
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(screen.queryByText(/No match found/)).toBeNull();
+    rpcMock.mockImplementation(answers({ find_guest_by_name: [{ id: "1", name: "Cai Tan" }] }));
+    fireEvent.click(retry);
+    expect(await screen.findByText("Cai Tan")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });

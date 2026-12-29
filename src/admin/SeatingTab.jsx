@@ -660,7 +660,7 @@ export default function SeatingTab({ guests, onUpdate, onResetSeating, showToast
                   />
                 </div>
               </div>
-              <p style={{ fontSize: 12, color: "var(--brown)", opacity: 0.65, margin: 0 }}>
+              <p style={{ fontSize: 12, color: "var(--brown)", opacity: 0.8, margin: 0 }}>
                 Will create tables numbered{" "}
                 <strong>{nextTableNumbers(Math.max(1, Math.min(50, bulkCount))).join(", ")}</strong>
                 {" "}(skipping any that already exist). You can rename them after.

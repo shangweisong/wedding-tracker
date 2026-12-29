@@ -33,15 +33,15 @@
   margin-bottom: 4px;
 }
 .rs-page-subtitle {
-  font-size: 11px;
-  color: rgba(255,255,255,0.35);
+  font-size: 12px;
+  color: rgba(255,255,255,0.65);
   text-transform: uppercase;
   letter-spacing: 0.15em;
   margin-bottom: 10px;
 }
 .rs-page-meta {
   font-size: 13px;
-  color: rgba(255,255,255,0.45);
+  color: rgba(255,255,255,0.65);
 }
 
 .rs-page-content {
@@ -117,15 +117,15 @@
 }
 
 .rs-tl-meta {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--brown);
-  opacity: 0.55;
+  opacity: 0.8;
 }
 
 .rs-tl-comments {
   font-size: 12px;
   color: var(--brown);
-  opacity: 0.5;
+  opacity: 0.8;
   font-style: italic;
   margin-top: 6px;
   white-space: pre-wrap;
@@ -145,7 +145,7 @@
   border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
-.rs-page-empty-text { font-size: 14px; opacity: 0.45; }
+.rs-page-empty-text { font-size: 14px; opacity: 0.8; }
 
 /* ── Footer ── */
 .rs-page-footer {
@@ -169,11 +169,11 @@
 .rs-not-found-text {
   font-size: 16px;
   color: var(--charcoal);
-  opacity: 0.45;
+  opacity: 0.8;
   font-family: 'Cormorant Garamond', serif;
 }
 
 @media (max-width: 480px) {
-  .rs-tl-time { width: 60px; font-size: 11px; padding: 16px 10px 16px 12px; }
+  .rs-tl-time { width: 60px; font-size: 12px; padding: 16px 10px 16px 12px; }
   .rs-tl-body { padding: 14px 16px 14px 8px; }
 }

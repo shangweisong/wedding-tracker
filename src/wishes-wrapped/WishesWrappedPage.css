@@ -40,7 +40,7 @@
 .ww-page.vibrant .ww-btn           { border-color: rgba(255,255,255,0.2); color: rgba(255,255,255,0.8); }
 .ww-page.vibrant .ww-btn:hover:not(:disabled) { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.5); }
 .ww-page.vibrant .ww-btn.active    { background: rgba(255,255,255,0.15); border-color: white; color: white; }
-.ww-page.vibrant .ww-counter       { color: rgba(255,255,255,0.45); }
+.ww-page.vibrant .ww-counter       { color: rgba(255,255,255,0.65); }
 .ww-page.vibrant .ww-sep           { background: rgba(255,255,255,0.14); }
 .ww-page.vibrant .ww-award-name   { font-family: 'DM Sans', sans-serif; font-weight: 700; }
 .ww-page.vibrant .ww-award-quote  { font-family: 'DM Sans', sans-serif; }

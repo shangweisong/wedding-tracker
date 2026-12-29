@@ -5,6 +5,7 @@ export default {
   // ── Shared ──────────────────────────────────────────────────────────────
   "common.selectOne": "選択してください…",
   "common.optional": "（任意）",
+  "common.sendGift": "PayNowでご祝儀を送る",
   "common.language": "言語",
 
   // ── Wedding page ────────────────────────────────────────────────────────
@@ -100,6 +101,8 @@ export default {
   "rsvp.name.clearAria": "名前の選択をクリア",
   "rsvp.searching": "検索中…",
   "rsvp.noMatch": "一致する名前が見つかりません — スペルをご確認いただくか、新郎新婦にご連絡ください",
+  "rsvp.searchFailed": "現在検索できません — 通信状況をご確認のうえ、もう一度お試しください。",
+  "rsvp.searchRetry": "再試行",
 
   // Open RSVP self-registration (#126)
   "rsvp.pin.label": "RSVP 暗証番号（PIN）",

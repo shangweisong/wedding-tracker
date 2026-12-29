@@ -64,7 +64,7 @@ export default function VendorCard({ vendor, onEdit, onDelete }) {
         )}
 
         {vendor.notes && (
-          <div style={{ fontSize: 12, color: "var(--brown)", opacity: 0.6, fontStyle: "italic" }}>
+          <div style={{ fontSize: 12, color: "var(--brown)", opacity: 0.8, fontStyle: "italic" }}>
             {vendor.notes}
           </div>
         )}

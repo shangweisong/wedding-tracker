@@ -18,7 +18,7 @@
 .wwt-subtitle {
   font-size: 13px;
   color: var(--brown);
-  opacity: 0.72;
+  opacity: 0.85;
   margin-top: 4px;
 }
 
@@ -48,11 +48,11 @@
 }
 
 .wwt-label {
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.13em;
   color: var(--brown);
-  opacity: 0.55;
+  opacity: 0.8;
 }
 
 .wwt-row {
@@ -84,7 +84,7 @@
 
 .wwt-theme-desc {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   opacity: 0.65;
   font-weight: 400;
   margin-top: 1px;
@@ -117,13 +117,14 @@
   border-radius: 6px;
   cursor: pointer;
   font-family: 'DM Sans', sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   border: 1px solid rgba(201,168,76,0.28);
   background: transparent;
   color: var(--brown);
   transition: all 0.15s;
 }
 
+a.wwt-mini-btn { text-decoration: none; }
 .wwt-mini-btn:hover { background: rgba(201,168,76,0.1); }
 .wwt-mini-btn.active { background: rgba(201,168,76,0.18); border-color: rgba(201,168,76,0.6); font-weight: 600; }
 .wwt-mini-btn.danger { color: var(--red); border-color: rgba(192,57,43,0.25); }
@@ -201,7 +202,7 @@
 }
 
 .wwt-award-item.off {
-  opacity: 0.45;
+  opacity: 0.8;
   background: rgba(0,0,0,0.02);
   border-style: dashed;
 }
@@ -210,11 +211,31 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
+  gap: 8px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--gold-dark);
   font-weight: 600;
+}
+
+.wwt-award-status {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.wwt-declined-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--brown);
+  line-height: 1.5;
+}
+.wwt-declined-toggle input {
+  margin-top: 3px;
+  flex-shrink: 0;
 }
 
 .wwt-award-winner {
@@ -273,7 +294,7 @@
 }
 
 .wwt-msg-row.excluded {
-  opacity: 0.45;
+  opacity: 0.8;
   background: rgba(0,0,0,0.02);
 }
 
@@ -327,4 +348,21 @@
   border: 2px dashed rgba(201,168,76,0.2);
   border-radius: 16px;
   color: var(--brown);
+}
+
+@media (max-width: 640px) {
+  .wwt-card { padding: 14px 14px; }
+  .wwt-msg-row {
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+  }
+  .wwt-msg-author { min-width: 0; }
+  .wwt-msg-actions {
+    width: 100%;
+    justify-content: flex-end;
+    padding-top: 2px;
+  }
+  .wwt-mini-btn { min-height: 36px; padding: 6px 12px; }
+  .wwt-pill { min-height: 36px; }
 }

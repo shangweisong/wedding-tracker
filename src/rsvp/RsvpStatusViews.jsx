@@ -1,6 +1,8 @@
+import { Link } from "react-router-dom";
 import { useLocale } from "../i18n/index.jsx";
 import { localizeWedding } from "../i18n/content.js";
 import { coupleName } from "../lib/coupleName.js";
+import { showsGiftLink } from "../lib/giftLink.js";
 import { publishedWeddingPath } from "../lib/invite.js";
 import { isDemoMode } from "../lib/supabase.js";
 import { calendarLinks } from "./buildIcs.js";
@@ -54,6 +56,9 @@ export function ConfirmationView({ name, attending, wedding, events, answers }) 
       )}
       {sitePath && (
         <a className="rsvp-confirm-site" href={sitePath}>{t("rsvp.confirm.visitSite")}</a>
+      )}
+      {showsGiftLink() && (
+        <Link className="rsvp-confirm-gift" to="/pay" state={{ back: sitePath }}>{t("common.sendGift")}</Link>
       )}
     </div>
   );

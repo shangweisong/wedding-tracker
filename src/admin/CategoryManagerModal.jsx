@@ -88,7 +88,7 @@ export default function CategoryManagerModal({ categories, vendors, onSave, onCl
               + Add category
             </button>
 
-            <p style={{ fontSize: 12, color: "var(--brown)", opacity: 0.55, margin: 0 }}>
+            <p style={{ fontSize: 12, color: "var(--brown)", opacity: 0.8, margin: 0 }}>
               Set cap to 0 to skip budget tracking for a category. Categories with
               existing vendors cannot be deleted.
             </p>

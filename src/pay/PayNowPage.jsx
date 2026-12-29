@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { buildPayNowPayload, normalizeMobile } from "../paynow.js";
 import { sb, isDemoMode, supabase } from "../lib/supabase.js";
 import { cleanName, cleanAmount, MAX_ANGBAO } from "../lib/validation.js";
 import { coupleName } from "../lib/coupleName.js";
+import { publishedWeddingPath } from "../lib/invite.js";
 import "./PayNowPage.css";
 
 // Public ang-bao page — intentionally no auth check. Extracted from AdminApp
@@ -29,10 +30,16 @@ const DEMO_WEDDING = {
   bride_name: "Siew Yong",
   groom_name: "Wei Ming",
   name_order: "bride_first",
+  slug: "siew-yong-and-wei-ming",
+  is_published: true,
 };
 
 export default function PayNowPage() {
   const navigate = useNavigate();
+  // Guest pages pass where they sent the guest from ("" hides the button).
+  // Direct QR scans have no state.back — send them to the published wedding page
+  // rather than the admin login at "/".
+  const stateBack = useLocation().state?.back;
   const [wedding, setWedding] = useState(isDemoMode ? DEMO_WEDDING : null);
   const [amountText, setAmountText] = useState("");
   const [guestName, setGuestName] = useState("");
@@ -64,6 +71,7 @@ export default function PayNowPage() {
     : "";
 
   const dbEnabled = !!supabase;
+  const sitePath = publishedWeddingPath(wedding);
 
   const submitReceipt = async () => {
     const nm = cleanName(guestName);
@@ -93,9 +101,9 @@ export default function PayNowPage() {
 
   return (
     <div className="pay-screen">
-      <div className="pay-logo">
+      <h1 className="pay-logo">
         {`♡ ${coupleName(wedding, { fallback: "Send a Gift" })}`}
-      </div>
+      </h1>
       <div className="pay-sub">PayNow · No app sign-in needed</div>
 
       <div className="pay-box">
@@ -106,12 +114,14 @@ export default function PayNowPage() {
           </div>
         ) : (
           <>
-            <div className="pay-label">Enter your gift amount</div>
+            <label className="pay-label" htmlFor="pay-amount-input">Enter your gift amount</label>
 
             <div className="pay-amount-wrap">
-              <span className="pay-currency">S$</span>
+              <span className="pay-currency" aria-hidden="true">S$</span>
               <input
+                id="pay-amount-input"
                 className="pay-amount-input"
+                aria-label="Gift amount in Singapore dollars"
                 type="number"
                 inputMode="decimal"
                 min="1"
@@ -131,7 +141,7 @@ export default function PayNowPage() {
               ))}
             </div>
 
-            <div className="pay-error">{tooLarge ? "That amount is too large." : ""}</div>
+            <div className="pay-error" role="alert">{tooLarge ? "That amount is too large." : ""}</div>
 
             {payload ? (
               <>
@@ -173,17 +183,19 @@ export default function PayNowPage() {
                     <input
                       className="pay-input"
                       type="text"
+                      aria-label="Your name"
                       placeholder="Your name (as on the guest list)"
                       value={guestName}
                       onChange={(e) => { setGuestName(e.target.value); setUploadError(""); }}
                     />
                     <input
                       className="pay-file"
+                      aria-label="Transfer receipt"
                       type="file"
                       accept="image/*,application/pdf"
                       onChange={(e) => { setReceiptFile(e.target.files?.[0] || null); setUploadError(""); }}
                     />
-                    <div className="pay-error">{uploadError}</div>
+                    <div className="pay-error" role="alert">{uploadError}</div>
                     <button
                       type="button"
                       className="pay-submit"
@@ -200,7 +212,13 @@ export default function PayNowPage() {
         )}
       </div>
 
-      <button className="pay-back" onClick={() => navigate("/")}>← Back</button>
+      {stateBack !== undefined ? (
+        stateBack ? <button type="button" className="pay-back" onClick={() => navigate(stateBack)}>← Back</button> : null
+      ) : sitePath ? (
+        <Link className="pay-back" to={sitePath}>← Back to wedding page</Link>
+      ) : (
+        <button type="button" className="pay-back" onClick={() => navigate("/")}>← Back</button>
+      )}
     </div>
   );
 }

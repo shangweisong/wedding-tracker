@@ -77,7 +77,7 @@ export function HeroPhotoSection({ heroUrl, onHeroUrlChange, heroFocalPoint, onH
               Remove photo
             </button>
           )}
-          <div style={{ fontSize: 11, color: "var(--brown)", opacity: 0.5, lineHeight: 1.4 }}>
+          <div style={{ fontSize: 12, color: "var(--brown)", opacity: 0.8, lineHeight: 1.4 }}>
             JPG or PNG · Max ~5MB · Requires Supabase storage bucket setup
           </div>
         </div>
@@ -250,7 +250,7 @@ export function PhotoGalleriesSection({ sectionPhotos, onSectionPhotosChange, sh
                   >
                     {galleryUploading === slot.key ? "Uploading…" : atMax ? "Max photos reached" : "Add photos"}
                   </button>
-                  <span style={{ fontSize: 11, color: "var(--brown)", opacity: 0.5 }}>
+                  <span style={{ fontSize: 12, color: "var(--brown)", opacity: 0.8 }}>
                     {g.photos.length} / {MAX_PHOTOS_PER_SLOT} photos
                   </span>
                 </div>

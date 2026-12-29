@@ -5,6 +5,7 @@ export default {
   // ── Shared ──────────────────────────────────────────────────────────────
   "common.selectOne": "請選擇…",
   "common.optional": "（選填）",
+  "common.sendGift": "透過 PayNow 送上賀禮",
   "common.language": "語言",
 
   // ── Wedding page ────────────────────────────────────────────────────────
@@ -100,6 +101,8 @@ export default {
   "rsvp.name.clearAria": "清除名字選擇",
   "rsvp.searching": "搜尋中…",
   "rsvp.noMatch": "找不到相符的名字 — 請檢查拼寫或聯絡新人",
+  "rsvp.searchFailed": "暫時無法搜尋 — 請檢查網路連線後再試一次。",
+  "rsvp.searchRetry": "重試",
 
   // Open RSVP self-registration (#126)
   "rsvp.pin.label": "回覆密碼 (PIN)",

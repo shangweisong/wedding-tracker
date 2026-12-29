@@ -5,6 +5,7 @@ export default {
   // ── Shared ──────────────────────────────────────────────────────────────
   "common.selectOne": "Pilih satu…",
   "common.optional": "(pilihan)",
+  "common.sendGift": "Hantar hadiah melalui PayNow",
   "common.language": "Bahasa",
 
   // ── Wedding page ────────────────────────────────────────────────────────
@@ -100,6 +101,8 @@ export default {
   "rsvp.name.clearAria": "Kosongkan pilihan nama",
   "rsvp.searching": "Mencari…",
   "rsvp.noMatch": "Tiada padanan dijumpai — semak ejaan atau hubungi pasangan pengantin",
+  "rsvp.searchFailed": "Carian tidak dapat dibuat sekarang — semak sambungan anda dan cuba lagi.",
+  "rsvp.searchRetry": "Cuba lagi",
 
   // Open RSVP self-registration (#126)
   "rsvp.pin.label": "PIN RSVP",

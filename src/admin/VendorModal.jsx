@@ -93,7 +93,7 @@ export default function VendorModal({ mode, vendor, categories, onSave, onClose 
             <div className="form-group" style={{ flex: 2 }}>
               <label className="form-label">
                 Contract total ($){" "}
-                <span style={{ fontWeight: 400, opacity: 0.6, fontSize: 11 }}>
+                <span style={{ fontWeight: 400, opacity: 0.6, fontSize: 12 }}>
                   — the agreed price with this vendor
                 </span>
               </label>
@@ -187,11 +187,11 @@ export default function VendorModal({ mode, vendor, categories, onSave, onClose 
               onClick={() => setShowArrival((v) => !v)}
               style={{
                 background: "none", border: "none", padding: 0, cursor: "pointer",
-                color: "var(--brown)", fontSize: 12, opacity: 0.6,
+                color: "var(--brown)", fontSize: 12, opacity: 0.8,
                 display: "flex", alignItems: "center", gap: 4,
               }}
             >
-              <span style={{ fontSize: 10 }}>{showArrival ? "▾" : "▸"}</span>
+              <span style={{ fontSize: 12 }}>{showArrival ? "▾" : "▸"}</span>
               D-Day arrival time
             </button>
             {showArrival && (

@@ -36,6 +36,7 @@ describe("WeddingPageTab", () => {
     expect(screen.getByDisplayValue("siew-yong-and-wei-ming")).toBeTruthy();
     expect(screen.getByDisplayValue("We met in 2019.")).toBeTruthy();
     expect(screen.getByDisplayValue("At a coffee shop")).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: /Wedding page sections/i })).toBeTruthy();
 
     // Switch theme to Garden
     fireEvent.click(screen.getByText("Garden"));
@@ -67,5 +68,35 @@ describe("WeddingPageTab", () => {
   it("shows loading placeholder while wedding config is undefined", () => {
     render(<WeddingPageTab wedding={undefined} onSave={vi.fn()} showToast={vi.fn()} />);
     expect(screen.getByText("Loading…")).toBeTruthy();
+  });
+
+  it("reports unsaved edits until they are undone or saved, and keeps them when the wedding reloads", async () => {
+    const onUnsavedChange = vi.fn();
+    const props = { onSave: vi.fn().mockResolvedValue(true), onUnsavedChange, showToast: vi.fn() };
+    const { rerender, unmount } = render(<WeddingPageTab wedding={SAMPLE_WEDDING} {...props} />);
+    const unsaved = () => onUnsavedChange.mock.lastCall;
+    expect(unsaved()).toEqual(["page", false]);
+
+    const story = screen.getByDisplayValue("We met in 2019.");
+    fireEvent.change(story, { target: { value: "Edited" } });
+    expect(unsaved()).toEqual(["page", true]);
+    expect(screen.getByText("Unsaved changes")).toBeTruthy();
+    fireEvent.change(story, { target: { value: "We met in 2019." } });
+    expect(unsaved()).toEqual(["page", false]);
+
+    // Wedding Setup saved meanwhile
+    fireEvent.change(story, { target: { value: "Edited " } });
+    rerender(<WeddingPageTab wedding={{ ...SAMPLE_WEDDING, dress_code: "Formal" }} {...props} />);
+    expect(story.value).toBe("Edited ");
+    expect(screen.getByDisplayValue("Formal")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /Save wedding page/i }));
+    rerender(<WeddingPageTab wedding={{ ...SAMPLE_WEDDING, dress_code: "Formal", love_story: "Edited" }} {...props} />);
+    await waitFor(() => expect(unsaved()).toEqual(["page", false]));
+    expect(story.value).toBe("Edited");
+
+    fireEvent.change(story, { target: { value: "Again" } });
+    unmount();
+    expect(unsaved()).toEqual(["page", false]);
   });
 });

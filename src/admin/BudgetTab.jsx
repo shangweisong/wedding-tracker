@@ -71,7 +71,7 @@ export default function BudgetTab({ wedding, onSaveBudget, showToast, isCouple }
       onSaveBudget({
         overall_budget_cap: wedding.overall_budget_cap ?? 0,
         budget_categories: DEFAULT_CATEGORIES,
-      });
+      }, { quiet: true });
     }
   }, [wedding?.id, isCouple]); // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -6,10 +6,10 @@
   border: 1.5px dashed rgba(201,168,76,0.25);
 }
 .budget-uncategorised-title {
-  font-size: 13px; font-weight: 500; color: var(--brown); opacity: 0.7; margin-bottom: 8px;
+  font-size: 13px; font-weight: 500; color: var(--brown); opacity: 0.8; margin-bottom: 8px;
 }
 .budget-empty-cat {
-  text-align: center; padding: 32px 20px; opacity: 0.45; color: var(--brown);
+  text-align: center; padding: 32px 20px; opacity: 0.8; color: var(--brown);
 }
 .budget-empty-cat .empty-icon { font-size: 28px; margin-bottom: 8px; }
 .budget-empty-cat .empty-text { font-size: 14px; }

@@ -10,19 +10,22 @@
 
 .pay-logo {
   font-family: 'Cormorant Garamond', serif;
-  font-size: 32px;
-  font-weight: 300;
+  font-size: clamp(26px, 6vw, 34px);
+  font-weight: 400;
   color: var(--gold-light);
-  letter-spacing: 0.08em;
-  margin-bottom: 6px;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+  text-align: center;
+  margin: 0 0 8px;
 }
 
 .pay-sub {
   font-size: 12px;
-  color: rgba(255,255,255,0.35);
-  letter-spacing: 0.2em;
+  color: rgba(255,255,255,0.74);
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  margin-bottom: 40px;
+  text-align: center;
+  margin-bottom: 32px;
 }
 
 .pay-box {
@@ -40,7 +43,7 @@
 
 .pay-label {
   font-size: 13px;
-  color: rgba(255,255,255,0.4);
+  color: rgba(255,255,255,0.74);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -70,7 +73,7 @@
   background: var(--gold);
   color: #1a1a1a;
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.05em;
 }
 
@@ -100,7 +103,7 @@
   left: 16px;
   top: 50%;
   transform: translateY(-50%);
-  color: rgba(255,255,255,0.45);
+  color: rgba(255,255,255,0.72);
   font-size: 15px;
   font-family: 'DM Sans', sans-serif;
 }
@@ -112,7 +115,8 @@
   border: 1.5px solid rgba(201,168,76,0.25);
   color: var(--gold-light);
   border-radius: 20px;
-  padding: 7px 14px;
+  padding: 8px 14px;
+  min-height: 36px;
   cursor: pointer;
   font-family: 'DM Sans', sans-serif;
   font-size: 13px;
@@ -142,22 +146,22 @@
   color: var(--gold-light);
 }
 
-.pay-qr-to { font-size: 12px; color: rgba(255,255,255,0.5); letter-spacing: 0.05em; }
+.pay-qr-to { font-size: 12px; color: rgba(255,255,255,0.72); letter-spacing: 0.05em; }
 
 .pay-hint {
   font-size: 13px;
-  color: rgba(255,255,255,0.55);
+  color: rgba(255,255,255,0.74);
   text-align: center;
   line-height: 1.6;
   max-width: 280px;
 }
 
 .pay-lock {
-  font-size: 11px;
-  color: var(--gold);
+  font-size: 12px;
+  color: var(--gold-light);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  border: 1px solid rgba(201,168,76,0.3);
+  border: 1px solid rgba(201,168,76,0.35);
   border-radius: 20px;
   padding: 4px 12px;
 }
@@ -165,18 +169,30 @@
 .pay-error { font-size: 13px; color: #f1948a; text-align: center; min-height: 18px; }
 
 .pay-back {
-  background: none;
-  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(201,168,76,0.32);
   cursor: pointer;
-  color: rgba(255,255,255,0.45);
+  color: rgba(255,255,255,0.84);
+  text-decoration: none;
   font-family: 'DM Sans', sans-serif;
   font-size: 14px;
-  letter-spacing: 0.04em;
+  font-weight: 500;
+  letter-spacing: 0.03em;
   margin-top: 24px;
-  transition: color 0.15s;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
 }
 
-.pay-back:hover { color: var(--gold-light); }
+.pay-back:hover {
+  color: var(--gold-light);
+  border-color: var(--gold);
+  background: rgba(201,168,76,0.14);
+}
 
 .pay-upload {
   width: 100%;
