@@ -54,11 +54,27 @@ describe("meal choice", () => {
 });
 
 describe("guest details", () => {
-  it("leaves the email out of the row but keeps it under Edit", () => {
-    render(<RsvpTab guests={[guest("a", "Amy", { party: "bride", dietary_notes: "No nuts", email: "amy@example.com" })]} />);
+  it("leaves email, relationship, and additional-guest count out of the preview row but keeps them under Edit", () => {
+    render(
+      <RsvpTab
+        guests={[
+          guest("a", "Amy", {
+            party: "bride",
+            relationship_group: "friends",
+            friend_subgroup: "uni",
+            dietary_notes: "No nuts",
+            email: "amy@example.com",
+          }),
+          guest("z", "Zoe", { primary_guest_id: "a" }),
+        ]}
+      />
+    );
     expect(screen.getByText("bride side · No nuts")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.queryByText(/friend \(uni\)/i)).toBeNull();
+    expect(screen.queryByText(/\+1 guest/)).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]);
     expect(screen.getByLabelText("Email").value).toBe("amy@example.com");
+    expect(screen.getByLabelText("Relationship").value).toBe("friends");
   });
 });
 

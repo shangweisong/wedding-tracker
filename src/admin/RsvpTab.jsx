@@ -71,12 +71,8 @@ export default function RsvpTab({
   const pending = primaries.filter((g) => g.rsvp_status === "pending");
   const headcount = guests.filter((g) => g.rsvp_status === "confirmed").length;
 
-  // Look-ups for labelling child rows and showing a primary's party size.
+  // Look-up for labelling indented child rows.
   const nameById = Object.fromEntries(guests.map((g) => [g.id, g.name]));
-  const childCount = guests.reduce((acc, g) => {
-    if (g.primary_guest_id) acc[g.primary_guest_id] = (acc[g.primary_guest_id] || 0) + 1;
-    return acc;
-  }, {});
 
   const mealCounts = confirmed.reduce((acc, g) => {
     const m = g.meal_choice?.trim() || "Not set";
@@ -445,12 +441,6 @@ export default function RsvpTab({
                             // couple can cross-check names they didn't pre-populate.
                             g.self_registered ? "🆕 self-registered" : null,
                             g.party ? `${g.party} side` : null,
-                            g.relationship_group
-                              ? (g.relationship_group === "friends" && g.friend_subgroup
-                                  ? `friend (${g.friend_subgroup.replace(/_/g, " ")})`
-                                  : g.relationship_group)
-                              : null,
-                            childCount[g.id] ? `+${childCount[g.id]} guest${childCount[g.id] > 1 ? "s" : ""}` : null,
                             g.wants_to_speak === "yes" ? "🎤 speech" : null,
                             g.dietary_notes?.trim() || null,
                           ]
@@ -463,7 +453,10 @@ export default function RsvpTab({
                   >
                     {g.rsvp_status || "pending"}
                   </span>
-                  <span className="rsvp-meal-col">
+                  <span
+                    className="rsvp-meal-col"
+                    title={g.meal_choice?.trim() || undefined}
+                  >
                     {g.meal_choice?.trim() ||
                       (g.rsvp_status === "confirmed" ? "No meal set" : "—")}
                   </span>

@@ -30,12 +30,12 @@
 .rsvp-name-col { flex: 1; min-width: 0; }
 .rsvp-guest-name { font-size: 14px; font-weight: 500; color: var(--charcoal); }
 .rsvp-guest-meta { font-size: 12px; color: var(--brown); opacity: 0.8; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rsvp-status-badge { padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; flex-shrink: 0; }
+.rsvp-status-badge { padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; flex-shrink: 0; min-width: 98px; text-align: center; }
 .rsvp-status-confirmed { background: #edf7f2; color: #2d6a4f; border: 1px solid rgba(45,106,79,0.3); }
 .rsvp-status-declined { background: #fdf0ee; color: #c0392b; border: 1px solid rgba(192,57,43,0.3); }
 .rsvp-status-pending { background: var(--warm-white); color: var(--gold-dark); border: 1px solid rgba(201,168,76,0.3); }
-.rsvp-meal-col { font-size: 12px; color: var(--brown); opacity: 0.85; flex-shrink: 0; min-width: 90px; }
-.rsvp-row-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; max-width: 280px; }
+.rsvp-meal-col { font-size: 12px; color: var(--brown); opacity: 0.85; flex-shrink: 0; width: 112px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rsvp-row-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; width: 236px; }
 .rsvp-row-more { display: flex; gap: 6px; flex-basis: 100%; justify-content: flex-end; }
 .rsvp-btn { padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: 1px solid; transition: all 0.15s; font-family: 'DM Sans', sans-serif; white-space: nowrap; }
 .rsvp-btn-edit { border-color: rgba(201,168,76,0.3); background: var(--warm-white); color: var(--brown); }
@@ -114,6 +114,7 @@
   .rsvp-name-col { flex: 1 1 auto; min-width: 0; }
   .rsvp-row-actions {
     flex: 0 0 100%;
+    width: auto;
     max-width: none;
     flex-wrap: wrap;
     justify-content: flex-start;
