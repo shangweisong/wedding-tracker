@@ -202,4 +202,18 @@ export default {
   "runsheet.unscheduled": "시간 미정",
   "runsheet.ganttEmpty": "아직 예정된 항목이 없습니다.",
   "runsheet.durationMins": "{n}분",
+
+  // Digital invite card
+  "invite.eyebrow": "양가 부모님과 함께 초대합니다",
+  "invite.greetingGuest": "{name} 님께,",
+  "invite.greetingAll": "소중한 가족과 친구분들께,",
+  "invite.line": "저희 결혼식에 소중한 분을 초대합니다",
+  "invite.meal.brunch": "브런치",
+  "invite.meal.lunch": "점심 식사",
+  "invite.meal.dinner": "저녁 식사",
+  "invite.mealAt": "{meal} {time}",
+  "invite.code.site": "웨딩 페이지",
+  "invite.code.rsvp": "참석 여부 회신",
+  "invite.pin.rsvp": "RSVP 비밀번호",
+  "invite.pin.photowall": "포토월 비밀번호",
 };

@@ -1,6 +1,16 @@
 import { describe, it, expect } from "vitest";
 import {
-  buildWeddingSiteLink, publishedWeddingPath, sheetLeadCode, formatInviteDate, inviteContent, inviteProblems, fitFontSize, wrapText,
+  buildWeddingSiteLink,
+  publishedWeddingPath,
+  sheetLeadCode,
+  formatInviteDate,
+  inviteContent,
+  inviteProblems,
+  fitFontSize,
+  wrapText,
+  withLangParam,
+  inviteFilename,
+  hasInviteLocaleContent,
 } from "./invite.js";
 
 const ORIGIN = "https://example.com";
@@ -33,6 +43,11 @@ describe("sheetLeadCode", () => {
 describe("formatInviteDate", () => {
   it("keeps the calendar day in any timezone", () => {
     expect(formatInviteDate("2026-12-12")).toBe("Saturday, 12 December 2026");
+  });
+  it("formats dates in localized scripts", () => {
+    expect(formatInviteDate("2026-12-12", "zh-CN")).toBe("2026年12月12日 星期六");
+    expect(formatInviteDate("2026-12-12", "zh-TW")).toBe("2026年12月12日 星期六");
+    expect(formatInviteDate("2026-12-12", "ms")).toContain("2026");
   });
   it("is blank for missing or malformed dates", () => {
     expect(formatInviteDate("")).toBe("");
@@ -71,6 +86,94 @@ describe("inviteContent", () => {
   });
   it("does not leak the times of events a guest may not be invited to", () => {
     expect(JSON.stringify(inviteContent({ wedding, guest: null, origin: ORIGIN }))).not.toContain("14:00");
+  });
+});
+
+describe("multilingual and bilingual invites", () => {
+  const translatedWedding = {
+    ...wedding,
+    dinner_time: "18:30",
+    enable_open_rsvp: true,
+    rsvp_pin: "8888",
+    content_translations: {
+      "zh-CN": {
+        bride_name: "秀蓉",
+        groom_name: "伟明",
+        venue_name: "大宴会厅",
+      },
+    },
+  };
+
+  it("localizes static copy, couple names, venue, meal, PINs, and appends ?lang= to QR URLs for zh-CN", () => {
+    const c = inviteContent({
+      wedding: translatedWedding,
+      guest: { name: "陈阿姨", rsvp_token: "tok" },
+      origin: ORIGIN,
+      locale: "zh-CN",
+    });
+    expect(c.eyebrow).toBe("双方家长敬邀");
+    expect(c.names).toEqual(["伟明", "秀蓉"]);
+    expect(c.greeting).toBe("亲爱的 陈阿姨：");
+    expect(c.inviteLine).toBe("诚挚邀请您出席我们的婚礼");
+    expect(c.date).toBe("2026年12月12日 星期六");
+    expect(c.meal).toBe("晚宴 · 18:30");
+    expect(c.venue).toBe("大宴会厅");
+    // Un-translated address falls back cleanly to English
+    expect(c.address).toBe("123 Wedding Ave");
+    expect(c.codes).toEqual([
+      { label: "婚礼网站", url: "https://example.com/wedding/us?lang=zh-CN" },
+      { label: "扫码回复", url: "https://example.com/rsvp?token=tok&lang=zh-CN" },
+    ]);
+    expect(c.pins).toEqual([{ label: "回复密码", value: "8888" }]);
+  });
+
+  it("builds a bilingual English + Chinese invite with secondary lines and bilingual QR labels", () => {
+    const c = inviteContent({
+      wedding: translatedWedding,
+      guest: null,
+      origin: ORIGIN,
+      locale: "zh-CN",
+      bilingual: true,
+    });
+    expect(c.bilingual).toBe(true);
+    expect(c.eyebrow).toBe("TOGETHER WITH THEIR FAMILIES");
+    expect(c.names).toEqual(["Wei Ming", "Siew Yong"]);
+    expect(c.secondary).toEqual({
+      locale: "zh-CN",
+      eyebrow: "双方家长敬邀",
+      names: ["伟明", "秀蓉"],
+      greeting: "亲爱的亲朋好友：",
+      inviteLine: "诚挚邀请您出席我们的婚礼",
+      date: "2026年12月12日 星期六",
+      meal: "晚宴 · 18:30",
+      venue: "大宴会厅",
+      address: "", // same as English so omitted from secondary to avoid duplication
+    });
+    expect(c.codes).toEqual([
+      { label: "Wedding Site · 婚礼网站", url: "https://example.com/wedding/us?lang=zh-CN" },
+    ]);
+    expect(c.pins).toEqual([{ label: "RSVP PIN · 回复密码", value: "8888" }]);
+  });
+
+  it("omits secondary couple names and venue in bilingual mode when no translation is entered", () => {
+    const c = inviteContent({ wedding, guest: null, origin: ORIGIN, locale: "zh-TW", bilingual: true });
+    expect(c.secondary.names).toBeNull();
+    expect(c.secondary.venue).toBe("");
+    expect(c.secondary.eyebrow).toBe("雙方家長敬邀");
+  });
+
+  it("formats lang query params, filenames, and manual translation detection", () => {
+    expect(withLangParam("https://example.com/wedding/us", "en")).toBe("https://example.com/wedding/us");
+    expect(withLangParam("https://example.com/wedding/us", "zh-CN")).toBe("https://example.com/wedding/us?lang=zh-CN");
+    expect(withLangParam("https://example.com/rsvp?token=abc", "zh-TW")).toBe("https://example.com/rsvp?token=abc&lang=zh-TW");
+
+    expect(inviteFilename("invite-amy.png", "en")).toBe("invite-amy.png");
+    expect(inviteFilename("invite-amy.png", "zh-CN")).toBe("invite-amy-zh-CN.png");
+    expect(inviteFilename("invite-amy.png", "en+zh-CN")).toBe("invite-amy-en-zh-CN.png");
+
+    expect(hasInviteLocaleContent(wedding, "en")).toBe(true);
+    expect(hasInviteLocaleContent(wedding, "zh-CN")).toBe(false);
+    expect(hasInviteLocaleContent(translatedWedding, "zh-CN")).toBe(true);
   });
 });
 

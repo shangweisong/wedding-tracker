@@ -202,4 +202,18 @@ export default {
   "runsheet.unscheduled": "Belum dijadualkan",
   "runsheet.ganttEmpty": "Tiada apa-apa dijadualkan lagi.",
   "runsheet.durationMins": "{n} minit",
+
+  // Digital invite card
+  "invite.eyebrow": "BERSAMA KELUARGA KEDUA-DUA BELAH PIHAK",
+  "invite.greetingGuest": "Kepada {name},",
+  "invite.greetingAll": "Kepada keluarga dan sahabat handai,",
+  "invite.line": "Dengan penuh hormat kami menjemput anda ke majlis perkahwinan kami",
+  "invite.meal.brunch": "Sarapan lewat pagi",
+  "invite.meal.lunch": "Makan tengah hari",
+  "invite.meal.dinner": "Makan malam",
+  "invite.mealAt": "{meal} pada {time}",
+  "invite.code.site": "Laman Perkahwinan",
+  "invite.code.rsvp": "RSVP di sini",
+  "invite.pin.rsvp": "PIN RSVP",
+  "invite.pin.photowall": "PIN Dinding Foto",
 };

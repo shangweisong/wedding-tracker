@@ -1,6 +1,25 @@
-.invite-modal { max-width: 420px; max-height: calc(100vh - 40px); overflow-y: auto; text-align: center; }
+.invite-modal { max-width: 440px; max-height: calc(100vh - 40px); overflow-y: auto; text-align: center; }
 .invite-modal .modal-title { margin-bottom: 12px; }
-.invite-modal canvas.invite-preview { display: block; width: auto; height: auto; max-width: 100%; max-height: 60vh; margin: 0 auto; box-shadow: var(--shadow-lg); }
+.invite-lang-row {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  margin-bottom: 12px;
+}
+.invite-lang-label {
+  font-size: 12px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.08em; color: var(--brown);
+}
+.invite-lang-select {
+  padding: 7px 12px; border: 1.5px solid rgba(201,168,76,0.35);
+  border-radius: 8px; background: white; font-family: 'DM Sans', sans-serif;
+  font-size: 13px; color: var(--charcoal); cursor: pointer;
+}
+.invite-lang-select:focus { border-color: var(--gold); }
+.invite-tip {
+  font-size: 12px; line-height: 1.5; color: var(--brown);
+  background: var(--warm-white); border: 1px solid rgba(201,168,76,0.25);
+  border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; text-align: left;
+}
+.invite-modal canvas.invite-preview { display: block; width: auto; height: auto; max-width: 100%; max-height: 58vh; margin: 0 auto; box-shadow: var(--shadow-lg); }
 .invite-note { font-size: 12px; line-height: 1.5; color: var(--brown); margin-top: 12px; }
 .invite-problem { font-size: 13px; line-height: 1.5; color: var(--red); background: var(--red-soft); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
 .invite-modal .modal-actions { justify-content: center; flex-wrap: wrap; }

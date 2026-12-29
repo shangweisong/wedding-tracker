@@ -201,4 +201,18 @@ export default {
   "runsheet.unscheduled": "未排定時間",
   "runsheet.ganttEmpty": "尚未排定任何時間。",
   "runsheet.durationMins": "{n} 分鐘",
+
+  // Digital invite card
+  "invite.eyebrow": "雙方家長敬邀",
+  "invite.greetingGuest": "親愛的 {name}：",
+  "invite.greetingAll": "親愛的親朋好友：",
+  "invite.line": "誠摯邀請您出席我們的婚禮",
+  "invite.meal.brunch": "早午宴",
+  "invite.meal.lunch": "午宴",
+  "invite.meal.dinner": "晚宴",
+  "invite.mealAt": "{meal} · {time}",
+  "invite.code.site": "婚禮網站",
+  "invite.code.rsvp": "掃碼回覆",
+  "invite.pin.rsvp": "回覆密碼",
+  "invite.pin.photowall": "照片牆密碼",
 };
