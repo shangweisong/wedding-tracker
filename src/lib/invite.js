@@ -20,8 +20,27 @@ export const INVITE_LANGUAGES = [
   { id: "ko", label: "한국어", locale: "ko", bilingual: false },
 ];
 
+export const INVITE_FONT_STYLES = [
+  { id: "classic", label: "Classic Serif · 宋体" },
+  { id: "calligraphy", label: "Calligraphy · 书法手写" },
+  { id: "kaiti", label: "Kaiti · 典雅文楷" },
+  { id: "editorial", label: "Editorial · 现代优雅" },
+  { id: "minimal", label: "Minimalist · 简约现代" },
+];
+
+const SIBLING_LOCALE = {
+  "zh-CN": "zh-TW",
+  "zh-TW": "zh-CN",
+};
+
+const INVITE_LOCALE_FIELDS = ["bride_name", "groom_name", "venue_name", "venue_address"];
+
 export function resolveInviteLanguage(id) {
   return INVITE_LANGUAGES.find((l) => l.id === id) || INVITE_LANGUAGES[0];
+}
+
+export function resolveInviteFontStyle(id) {
+  return INVITE_FONT_STYLES.find((f) => f.id === id) || INVITE_FONT_STYLES[0];
 }
 
 // Append ?lang=<code> to non-English guest URLs so scanning a localized QR
@@ -39,14 +58,71 @@ export function inviteFilename(baseFilename, languageId) {
   return baseFilename.replace(/(\.png)?$/i, `-${suffix}.png`);
 }
 
+function readInviteTranslationField(wedding, locale, field) {
+  const direct = clean(wedding?.content_translations?.[locale]?.[field]);
+  if (direct) return { value: direct, fromSibling: false };
+  const sibling = SIBLING_LOCALE[locale];
+  if (sibling) {
+    const fallback = clean(wedding?.content_translations?.[sibling]?.[field]);
+    if (fallback) return { value: fallback, fromSibling: true };
+  }
+  return { value: "", fromSibling: false };
+}
+
+// Resolved translated bride & groom names for a non-English invite locale,
+// falling back between zh-CN and zh-TW if only one Chinese locale is filled.
+export function getInviteLocaleNames(wedding, locale) {
+  if (!locale || locale === "en") {
+    return {
+      bride_name: clean(wedding?.bride_name),
+      groom_name: clean(wedding?.groom_name),
+      fromSibling: false,
+    };
+  }
+  const bride = readInviteTranslationField(wedding, locale, "bride_name");
+  const groom = readInviteTranslationField(wedding, locale, "groom_name");
+  return {
+    bride_name: bride.value,
+    groom_name: groom.value,
+    fromSibling: bride.fromSibling || groom.fromSibling,
+  };
+}
+
+// Localize wedding fields for the invite card: exact locale wins, then sibling
+// Chinese locale (zh-CN ↔ zh-TW), then English. Optional `nameOverrides` apply
+// live inline edits from InviteModal before saving.
+export function localizeWeddingForInvite(wedding, locale, nameOverrides = null) {
+  if (!wedding || !locale || locale === "en") return wedding;
+  const out = { ...localizeWedding(wedding, locale) };
+  for (const field of INVITE_LOCALE_FIELDS) {
+    const resolved = readInviteTranslationField(wedding, locale, field);
+    if (resolved.value) out[field] = resolved.value;
+  }
+  if (nameOverrides && typeof nameOverrides === "object") {
+    if ("bride_name" in nameOverrides) {
+      const v = clean(nameOverrides.bride_name);
+      out.bride_name = v || clean(wedding?.bride_name);
+    }
+    if ("groom_name" in nameOverrides) {
+      const v = clean(nameOverrides.groom_name);
+      out.groom_name = v || clean(wedding?.groom_name);
+    }
+  }
+  return out;
+}
+
 // True when the couple has entered at least one manual translation for the
-// invite-visible wedding fields (names or venue) in Wedding Page → Translations.
+// invite-visible wedding fields (names or venue) in Wedding Page → Translations
+// (including zh-CN ↔ zh-TW sibling fallback).
 export function hasInviteLocaleContent(wedding, locale) {
   if (!locale || locale === "en") return true;
-  const tr = wedding?.content_translations?.[locale];
-  if (!tr || typeof tr !== "object") return false;
-  return ["bride_name", "groom_name", "venue_name", "venue_address"]
-    .some((k) => clean(tr[k]) !== "");
+  return INVITE_LOCALE_FIELDS.some((k) => readInviteTranslationField(wedding, locale, k).value !== "");
+}
+
+// True when venue name or address has a translation for the locale (or sibling Chinese locale).
+export function hasInviteLocaleVenue(wedding, locale) {
+  if (!locale || locale === "en") return true;
+  return ["venue_name", "venue_address"].some((k) => readInviteTranslationField(wedding, locale, k).value !== "");
 }
 
 export function buildWeddingSiteLink(origin, slug) {
@@ -127,12 +203,15 @@ export function inviteContent({
   photowallAvailable = true,
   locale = "en",
   bilingual = false,
+  nameOverrides = null,
 }) {
   const effectiveLocale = locale || "en";
   const isBilingual = !!bilingual && effectiveLocale !== "en";
   const primaryLocale = isBilingual ? "en" : effectiveLocale;
-  const primaryWedding = localizeWedding(wedding, primaryLocale);
-  const localizedWedding = localizeWedding(wedding, effectiveLocale);
+  const primaryWedding = isBilingual
+    ? localizeWedding(wedding, "en")
+    : localizeWeddingForInvite(wedding, effectiveLocale, nameOverrides);
+  const localizedWedding = localizeWeddingForInvite(wedding, effectiveLocale, nameOverrides);
 
   const codeLabel = (key) => (
     isBilingual

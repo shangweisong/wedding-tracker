@@ -11,6 +11,10 @@ import {
   withLangParam,
   inviteFilename,
   hasInviteLocaleContent,
+  hasInviteLocaleVenue,
+  getInviteLocaleNames,
+  INVITE_FONT_STYLES,
+  resolveInviteFontStyle,
 } from "./invite.js";
 
 const ORIGIN = "https://example.com";
@@ -174,6 +178,77 @@ describe("multilingual and bilingual invites", () => {
     expect(hasInviteLocaleContent(wedding, "en")).toBe(true);
     expect(hasInviteLocaleContent(wedding, "zh-CN")).toBe(false);
     expect(hasInviteLocaleContent(translatedWedding, "zh-CN")).toBe(true);
+    expect(hasInviteLocaleVenue(wedding, "zh-CN")).toBe(false);
+    expect(hasInviteLocaleVenue(translatedWedding, "zh-CN")).toBe(true);
+  });
+
+  it("falls back between zh-CN and zh-TW when only one Chinese locale has translated names", () => {
+    const onlyTw = {
+      ...wedding,
+      content_translations: {
+        "zh-TW": { bride_name: "秀蓉", groom_name: "偉明", venue_name: "大宴會廳" },
+      },
+    };
+    expect(getInviteLocaleNames(onlyTw, "zh-CN")).toEqual({
+      bride_name: "秀蓉",
+      groom_name: "偉明",
+      fromSibling: true,
+    });
+    expect(getInviteLocaleNames(onlyTw, "zh-TW")).toEqual({
+      bride_name: "秀蓉",
+      groom_name: "偉明",
+      fromSibling: false,
+    });
+    const cnInvite = inviteContent({ wedding: onlyTw, guest: null, origin: ORIGIN, locale: "zh-CN" });
+    expect(cnInvite.names).toEqual(["偉明", "秀蓉"]);
+    expect(cnInvite.venue).toBe("大宴會廳");
+
+    const bilingual = inviteContent({ wedding: onlyTw, guest: null, origin: ORIGIN, locale: "zh-CN", bilingual: true });
+    expect(bilingual.names).toEqual(["Wei Ming", "Siew Yong"]);
+    expect(bilingual.secondary.names).toEqual(["偉明", "秀蓉"]);
+  });
+
+  it("applies live inline nameOverrides and falls back to English when cleared", () => {
+    const overridden = inviteContent({
+      wedding,
+      guest: null,
+      origin: ORIGIN,
+      locale: "zh-CN",
+      nameOverrides: { bride_name: "陈秀蓉", groom_name: "林伟明" },
+    });
+    expect(overridden.names).toEqual(["林伟明", "陈秀蓉"]);
+
+    const bilingual = inviteContent({
+      wedding,
+      guest: null,
+      origin: ORIGIN,
+      locale: "zh-CN",
+      bilingual: true,
+      nameOverrides: { bride_name: "陈秀蓉", groom_name: "林伟明" },
+    });
+    expect(bilingual.names).toEqual(["Wei Ming", "Siew Yong"]);
+    expect(bilingual.secondary.names).toEqual(["林伟明", "陈秀蓉"]);
+
+    const cleared = inviteContent({
+      wedding: translatedWedding,
+      guest: null,
+      origin: ORIGIN,
+      locale: "zh-CN",
+      nameOverrides: { bride_name: "", groom_name: "" },
+    });
+    expect(cleared.names).toEqual(["Wei Ming", "Siew Yong"]);
+  });
+
+  it("exposes all 5 invite font styles and resolves unknown ids to classic", () => {
+    expect(INVITE_FONT_STYLES.map((f) => f.id)).toEqual([
+      "classic",
+      "calligraphy",
+      "kaiti",
+      "editorial",
+      "minimal",
+    ]);
+    expect(resolveInviteFontStyle("calligraphy").id).toBe("calligraphy");
+    expect(resolveInviteFontStyle("unknown").id).toBe("classic");
   });
 });
 

@@ -672,6 +672,7 @@ export default function WeddingTracker() {
               duplicates={duplicates}
               onMergeGuests={guestStore.mergeGuests}
               onDismissDuplicate={config.dismissDuplicate}
+              onSaveContentTranslations={role === "helper" ? undefined : config.saveContentTranslations}
             />
           ) : view === "seating" ? (
             <SeatingTab

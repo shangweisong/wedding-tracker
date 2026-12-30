@@ -40,7 +40,7 @@ afterEach(() => {
 });
 
 describe("InviteModal multilingual support", () => {
-  it("switches between English, Simplified Chinese, and Bilingual invites, updates QR ?lang= URLs, and shows manual translation tip", async () => {
+  it("switches between English, Simplified Chinese, and Bilingual invites, updates QR ?lang= URLs, and shows venue tip", async () => {
     const onClose = vi.fn();
     render(
       <InviteModal
@@ -59,7 +59,7 @@ describe("InviteModal multilingual support", () => {
     // Switch to Simplified Chinese
     fireEvent.change(select, { target: { value: "zh-CN" } });
     await waitFor(() => {
-      expect(loadInviteFontsMock).toHaveBeenCalledWith("zh-CN");
+      expect(loadInviteFontsMock).toHaveBeenCalledWith("zh-CN", "classic", expect.any(String));
       expect(drawInviteMock).toHaveBeenLastCalledWith(
         expect.any(HTMLCanvasElement),
         expect.objectContaining({
@@ -68,6 +68,7 @@ describe("InviteModal multilingual support", () => {
           eyebrow: "双方家长敬邀",
         }),
         expect.any(Array),
+        { fontStyle: "classic" },
       );
     });
     expect(screen.getByText(/Wedding Page → Translations/)).toBeTruthy();
@@ -88,6 +89,7 @@ describe("InviteModal multilingual support", () => {
           secondary: expect.objectContaining({ eyebrow: "双方家长敬邀" }),
         }),
         expect.any(Array),
+        { fontStyle: "classic" },
       );
     });
 
@@ -96,12 +98,12 @@ describe("InviteModal multilingual support", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("hides the manual translation tip once Chinese translations exist on the wedding", async () => {
+  it("hides the venue translation tip once venue translations exist on the wedding", async () => {
     render(
       <InviteModal
         wedding={{
           ...BASE_WEDDING,
-          content_translations: { "zh-CN": { bride_name: "秀蓉", groom_name: "伟明" } },
+          content_translations: { "zh-CN": { venue_name: "大宴会厅" } },
         }}
         guest={null}
         filename="invite-general.png"
@@ -111,7 +113,81 @@ describe("InviteModal multilingual support", () => {
     );
 
     fireEvent.change(screen.getByLabelText("Language"), { target: { value: "zh-CN" } });
-    await waitFor(() => expect(loadInviteFontsMock).toHaveBeenCalledWith("zh-CN"));
+    await waitFor(() => expect(loadInviteFontsMock).toHaveBeenCalledWith("zh-CN", "classic", expect.any(String)));
     expect(screen.queryByText(/Wedding Page → Translations/)).toBeNull();
+  });
+
+  it("lets the couple edit translated bride & groom names inline, shows sibling fallback, and saves to content_translations", async () => {
+    const onSaveContentTranslations = vi.fn().mockResolvedValue(true);
+    render(
+      <InviteModal
+        wedding={{
+          ...BASE_WEDDING,
+          content_translations: { "zh-TW": { bride_name: "秀蓉", groom_name: "偉明" } },
+        }}
+        guest={null}
+        filename="invite-general.png"
+        onClose={vi.fn()}
+        showToast={vi.fn()}
+        onSaveContentTranslations={onSaveContentTranslations}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "zh-CN" } });
+
+    // Pre-filled from sibling zh-TW with badge
+    const brideInput = screen.getByLabelText("Bride's name (简体中文)");
+    const groomInput = screen.getByLabelText("Groom's name (简体中文)");
+    expect(brideInput.value).toBe("秀蓉");
+    expect(groomInput.value).toBe("偉明");
+    expect(screen.getByText("From 繁體中文")).toBeTruthy();
+
+    // Editing updates the canvas live
+    fireEvent.change(groomInput, { target: { value: "伟明" } });
+    await waitFor(() => {
+      expect(drawInviteMock).toHaveBeenLastCalledWith(
+        expect.any(HTMLCanvasElement),
+        expect.objectContaining({ names: ["秀蓉", "伟明"] }),
+        expect.any(Array),
+        { fontStyle: "classic" },
+      );
+    });
+
+    // Clicking Save persists to zh-CN content_translations
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(onSaveContentTranslations).toHaveBeenCalledWith("zh-CN", {
+        bride_name: "秀蓉",
+        groom_name: "伟明",
+      });
+    });
+  });
+
+  it("switches between all 5 font styles and persists the selection in sessionStorage", async () => {
+    render(
+      <InviteModal
+        wedding={BASE_WEDDING}
+        guest={null}
+        filename="invite-general.png"
+        onClose={vi.fn()}
+        showToast={vi.fn()}
+      />
+    );
+
+    const fontSelect = screen.getByLabelText("Font");
+    expect(fontSelect.value).toBe("classic");
+    expect(fontSelect.querySelectorAll("option")).toHaveLength(5);
+
+    fireEvent.change(fontSelect, { target: { value: "calligraphy" } });
+    await waitFor(() => {
+      expect(loadInviteFontsMock).toHaveBeenCalledWith("en", "calligraphy", expect.any(String));
+      expect(drawInviteMock).toHaveBeenLastCalledWith(
+        expect.any(HTMLCanvasElement),
+        expect.objectContaining({ locale: "en" }),
+        expect.any(Array),
+        { fontStyle: "calligraphy" },
+      );
+    });
+    expect(sessionStorage.getItem("wt_invite_font")).toBe("calligraphy");
   });
 });
