@@ -20,6 +20,11 @@ const FONT_SHEETS = {
   cinzel: "https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&display=swap",
   "ma-shan-zheng": "https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap",
   "lxgw-wenkai-tc": "https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap",
+  // Not on Google Fonts, so served from this site. The TC edition above draws
+  // Traditional character shapes even for Simplified text.
+  "lxgw-wenkai": () => import("lxgw-wenkai-webfont/lxgwwenkai-regular.css"),
+  "zhuque-fangsong": () => import("@free-fonts/zhuque-fangsong/zhuque-fangsong.css"),
+  "crimson-text": "https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap",
   "zcool-xiaowei": "https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&display=swap",
 };
 
@@ -75,29 +80,27 @@ const PIN_LINE = 44;
 
 const loadedSheets = new Map();
 
-function ensureFontStylesheet(sheetKey) {
-  const href = FONT_SHEETS[sheetKey];
-  if (!href || typeof document === "undefined") return Promise.resolve();
-  if (loadedSheets.has(sheetKey)) return loadedSheets.get(sheetKey);
-  const existing = document.querySelector(`link[data-invite-font="${sheetKey}"]`);
-  if (existing) {
-    const done = Promise.resolve();
-    loadedSheets.set(sheetKey, done);
-    return done;
-  }
-  const promise = new Promise((resolve) => {
+function addStylesheet(sheetKey, href) {
+  return new Promise((resolve, reject) => {
     const link = document.createElement("link");
     link.rel = "stylesheet";
     link.href = href;
     link.dataset.inviteFont = sheetKey;
-    const finish = () => resolve();
-    link.addEventListener("load", finish, { once: true });
-    link.addEventListener("error", finish, { once: true });
-    setTimeout(finish, 1500);
+    link.addEventListener("load", resolve, { once: true });
+    link.addEventListener("error", () => { link.remove(); reject(new Error(`Font stylesheet failed: ${sheetKey}`)); }, { once: true });
     document.head.appendChild(link);
   });
-  loadedSheets.set(sheetKey, promise);
-  return promise;
+}
+
+function ensureFontStylesheet(sheetKey) {
+  if (!loadedSheets.has(sheetKey)) {
+    const source = FONT_SHEETS[sheetKey];
+    const sheet = typeof source === "function" ? source() : addStylesheet(sheetKey, source);
+    // Forget a failure, so the next preview tries again.
+    sheet.catch(() => loadedSheets.delete(sheetKey));
+    loadedSheets.set(sheetKey, sheet);
+  }
+  return loadedSheets.get(sheetKey);
 }
 
 // Resolve font stacks, weights, and optical sizing for a (locale, fontStyle) pair.
@@ -147,8 +150,9 @@ function resolveTypography(locale = "en", fontStyle = "classic") {
   }
 
   if (fontStyle === "kaiti") {
+    const wenkai = locale === "zh-CN" ? "LXGW WenKai" : "LXGW WenKai TC";
     const kaitiCjk = isZh
-      ? `'LXGW WenKai TC', 'KaiTi', 'STKaiti', ${cjk.serifFallback}`
+      ? `'${wenkai}', 'KaiTi', 'STKaiti', ${cjk.serifFallback}`
       : cjk ? cjk.serifFallback : "";
     const kaitiStack = cjk ? `'Playfair Display', ${kaitiCjk}` : "'Playfair Display', 'Cormorant Garamond', serif";
     const latinPlayfair = "'Playfair Display', 'Cormorant Garamond', serif";
@@ -157,13 +161,13 @@ function resolveTypography(locale = "en", fontStyle = "classic") {
       sheets: [
         "playfair-display",
         ...(cjk ? [cjk.serifSheet] : []),
-        ...(isZh ? ["lxgw-wenkai-tc"] : []),
+        ...(isZh ? [locale === "zh-CN" ? "lxgw-wenkai" : "lxgw-wenkai-tc"] : []),
       ],
       loadSpecs: [
         { font: "500 96px 'Playfair Display'", useSample: false },
         { font: "italic 400 54px 'Playfair Display'", useSample: false },
         ...(cjk ? [{ font: `400 40px '${cjk.serifFamily}'`, useSample: true }] : []),
-        ...(isZh ? [{ font: "400 64px 'LXGW WenKai TC'", useSample: true }] : []),
+        ...(isZh ? [{ font: `400 64px '${wenkai}'`, useSample: true }] : []),
       ],
       nameFont: (s) => `${isZh ? 400 : 500} ${s}px ${kaitiStack}`,
       secondaryNameFont: (s) => `400 ${s}px ${kaitiStack}`,
@@ -180,6 +184,44 @@ function resolveTypography(locale = "en", fontStyle = "classic") {
       greetingMaxSingle: 54,
       greetingMaxBilingual: 50,
       nameSpacing: 0,
+    };
+  }
+
+  if (fontStyle === "formal-kai") {
+    // Zhuque Fangsong comes in one light weight; `stroke` (a share of the font
+    // size) thickens it into a printed-Kai look.
+    const stack = isZh
+      ? `'Crimson Text', 'Zhuque Fangsong', 'KaiTi', 'STKaiti', ${cjk.serifFallback}`
+      : `'Crimson Text', ${cjk ? cjk.serifFallback : "'Cormorant Garamond', serif"}`;
+    const upright = (s) => `400 ${s}px ${stack}`;
+    const heavy = isZh ? upright : (s) => `600 ${s}px ${stack}`;
+    return {
+      cjk,
+      stroke: isZh ? 0.03 : 0,
+      sheets: ["crimson-text", ...(isZh ? ["zhuque-fangsong"] : []), ...(cjk ? [cjk.serifSheet] : [])],
+      loadSpecs: [
+        { font: "400 32px 'Crimson Text'", useSample: false },
+        { font: "600 96px 'Crimson Text'", useSample: false },
+        { font: "italic 400 54px 'Crimson Text'", useSample: false },
+        ...(isZh ? [{ font: "400 96px 'Zhuque Fangsong'", useSample: true }] : []),
+        // For Chinese this covers the rarer characters Zhuque Fangsong lacks.
+        ...(cjk ? (isZh ? [400] : [400, 600]).map((w) => ({ font: `${w} 40px '${cjk.serifFamily}'`, useSample: true })) : []),
+      ],
+      nameFont: heavy,
+      secondaryNameFont: upright,
+      ampFont: (s) => `italic 400 ${s}px ${stack}`,
+      greetingLatinFont: (s) => `italic 400 ${s}px ${stack}`,
+      greetingCjkFont: upright,
+      serif: heavy,
+      serifLight: upright,
+      sans: upright,
+      sansBold: heavy,
+      nameMaxSingle: isZh ? 128 : 108,
+      nameMaxBilingual: 98,
+      secNameMax: 54,
+      greetingMaxSingle: 56,
+      greetingMaxBilingual: 52,
+      nameSpacing: isZh ? 6 : 0,
     };
   }
 
@@ -279,36 +321,33 @@ function resolveTypography(locale = "en", fontStyle = "classic") {
 // Canvas text doesn't trigger web font loading, so request each face first.
 // For CJK & optional display fonts, inject stylesheets on demand and pass the
 // actual card text so unicode-range subsets for the couple's names load before
-// drawing, bounded by a timeout so a slow/offline CDN never blocks export.
+// drawing. A slow connection doesn't hold up the preview: after 2.6s this returns
+// `{ late }`, a promise for the rest, so the caller can draw again.
 export const loadInviteFonts = async (locale = "en", fontStyle = "classic", sampleText = "") => {
-  if (typeof document === "undefined" || !document.fonts?.load) return;
+  if (typeof document === "undefined" || !document.fonts?.load) return undefined;
   const typo = resolveTypography(locale, fontStyle);
-  const timeout = new Promise((resolve) => setTimeout(resolve, 2600));
+  const sample = `${typo.cjk?.sample || ""}${sampleText || ""}`;
 
-  const work = (async () => {
-    if (typo.sheets.length) {
-      await Promise.allSettled(typo.sheets.map(ensureFontStylesheet));
-    }
-    const requests = [
-      `500 100px ${SERIF}`,
-      `italic 400 60px ${SERIF}`,
-      `300 84px ${SANS}`,
-      `400 32px ${SANS}`,
-      `500 32px ${SANS}`,
-    ].map((font) => document.fonts.load(font));
+  const base = [
+    `500 100px ${SERIF}`,
+    `italic 400 60px ${SERIF}`,
+    `300 84px ${SANS}`,
+    `400 32px ${SANS}`,
+    `500 32px ${SANS}`,
+  ].map((font) => document.fonts.load(font));
+  const styled = Promise.allSettled(typo.sheets.map(ensureFontStylesheet)).then(() =>
+    Promise.allSettled(typo.loadSpecs.map(({ font, useSample }) => document.fonts.load(font, useSample && sample ? sample : undefined))));
+  const work = Promise.allSettled([...base, styled]);
 
-    const sample = `${typo.cjk?.sample || ""}${sampleText || ""}`;
-    for (const spec of typo.loadSpecs) {
-      requests.push(
-        spec.useSample && sample
-          ? document.fonts.load(spec.font, sample)
-          : document.fonts.load(spec.font),
-      );
-    }
-    await Promise.allSettled(requests);
-  })();
-
-  await Promise.race([work, timeout]);
+  const within = async (ms) => {
+    let timer;
+    const timeout = new Promise((resolve) => { timer = setTimeout(() => resolve("timeout"), ms); });
+    const first = await Promise.race([work, timeout]);
+    clearTimeout(timer);
+    return first !== "timeout";
+  };
+  // Capped, so a font that never arrives can't hold back the download.
+  return (await within(2600)) ? undefined : { late: within(20000) };
 };
 
 // Lays the text out as a list of centred lines first, so the whole block
@@ -323,6 +362,15 @@ export function drawInvite(canvas, content, qrCanvases, options = {}) {
   const fontStyle = options.fontStyle || content.fontStyle || "classic";
   const typo = resolveTypography(locale, fontStyle);
   const { cjk, serif, serifLight, sans, sansBold } = typo;
+  // Draws in the current font and fill colour.
+  const write = (text, x, y, size) => {
+    ctx.fillText(text, x, y);
+    if (!typo.stroke) return;
+    ctx.strokeStyle = ctx.fillStyle;
+    ctx.lineWidth = size * typo.stroke;
+    ctx.lineJoin = "round";
+    ctx.strokeText(text, x, y);
+  };
   const isSingleCjk = !!cjk && !content.bilingual;
 
   const measure = (font) => (text, size) => {
@@ -332,7 +380,7 @@ export function drawInvite(canvas, content, qrCanvases, options = {}) {
 
   const rows = [];
   const add = (text, font, size, colour, before, { spacing = 0 } = {}) =>
-    rows.push({ text, font: font(size), colour, spacing, height: before + size });
+    rows.push({ text, size, font: font(size), colour, spacing, height: before + size });
   const fitted = (text, font, max, min, colour, before, maxLines = 2, { spacing = 0 } = {}) => {
     const size = fitFontSize(text, { max, min, width: TEXT_WIDTH, measure: measure(font) });
     wrapText(text, { width: TEXT_WIDTH, maxLines, measure: (t) => measure(font)(t, size) })
@@ -432,7 +480,7 @@ export function drawInvite(canvas, content, qrCanvases, options = {}) {
     ctx.font = row.font;
     ctx.fillStyle = row.colour;
     ctx.letterSpacing = `${row.spacing}px`; // ignored by browsers without support
-    ctx.fillText(row.text, centre, y);
+    write(row.text, centre, y, row.size);
   }
   ctx.letterSpacing = "0px";
 
@@ -446,11 +494,12 @@ export function drawInvite(canvas, content, qrCanvases, options = {}) {
     const size = fitFontSize(text, { max: 28, min: 14, width: QR_LABEL_WIDTH, measure: measure(sans) });
     ctx.font = sans(size);
     ctx.fillStyle = BROWN;
-    ctx.fillText(text, x + QR_BOX / 2, y + QR_BOX + labelHeight + 34 + i * PIN_LINE);
+    write(text, x + QR_BOX / 2, y + QR_BOX + labelHeight + 34 + i * PIN_LINE, size);
   });
   content.codes.forEach((code, i) => {
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = GOLD_LIGHT;
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.roundRect(x, y, QR_BOX, QR_BOX, 24);
     ctx.fill();
@@ -460,7 +509,7 @@ export function drawInvite(canvas, content, qrCanvases, options = {}) {
     const labelSize = fitFontSize(code.label, { max: 34, min: 18, width: QR_LABEL_WIDTH, measure: measure(sansBold) });
     ctx.font = sansBold(labelSize);
     ctx.fillStyle = INK;
-    ctx.fillText(code.label, x + QR_BOX / 2, y + QR_BOX + 52);
+    write(code.label, x + QR_BOX / 2, y + QR_BOX + 52, labelSize);
     x += QR_BOX + QR_GAP;
   });
 }

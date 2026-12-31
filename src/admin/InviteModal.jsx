@@ -76,6 +76,7 @@ export default function InviteModal({
   const [savingNames, setSavingNames] = useState(false);
   const [file, setFile] = useState(null);
   const [failed, setFailed] = useState(false);
+  const [fontsLate, setFontsLate] = useState(false);
 
   const lang = resolveInviteLanguage(langId);
   const fontStyle = resolveInviteFontStyle(fontId);
@@ -173,15 +174,25 @@ export default function InviteModal({
     (async () => {
       setFile(null);
       setFailed(false);
+      setFontsLate(false);
       try {
-        await loadInviteFonts(drawData.locale, fontStyle.id, sampleText);
-        if (cancelled) return;
-        drawInvite(
+        const pending = await loadInviteFonts(drawData.locale, fontStyle.id, sampleText);
+        const draw = () => drawInvite(
           canvasRef.current,
           drawData,
           [...qrRef.current.querySelectorAll("canvas")],
           { fontStyle: fontStyle.id },
         );
+        if (cancelled) return;
+        draw();
+        if (pending) {
+          // Slow connection: show this much, but only offer the finished picture.
+          setFontsLate(true);
+          await pending.late;
+          if (cancelled) return;
+          setFontsLate(false);
+          draw();
+        }
         // Prepared up front: share() must run directly inside the tap.
         const blob = await new Promise((resolve) => canvasRef.current.toBlob(resolve, "image/png"));
         if (cancelled) return;
@@ -318,6 +329,7 @@ export default function InviteModal({
         {failed && <div className="invite-problem">The invite couldn&rsquo;t be created. Close this and try again.</div>}
         {!blocked && (
           <>
+            {fontsLate && <div className="invite-tip" role="status">Still loading this font. The download will be ready when it&rsquo;s done.</div>}
             <canvas ref={canvasRef} className="invite-preview" role="img" aria-label={summary} />
             <div ref={qrRef} style={{ display: "none" }} aria-hidden="true">
               {content.codes.map((c) => (

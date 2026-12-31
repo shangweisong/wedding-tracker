@@ -163,7 +163,7 @@ describe("InviteModal multilingual support", () => {
     });
   });
 
-  it("switches between all 5 font styles and persists the selection in sessionStorage", async () => {
+  it("switches between all 6 font styles and persists the selection in sessionStorage", async () => {
     render(
       <InviteModal
         wedding={BASE_WEDDING}
@@ -176,7 +176,7 @@ describe("InviteModal multilingual support", () => {
 
     const fontSelect = screen.getByLabelText("Font");
     expect(fontSelect.value).toBe("classic");
-    expect(fontSelect.querySelectorAll("option")).toHaveLength(5);
+    expect(fontSelect.querySelectorAll("option")).toHaveLength(6);
 
     fireEvent.change(fontSelect, { target: { value: "calligraphy" } });
     await waitFor(() => {
@@ -189,5 +189,20 @@ describe("InviteModal multilingual support", () => {
       );
     });
     expect(sessionStorage.getItem("wt_invite_font")).toBe("calligraphy");
+  });
+
+  it("redraws and only then offers the download when a font arrives late", async () => {
+    let arrive;
+    loadInviteFontsMock.mockResolvedValueOnce({ late: new Promise((resolve) => { arrive = resolve; }) });
+    render(<InviteModal wedding={BASE_WEDDING} guest={null} filename="invite-general.png" onClose={vi.fn()} showToast={vi.fn()} />);
+
+    expect(await screen.findByText(/Still loading this font/)).toBeTruthy();
+    const download = screen.getByRole("button", { name: /Download PNG/ });
+    expect([drawInviteMock.mock.calls.length, download.disabled]).toEqual([1, true]);
+
+    arrive();
+    await waitFor(() => expect(download.disabled).toBe(false));
+    expect(drawInviteMock).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/Still loading this font/)).toBeNull();
   });
 });

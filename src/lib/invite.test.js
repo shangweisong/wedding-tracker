@@ -239,11 +239,12 @@ describe("multilingual and bilingual invites", () => {
     expect(cleared.names).toEqual(["Wei Ming", "Siew Yong"]);
   });
 
-  it("exposes all 5 invite font styles and resolves unknown ids to classic", () => {
+  it("exposes all 6 invite font styles and resolves unknown ids to classic", () => {
     expect(INVITE_FONT_STYLES.map((f) => f.id)).toEqual([
       "classic",
       "calligraphy",
       "kaiti",
+      "formal-kai",
       "editorial",
       "minimal",
     ]);

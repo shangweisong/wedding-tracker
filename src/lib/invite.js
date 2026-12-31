@@ -24,6 +24,7 @@ export const INVITE_FONT_STYLES = [
   { id: "classic", label: "Classic Serif · 宋体" },
   { id: "calligraphy", label: "Calligraphy · 书法手写" },
   { id: "kaiti", label: "Kaiti · 典雅文楷" },
+  { id: "formal-kai", label: "Formal Kai · 端庄楷书" },
   { id: "editorial", label: "Editorial · 现代优雅" },
   { id: "minimal", label: "Minimalist · 简约现代" },
 ];
