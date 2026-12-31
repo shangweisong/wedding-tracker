@@ -442,7 +442,6 @@ export default function RsvpTab({
                             g.self_registered ? "🆕 self-registered" : null,
                             g.party ? `${g.party} side` : null,
                             g.wants_to_speak === "yes" ? "🎤 speech" : null,
-                            g.dietary_notes?.trim() || null,
                           ]
                             .filter(Boolean)
                             .join(" · ")}

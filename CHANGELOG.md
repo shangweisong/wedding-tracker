@@ -13,6 +13,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Gold flourishes between the names in Formal Kai**, around 与 (與 in Traditional) on Chinese invites and & on others.
 - **Show venue and address in English**, a tick box for invites in other languages when the venue has been translated.
 
+### Changed
+
+- **RSVP tab:** a guest's dietary notes are no longer in their row. They are still under **Edit**, including per event.
+
 ### Fixed
 
 - **Kaiti on Simplified Chinese invites** drew some characters in their Traditional shapes. It now uses the Simplified edition of the font.
