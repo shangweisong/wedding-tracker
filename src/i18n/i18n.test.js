@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import en from "./locales/en.js";
-import { translate, LOCALES, DEFAULT_LOCALE } from "./index.jsx";
+import { translate, resolveInitialLocale, LOCALES, DEFAULT_LOCALE } from "./index.jsx";
 
 const enKeys = Object.keys(en).sort();
 const nonEnLocales = Object.keys(LOCALES).filter((c) => c !== "en");
@@ -48,5 +48,18 @@ describe("translate()", () => {
 
   it("falls back to the key itself when unknown in every locale", () => {
     expect(translate("en", "totally.unknown.key")).toBe("totally.unknown.key");
+  });
+});
+
+describe("resolveInitialLocale()", () => {
+  it("prefers a valid ?lang= query param over stored and browser language", () => {
+    expect(resolveInitialLocale({ search: "?lang=zh-CN", stored: "en", navigatorLanguage: "en-SG" })).toBe("zh-CN");
+    expect(resolveInitialLocale({ search: "?token=abc&lang=zh-TW", stored: "ms", navigatorLanguage: "en-US" })).toBe("zh-TW");
+  });
+
+  it("ignores unknown ?lang= values and falls back to stored then browser language", () => {
+    expect(resolveInitialLocale({ search: "?lang=fr", stored: "ja", navigatorLanguage: "en-US" })).toBe("ja");
+    expect(resolveInitialLocale({ search: "?lang=fr", stored: null, navigatorLanguage: "zh-SG" })).toBe("zh-CN");
+    expect(resolveInitialLocale({ search: "", stored: null, navigatorLanguage: "en-SG" })).toBe("en");
   });
 });

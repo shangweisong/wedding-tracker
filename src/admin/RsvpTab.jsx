@@ -35,7 +35,7 @@ export default function RsvpTab({
   guests, wedding = null, onUpdate, onDelete, onBulkDelete, showToast,
   enableSmartRsvp = false, events = [], eventRsvps = [], primaryMealEventId = null,
   onMarkInvitationsSent, invitationLogReady = true, onSetEventResponse,
-  duplicates = [], onMergeGuests, onDismissDuplicate,
+  duplicates = [], onMergeGuests, onDismissDuplicate, onSaveContentTranslations,
 }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -730,6 +730,7 @@ export default function RsvpTab({
           {...inviteTarget}
           wedding={wedding}
           showToast={showToast}
+          onSaveContentTranslations={onSaveContentTranslations}
           onClose={() => setInviteTarget(null)}
         />
       )}

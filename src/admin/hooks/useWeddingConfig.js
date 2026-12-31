@@ -264,6 +264,53 @@ export function useWeddingConfig({ unlocked, role, showToast }) {
     }
   };
 
+  // Merge a partial per-locale translation patch (e.g. bride_name / groom_name
+  // from InviteModal) into weddings.content_translations while keeping every
+  // other wedding-page column untouched.
+  const saveContentTranslations = async (locale, patch) => {
+    if (!wedding || !locale || locale === "en" || !patch || typeof patch !== "object") return false;
+    const prevAll = wedding.content_translations && typeof wedding.content_translations === "object"
+      ? wedding.content_translations
+      : {};
+    const nextLocale = { ...(prevAll[locale] || {}), ...patch };
+    const nextTranslations = { ...prevAll, [locale]: nextLocale };
+    if (isDemoMode) {
+      setWedding((w) => (w ? { ...w, content_translations: nextTranslations } : w));
+      showToastRef.current?.("Translated names saved");
+      return true;
+    }
+    try {
+      await sb.rpc("upsert_wedding_page", {
+        p_slug:           wedding.slug || "",
+        p_love_story:     wedding.love_story || "",
+        p_dress_code:     wedding.dress_code || "",
+        p_hero_image_url: wedding.hero_image_url || "",
+        p_hero_focal_point: wedding.hero_focal_point || "center",
+        p_fun_qa:         Array.isArray(wedding.fun_qa) ? wedding.fun_qa : [],
+        p_rsvp_deadline:  wedding.rsvp_deadline || null,
+        p_is_published:   !!wedding.is_published,
+        p_meal_options:   wedding.meal_options || "",
+        p_getting_there:  wedding.getting_there || "",
+        p_theme:          wedding.theme || "minimal",
+        p_enable_fun_rsvp_options: !!wedding.enable_fun_rsvp_options,
+        p_smoking_notice: wedding.smoking_notice || "",
+        p_parking_notice: wedding.parking_notice || "",
+        p_extra_notice:   wedding.extra_notice || "",
+        p_content_translations: nextTranslations,
+        p_theme_tokens:   wedding.theme_tokens || {},
+        p_section_photos: wedding.section_photos || {},
+        p_lock_rsvp_after_deadline: !!wedding.lock_rsvp_after_deadline,
+        p_wedding_timezone: wedding.wedding_timezone || "Asia/Singapore",
+      });
+      await loadWedding();
+      showToastRef.current?.("Translated names saved");
+      return true;
+    } catch {
+      showToastRef.current?.("Could not save translations — check connection");
+      return false;
+    }
+  };
+
   // `quiet` is for the defaults filled in on first opening the tab: nothing the couple saved.
   const saveBudgetConfig = async ({ overall_budget_cap, budget_categories }, { quiet = false } = {}) => {
     if (isDemoMode) {
@@ -376,6 +423,7 @@ export function useWeddingConfig({ unlocked, role, showToast }) {
     saveWedding,
     saveEvents,
     saveWeddingPage,
+    saveContentTranslations,
     saveBudgetConfig,
     saveRunsheet,
     saveFloorplans,

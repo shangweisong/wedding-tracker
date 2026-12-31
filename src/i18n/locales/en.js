@@ -209,4 +209,18 @@ export default {
   "runsheet.unscheduled": "Unscheduled",
   "runsheet.ganttEmpty": "Nothing scheduled yet.",
   "runsheet.durationMins": "{n} min",
+
+  // Digital invite card
+  "invite.eyebrow": "TOGETHER WITH THEIR FAMILIES",
+  "invite.greetingGuest": "Dear {name},",
+  "invite.greetingAll": "Dear family and friends,",
+  "invite.line": "You are warmly invited to our wedding",
+  "invite.meal.brunch": "Brunch",
+  "invite.meal.lunch": "Lunch",
+  "invite.meal.dinner": "Dinner",
+  "invite.mealAt": "{meal} at {time}",
+  "invite.code.site": "Wedding Site",
+  "invite.code.rsvp": "RSVP here",
+  "invite.pin.rsvp": "RSVP PIN",
+  "invite.pin.photowall": "Photowall PIN",
 };

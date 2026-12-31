@@ -5,6 +5,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2026-12-31] — A formal Kai font for invites
+
+### Added
+
+- **Formal Kai · 端庄楷书**, a sixth font for digital invites: a heavier, printed Kai (Zhuque Fangsong) with Crimson Text for English and numbers. Both are under the SIL Open Font License; licences for fonts served from the site are in `public/font-licenses/`.
+- **Gold flourishes between the names in Formal Kai**, around 与 (與 in Traditional) on Chinese invites and & on others.
+- **Show venue and address in English**, a tick box for invites in other languages when the venue has been translated.
+
+### Fixed
+
+- **Kaiti on Simplified Chinese invites** drew some characters in their Traditional shapes. It now uses the Simplified edition of the font.
+- **Invites on a slow connection** could be downloaded in the wrong font. The preview now says the font is still loading, redraws when it arrives, and only then offers the download.
+
+---
+
 ## [2026-12-28] — Clearer errors, and no more lost edits
 
 ### Fixed

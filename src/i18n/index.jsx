@@ -27,11 +27,8 @@ export const LOCALES = {
 export const DEFAULT_LOCALE = "en";
 const STORAGE_KEY = "wt_locale";
 
-// Best-effort map from the browser's language tag to one of our locales.
-// Returns null when nothing sensible matches (caller falls back to English).
-function sniffNavigatorLocale() {
-  if (typeof navigator === "undefined") return null;
-  const lang = (navigator.language || "").toLowerCase();
+function sniffLocaleTag(tag) {
+  const lang = String(tag || "").toLowerCase();
   if (/^zh-(tw|hk|mo|hant)\b/.test(lang)) return "zh-TW";
   if (/^zh\b/.test(lang)) return "zh-CN"; // zh, zh-cn, zh-sg, zh-hans → Simplified
   if (/^(ms|id)\b/.test(lang)) return "ms"; // Malay (Indonesian is close enough)
@@ -40,20 +37,41 @@ function sniffNavigatorLocale() {
   return null;
 }
 
-function readInitialLocale() {
+// Resolve initial locale: explicit ?lang= in URL (e.g. from a localized QR
+// invite) wins over stored preference, which wins over browser language.
+export function resolveInitialLocale({ search = "", stored = null, navigatorLanguage = "" } = {}) {
   try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored && LOCALES[stored]) return stored;
+    const param = new URLSearchParams(search).get("lang");
+    if (param && LOCALES[param]) return param;
+  } catch {
+    /* ignore malformed query strings */
+  }
+  if (stored && LOCALES[stored]) return stored;
+  const sniffed = sniffLocaleTag(navigatorLanguage);
+  if (sniffed && LOCALES[sniffed]) return sniffed;
+  return DEFAULT_LOCALE;
+}
+
+function readInitialLocale() {
+  let search = "";
+  let stored = null;
+  let navigatorLanguage = "";
+  try {
+    if (typeof window !== "undefined") search = window.location.search || "";
+  } catch {
+    /* ignore */
+  }
+  try {
+    stored = localStorage.getItem(STORAGE_KEY);
   } catch {
     /* localStorage may be unavailable (private mode) */
   }
   try {
-    const sniffed = sniffNavigatorLocale();
-    if (sniffed && LOCALES[sniffed]) return sniffed;
+    if (typeof navigator !== "undefined") navigatorLanguage = navigator.language || "";
   } catch {
     /* ignore */
   }
-  return DEFAULT_LOCALE;
+  return resolveInitialLocale({ search, stored, navigatorLanguage });
 }
 
 // Interpolate {name} placeholders from `vars`.

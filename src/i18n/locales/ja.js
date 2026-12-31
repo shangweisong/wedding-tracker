@@ -202,4 +202,18 @@ export default {
   "runsheet.unscheduled": "時間未定",
   "runsheet.ganttEmpty": "まだ時間が設定されていません。",
   "runsheet.durationMins": "{n}分",
+
+  // Digital invite card
+  "invite.eyebrow": "両家一同 心よりご案内申し上げます",
+  "invite.greetingGuest": "{name} 様",
+  "invite.greetingAll": "大切な皆さまへ",
+  "invite.line": "私たちの結婚式にぜひご出席ください",
+  "invite.meal.brunch": "ブランチ",
+  "invite.meal.lunch": "ランチ",
+  "invite.meal.dinner": "ディナー",
+  "invite.mealAt": "{meal} {time}〜",
+  "invite.code.site": "ウェディングサイト",
+  "invite.code.rsvp": "出欠のご回答",
+  "invite.pin.rsvp": "RSVP PIN",
+  "invite.pin.photowall": "フォトウォール PIN",
 };
