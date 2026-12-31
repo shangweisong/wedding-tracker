@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { loadInviteFonts } from "./drawInvite.js";
+import { drawInvite, loadInviteFonts } from "./drawInvite.js";
 
 let load;
 const requested = () => load.mock.calls.map(([font]) => font).join(" | ");
@@ -19,6 +19,36 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
   delete document.fonts;
+});
+
+describe("the word between the names", () => {
+  // Records what is written; curves are only drawn for the flourishes.
+  const draw = (content, fontStyle) => {
+    const ctx = {
+      measureText: (text) => ({ width: text.length * 10 }), fillText: vi.fn(), lineTo: vi.fn(),
+      ...Object.fromEntries(["strokeText", "fillRect", "strokeRect", "beginPath", "moveTo", "stroke", "fill", "roundRect", "drawImage"].map((k) => [k, vi.fn()])),
+    };
+    drawInvite({ getContext: () => ctx }, { names: ["Ana", "Ben"], greeting: "Hi", codes: [], pins: [], ...content }, [], { fontStyle });
+    return { texts: ctx.fillText.mock.calls.map(([text]) => text), flourishes: ctx.lineTo.mock.calls.length > 0 };
+  };
+
+  it.each([["zh-CN", "与"], ["zh-TW", "與"], ["en", "&"], ["ja", "&"]])("is flanked by flourishes in Formal Kai (%s: %s)", (locale, word) => {
+    const { texts, flourishes } = draw({ locale }, "formal-kai");
+    expect(texts).toContain(word);
+    expect(flourishes).toBe(true);
+  });
+
+  it("uses & for the English names and 与 for the Chinese ones on a bilingual invite", () => {
+    const { texts } = draw({ locale: "zh-CN", bilingual: true, secondary: { names: ["安", "本"] } }, "formal-kai");
+    expect(texts).toContain("&");
+    expect(texts).toContain("安 与 本");
+  });
+
+  it("stays a plain & in the other fonts", () => {
+    const { texts, flourishes } = draw({ locale: "zh-CN" }, "kaiti");
+    expect(texts).toContain("&");
+    expect(flourishes).toBe(false);
+  });
 });
 
 describe("invite fonts", () => {

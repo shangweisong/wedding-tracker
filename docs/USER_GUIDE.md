@@ -569,7 +569,7 @@ Digital invites are portrait PNG pictures with your names, wedding date, meal ti
 | Classic Serif · 宋体 | Fine serif, printed Song-style Chinese |
 | Calligraphy · 书法手写 | Flowing script, brush-written Chinese |
 | Kaiti · 典雅文楷 | Light, handwritten Kai |
-| Formal Kai · 端庄楷书 | Heavier printed Kai, like a traditional wedding card, with a book serif for English and numbers |
+| Formal Kai · 端庄楷书 | Heavier printed Kai, like a traditional wedding card, with a book serif for English and numbers. Gold flourishes sit between the names, around 与 or 與 on Chinese invites and & on others |
 | Editorial · 现代优雅 | Capitals and modern Chinese display type |
 | Minimalist · 简约现代 | Plain sans-serif |
 
@@ -578,6 +578,7 @@ The special Chinese styles apply to Simplified and Traditional Chinese. Japanese
 Good to know:
 
 - **Send a guest's invite only to that guest.** Anyone who scans their **RSVP here** code can see and change their RSVP.
+- **Venue in English.** If you have translated your venue or address, invites in other languages use the translation. Tick **Show venue and address in English** to use the English version instead, for example so guests can paste it into a map. A bilingual invite then shows the venue once.
 - The meal time comes from **Meal time** in Wedding Setup and is left out if that isn't set. Other event times are left out on purpose: with per-event RSVP they could reveal events a guest isn't invited to.
 - Additional guests are covered by the main guest's invite, so their rows have no **💌 Invite** button.
 - Invites are made one at a time, and the app doesn't send them for you.

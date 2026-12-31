@@ -20,6 +20,8 @@ const photowallAvailable = import.meta.env.VITE_ENABLE_PHOTOWALL !== "false";
 const SHARE_SUPPORTED = typeof navigator !== "undefined" && !!navigator.canShare;
 const LANG_STORAGE_KEY = "wt_invite_lang";
 const FONT_STORAGE_KEY = "wt_invite_font";
+const ENGLISH_VENUE_STORAGE_KEY = "wt_invite_english_venue";
+const ENGLISH_VENUE_OPTIONS = [{ id: "yes" }, { id: "no" }];
 
 function readStoredOption(key, list, fallback) {
   try {
@@ -72,6 +74,7 @@ export default function InviteModal({
   const qrRef = useRef(null);
   const [langId, setLangId] = useState(() => readStoredOption(LANG_STORAGE_KEY, INVITE_LANGUAGES, "en"));
   const [fontId, setFontId] = useState(() => readStoredOption(FONT_STORAGE_KEY, INVITE_FONT_STYLES, "classic"));
+  const [englishVenue, setEnglishVenue] = useState(() => readStoredOption(ENGLISH_VENUE_STORAGE_KEY, ENGLISH_VENUE_OPTIONS, "no") === "yes");
   const [nameDrafts, setNameDrafts] = useState({});
   const [savingNames, setSavingNames] = useState(false);
   const [file, setFile] = useState(null);
@@ -95,6 +98,15 @@ export default function InviteModal({
     setFontId(nextId);
     try {
       sessionStorage.setItem(FONT_STORAGE_KEY, nextId);
+    } catch {
+      /* ignore storage failures */
+    }
+  };
+
+  const handleEnglishVenueChange = (next) => {
+    setEnglishVenue(next);
+    try {
+      sessionStorage.setItem(ENGLISH_VENUE_STORAGE_KEY, next ? "yes" : "no");
     } catch {
       /* ignore storage failures */
     }
@@ -162,9 +174,11 @@ export default function InviteModal({
     locale,
     bilingual: lang.bilingual,
     nameOverrides: activeDraft,
+    englishVenue,
   });
   const contentKey = JSON.stringify(content);
-  const missingLocaleVenue = !blocked && locale !== "en" && !hasInviteLocaleVenue(wedding, locale);
+  const hasLocaleVenue = hasInviteLocaleVenue(wedding, locale);
+  const missingLocaleVenue = !blocked && locale !== "en" && !hasLocaleVenue;
 
   useEffect(() => {
     if (blocked) return undefined;
@@ -319,6 +333,12 @@ export default function InviteModal({
               })}
             </div>
           </div>
+        )}
+        {!blocked && locale !== "en" && hasLocaleVenue && (
+          <label className="invite-check">
+            <input type="checkbox" checked={englishVenue} onChange={(e) => handleEnglishVenueChange(e.target.checked)} />
+            Show venue and address in English{lang.bilingual ? " only" : ""}
+          </label>
         )}
         {missingLocaleVenue && (
           <div className="invite-tip">

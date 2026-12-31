@@ -198,6 +198,8 @@ function resolveTypography(locale = "en", fontStyle = "classic") {
     return {
       cjk,
       stroke: isZh ? 0.03 : 0,
+      flourish: true,
+      joiner: { "zh-CN": "与", "zh-TW": "與" }[locale],
       sheets: ["crimson-text", ...(isZh ? ["zhuque-fangsong"] : []), ...(cjk ? [cjk.serifSheet] : [])],
       loadSpecs: [
         { font: "400 32px 'Crimson Text'", useSample: false },
@@ -326,7 +328,7 @@ function resolveTypography(locale = "en", fontStyle = "classic") {
 export const loadInviteFonts = async (locale = "en", fontStyle = "classic", sampleText = "") => {
   if (typeof document === "undefined" || !document.fonts?.load) return undefined;
   const typo = resolveTypography(locale, fontStyle);
-  const sample = `${typo.cjk?.sample || ""}${sampleText || ""}`;
+  const sample = `${typo.cjk?.sample || ""}${typo.joiner || ""}${sampleText || ""}`;
 
   const base = [
     `500 100px ${SERIF}`,
@@ -349,6 +351,47 @@ export const loadInviteFonts = async (locale = "en", fontStyle = "classic", samp
   // Capped, so a font that never arrives can't hold back the download.
   return (await within(2600)) ? undefined : { late: within(20000) };
 };
+
+// The swash left of the word between the names, as cubic curves relative to that
+// word's middle; the right one is its mirror image. `width` is the thickest point.
+const FLOURISH = [
+  { width: 5, from: [-192, 10], curves: [
+    [-200, 13, -211, 10, -210, 0],
+    [-210, -9, -198, -15, -184, -15],
+    [-155, -14, -126, 15, -94, 15],
+    [-77, 15, -67, 9, -67, 0],
+    [-67, -8, -77, -12, -86, -7],
+  ] },
+  { width: 2, from: [-156, -17], curves: [[-137, -13, -122, 1, -101, 5]] },
+];
+
+function drawFlourishes(ctx, x, y) {
+  ctx.strokeStyle = GOLD;
+  ctx.lineCap = "round";
+  for (const side of [1, -1]) {
+    for (const { width, from, curves } of FLOURISH) {
+      // Short segments, so the line can swell in the middle like a pen stroke.
+      const points = [from];
+      for (const [bx, by, cx, cy, dx, dy] of curves) {
+        const [ax, ay] = points[points.length - 1];
+        for (let i = 1; i <= 24; i += 1) {
+          const t = i / 24;
+          const u = 1 - t;
+          const at = (a, b, c, d) => u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
+          points.push([at(ax, bx, cx, dx), at(ay, by, cy, dy)]);
+        }
+      }
+      for (let i = 1; i < points.length; i += 1) {
+        ctx.lineWidth = 1 + (width - 1) * Math.sin((Math.PI * i) / points.length);
+        ctx.beginPath();
+        ctx.moveTo(x + side * points[i - 1][0], y + points[i - 1][1]);
+        ctx.lineTo(x + side * points[i][0], y + points[i][1]);
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.lineCap = "butt";
+}
 
 // Lays the text out as a list of centred lines first, so the whole block
 // (text + codes) can be vertically centred whatever is missing or wrapped.
@@ -379,8 +422,8 @@ export function drawInvite(canvas, content, qrCanvases, options = {}) {
   };
 
   const rows = [];
-  const add = (text, font, size, colour, before, { spacing = 0 } = {}) =>
-    rows.push({ text, size, font: font(size), colour, spacing, height: before + size });
+  const add = (text, font, size, colour, before, { spacing = 0, flourish = false } = {}) =>
+    rows.push({ text, size, font: font(size), colour, spacing, flourish, height: before + size });
   const fitted = (text, font, max, min, colour, before, maxLines = 2, { spacing = 0 } = {}) => {
     const size = fitFontSize(text, { max, min, width: TEXT_WIDTH, measure: measure(font) });
     wrapText(text, { width: TEXT_WIDTH, maxLines, measure: (t) => measure(font)(t, size) })
@@ -397,10 +440,10 @@ export function drawInvite(canvas, content, qrCanvases, options = {}) {
     if (sec.eyebrow) add(sec.eyebrow, serifLight, 26, GOLD_DARK, 12, { spacing: 6 });
 
     fitted(content.names[0], typo.nameFont, typo.nameMaxBilingual, 56, INK, 40, 2, { spacing: typo.nameSpacing });
-    add("&", typo.ampFont, 70, GOLD_DARK, 18);
+    add("&", typo.ampFont, 70, GOLD_DARK, 18, { flourish: typo.flourish });
     fitted(content.names[1], typo.nameFont, typo.nameMaxBilingual, 56, INK, 8, 2, { spacing: typo.nameSpacing });
     if (sec.names && sec.names.every(Boolean)) {
-      fitted(`${sec.names[0]}  &  ${sec.names[1]}`, typo.secondaryNameFont, typo.secNameMax, 30, GOLD_DARK, 24, 1, { spacing: typo.nameSpacing ? 3 : 0 });
+      fitted(`${sec.names[0]}  ${typo.joiner || "&"}  ${sec.names[1]}`, typo.secondaryNameFont, typo.secNameMax, 30, GOLD_DARK, 24, 1, { spacing: typo.nameSpacing ? 3 : 0 });
     }
 
     fitted(content.greeting, typo.greetingLatinFont, typo.greetingMaxBilingual, 34, INK, 52);
@@ -433,7 +476,8 @@ export function drawInvite(canvas, content, qrCanvases, options = {}) {
     }
 
     fitted(content.names[0], typo.nameFont, typo.nameMaxSingle, 60, INK, 50, 2, { spacing: typo.nameSpacing });
-    add("&", typo.ampFont, 80, GOLD_DARK, 24);
+    if (typo.joiner) add(typo.joiner, typo.greetingCjkFont, 84, GOLD_DARK, 28, { flourish: typo.flourish });
+    else add("&", typo.ampFont, 80, GOLD_DARK, 24, { flourish: typo.flourish });
     fitted(content.names[1], typo.nameFont, typo.nameMaxSingle, 60, INK, 12, 2, { spacing: typo.nameSpacing });
 
     // Avoid synthetic slant on CJK characters: use upright display/serif for CJK greetings.
@@ -481,6 +525,7 @@ export function drawInvite(canvas, content, qrCanvases, options = {}) {
     ctx.fillStyle = row.colour;
     ctx.letterSpacing = `${row.spacing}px`; // ignored by browsers without support
     write(row.text, centre, y, row.size);
+    if (row.flourish) drawFlourishes(ctx, centre, y - row.size * 0.36);
   }
   ctx.letterSpacing = "0px";
 

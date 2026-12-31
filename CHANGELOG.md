@@ -10,6 +10,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Added
 
 - **Formal Kai · 端庄楷书**, a sixth font for digital invites: a heavier, printed Kai (Zhuque Fangsong) with Crimson Text for English and numbers. Both are under the SIL Open Font License; licences for fonts served from the site are in `public/font-licenses/`.
+- **Gold flourishes between the names in Formal Kai**, around 与 (與 in Traditional) on Chinese invites and & on others.
+- **Show venue and address in English**, a tick box for invites in other languages when the venue has been translated.
 
 ### Fixed
 

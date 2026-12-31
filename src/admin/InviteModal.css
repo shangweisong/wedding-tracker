@@ -52,6 +52,8 @@
   font-size: 13px; color: var(--charcoal);
 }
 .invite-name-input:focus { border-color: var(--gold); outline: none; }
+.invite-check { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-bottom: 8px; font-size: 14px; color: var(--ink); cursor: pointer; }
+.invite-check input { width: 18px; height: 18px; accent-color: var(--gold); }
 .invite-tip {
   font-size: 12px; line-height: 1.5; color: var(--brown);
   background: var(--warm-white); border: 1px solid rgba(201,168,76,0.25);

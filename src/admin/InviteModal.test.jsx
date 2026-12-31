@@ -205,4 +205,23 @@ describe("InviteModal multilingual support", () => {
     expect(drawInviteMock).toHaveBeenCalledTimes(2);
     expect(screen.queryByText(/Still loading this font/)).toBeNull();
   });
+
+  it("can show the venue and address in English on a translated invite, and remembers it", async () => {
+    sessionStorage.setItem("wt_invite_lang", "zh-CN");
+    const wedding = { ...BASE_WEDDING, content_translations: { "zh-CN": { venue_name: "大宴会厅", venue_address: "婚礼路123号" } } };
+    const props = { wedding, guest: null, filename: "invite-general.png", onClose: vi.fn(), showToast: vi.fn() };
+    const { unmount } = render(<InviteModal {...props} />);
+    const summary = () => screen.getByRole("img").getAttribute("aria-label");
+    expect(summary()).toContain("婚礼路123号");
+
+    fireEvent.click(screen.getByLabelText("Show venue and address in English"));
+    expect(summary()).toContain("The Grand Ballroom. 123 Wedding Ave");
+    expect(summary()).not.toContain("大宴会厅");
+    unmount();
+
+    render(<InviteModal {...props} />);
+    expect(screen.getByLabelText("Show venue and address in English").checked).toBe(true);
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "en" } });
+    expect(screen.queryByLabelText(/Show venue and address in English/)).toBeNull();
+  });
 });

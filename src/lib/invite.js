@@ -126,6 +126,16 @@ export function hasInviteLocaleVenue(wedding, locale) {
   return ["venue_name", "venue_address"].some((k) => readInviteTranslationField(wedding, locale, k).value !== "");
 }
 
+// `wedding` with its venue name and address put back to English, where given.
+function withEnglishVenue(localized, wedding) {
+  const english = localizeWedding(wedding, "en");
+  return {
+    ...localized,
+    venue_name: clean(english?.venue_name) || localized?.venue_name,
+    venue_address: clean(english?.venue_address) || localized?.venue_address,
+  };
+}
+
 export function buildWeddingSiteLink(origin, slug) {
   const s = clean(slug);
   return s ? `${origin}/wedding/${encodeURIComponent(s)}` : "";
@@ -205,14 +215,14 @@ export function inviteContent({
   locale = "en",
   bilingual = false,
   nameOverrides = null,
+  englishVenue = false,
 }) {
   const effectiveLocale = locale || "en";
   const isBilingual = !!bilingual && effectiveLocale !== "en";
   const primaryLocale = isBilingual ? "en" : effectiveLocale;
-  const primaryWedding = isBilingual
-    ? localizeWedding(wedding, "en")
-    : localizeWeddingForInvite(wedding, effectiveLocale, nameOverrides);
-  const localizedWedding = localizeWeddingForInvite(wedding, effectiveLocale, nameOverrides);
+  const translated = localizeWeddingForInvite(wedding, effectiveLocale, nameOverrides);
+  const localizedWedding = englishVenue ? withEnglishVenue(translated, wedding) : translated;
+  const primaryWedding = isBilingual ? localizeWedding(wedding, "en") : localizedWedding;
 
   const codeLabel = (key) => (
     isBilingual

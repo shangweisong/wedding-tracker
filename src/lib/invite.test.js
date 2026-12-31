@@ -325,3 +325,23 @@ describe("publishedWeddingPath", () => {
     expect(publishedWeddingPath(null)).toBe("");
   });
 });
+
+describe("English venue on translated invites", () => {
+  const wedding = {
+    bride_name: "Ana", groom_name: "Ben", slug: "a-b", venue_name: "The Grand Ballroom", venue_address: "123 Wedding Ave",
+    content_translations: { "zh-CN": { bride_name: "安", groom_name: "本", venue_name: "大宴会厅", venue_address: "婚礼路123号" } },
+  };
+  const content = (extra) => inviteContent({ wedding, origin: "https://x.test", locale: "zh-CN", englishVenue: true, ...extra });
+
+  it("keeps everything else translated", () => {
+    expect(content()).toMatchObject({ names: ["安", "本"], venue: "The Grand Ballroom", address: "123 Wedding Ave" });
+  });
+
+  it("drops the translated repeat from a bilingual invite", () => {
+    expect(content({ bilingual: true }).secondary).toMatchObject({ venue: "", address: "" });
+  });
+
+  it("keeps the translation where there is no English to show", () => {
+    expect(content({ wedding: { ...wedding, venue_address: "" } })).toMatchObject({ venue: "The Grand Ballroom", address: "婚礼路123号" });
+  });
+});
