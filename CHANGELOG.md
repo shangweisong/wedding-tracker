@@ -16,10 +16,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Closing RSVP button** says **RSVP now** instead of naming you both, so it stays on one line.
 - **Labels** use sentence case in place of small, spaced capitals, on guest pages and in the admin.
 - **Admin buttons** use one set of line icons in place of emoji. 🧧 stays.
+- **Traditional theme:** the faint pattern behind the wedding page and RSVP form is 囍 in place of 喜.
 
 ### Fixed
 
 - **Wedding page:** if the hero photo can't load, the no-photo design shows in its place.
+- **Hero Photo** help text describes the new layout. It still said the photo was a background.
 
 ---
 
