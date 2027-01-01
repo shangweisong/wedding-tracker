@@ -25,8 +25,7 @@
   color: var(--gold-light); font-weight: 400; line-height: 1;
 }
 .budget-big-label {
-  font-size: 12px; color: rgba(255,255,255,0.65);
-  text-transform: uppercase; letter-spacing: 0.1em;
+  font-size: 13px; color: rgba(255,255,255,0.65);
 }
 
 /* ── Three-segment execution bar ── */
@@ -61,7 +60,7 @@
   margin-bottom: 8px;
 }
 .budget-planning-title {
-  font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em;
+  font-size: 13px;
   color: rgba(255,255,255,0.65);
 }
 .budget-planning-amount {
@@ -102,7 +101,10 @@
 }
 
 /* ── Cap editing ── */
-.cap-edit-form { display: flex; align-items: center; gap: 8px; }
+.cap-first { margin-bottom: 14px; max-width: 60ch; font-size: 14px; line-height: 1.5; color: rgba(255,255,255,0.8); }
+.cap-edit-form { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cap-edit-label { font-size: 13px; color: rgba(255,255,255,0.75); }
+.cap-save-btn:disabled { opacity: 0.5; cursor: default; }
 .cap-edit-input {
   width: 130px; padding: 6px 10px; border-radius: 6px;
   border: 1.5px solid rgba(201,168,76,0.4); background: rgba(255,255,255,0.08);
@@ -127,6 +129,8 @@
 
 @media (max-width: 640px) {
   .budget-summary-card { padding: 16px 18px; }
+  .cap-edit-input { min-height: 44px; font-size: 16px; }
+  .cap-save-btn, .cap-cancel-btn { min-height: 44px; min-width: 44px; }
   .budget-cat-row { grid-template-columns: 1fr auto; }
   .budget-cat-bar-wrap { grid-column: 1 / -1; margin-top: 1px; }
   .budget-cat-amounts { text-align: left; font-size: 12px; }

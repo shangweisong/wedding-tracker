@@ -10,7 +10,7 @@
 .dup-modal { max-width: 520px; }
 .dup-preview { font-size: 13px; color: var(--charcoal); line-height: 1.6; }
 .dup-preview-group { margin-bottom: 14px; }
-.dup-preview-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--brown); font-weight: 500; margin-bottom: 4px; }
+.dup-preview-label { font-size: 13px; color: var(--brown); font-weight: 500; margin-bottom: 4px; }
 .dup-preview ul { margin: 0; padding-left: 18px; }
 .dup-preview li { margin-bottom: 2px; }
 .dup-warn { color: var(--gold-dark); }

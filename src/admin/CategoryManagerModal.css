@@ -4,8 +4,7 @@
 }
 .catmgr-header {
   display: grid; grid-template-columns: 1fr 120px 36px;
-  gap: 8px; font-size: 12px; text-transform: uppercase;
-  letter-spacing: 0.1em; color: var(--brown); opacity: 0.8; padding-bottom: 2px;
+  gap: 8px; font-size: 13px; color: var(--brown); opacity: 0.8; padding-bottom: 2px;
 }
 .catmgr-del {
   width: 30px; height: 30px; border-radius: 6px; border: none; cursor: pointer;

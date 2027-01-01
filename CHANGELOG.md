@@ -5,6 +5,63 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2027-01-01] — A look of its own for each theme
+
+### Changed
+
+- **Wedding page opening screen:** Garden frames your names with leaves, Chinese has a large 囍, and Minimal fills the screen with your names. Your AI palette uses the Minimal layout in your own colours.
+- **With a hero photo**, the photo has its own space and no words sit on top of it. On a computer it goes beside your names. Your focal point still decides the crop.
+- **Date, venue and RSVP button** on the opening screen are larger.
+- **PayNow page and shared runsheet** follow your theme. Payment details, amounts and the QR code are unchanged.
+- **Closing RSVP button** says **RSVP now** instead of naming you both, so it stays on one line.
+- **Labels** use sentence case in place of small, spaced capitals, on guest pages and in the admin.
+- **Admin buttons** use one set of line icons in place of emoji. 🧧 stays.
+- **Traditional theme:** the faint pattern behind the wedding page and RSVP form is 囍 in place of 喜.
+
+### Fixed
+
+- **Wedding page:** if the hero photo can't load, the no-photo design shows in its place.
+- **Hero Photo** help text describes the new layout. It still said the photo was a background.
+
+---
+
+## [2027-01-01] — Phone layouts for the admin
+
+### Added
+
+- **Runsheet on D-Day** opens to read, marks what is on **Now** and what is **Next**, and has an **Edit runsheet** button.
+- **Budget** asks for your total first when none is set, and has an **Add vendor** button at the top.
+
+### Changed
+
+- **Phones:** three tabs stay in view and the rest are under **More**. The header takes two rows.
+- **D-Day guest list on a phone:** the angbao button is bigger and sits beside the name. Refresh, adding, editing, import, export and backup are in the **⋯** menu, and only the search and filters stay pinned.
+- **RSVP tab on a phone** opens on the guest list, with a count on each filter. Totals, **Invitations sent** and dietary restrictions are under **Totals and notes**.
+- **Checklist on a phone** shows each task with its date and owner. Tap a task to change it.
+- **Runsheet on a phone** is a list of cards in place of a wide table, with **Move up** and **Move down** to reorder.
+- **Budget** hides categories with no limit and no vendors behind **Show unused categories**.
+- **Dietary restrictions** starts closed, and checklist dates read like "12 Jun 2026".
+
+---
+
+## [2027-01-01] — Design fixes: phones, D-Day counts and screen readers
+
+### Changed
+
+- **D-Day counts only the guests who are coming.** *Arrived*, *Attendance* and the filters used to count everyone invited, so **All (40)** could list 35 guests.
+- **D-Day wording:** the *Pending* filter is now **Not arrived**, and a guest without an angbao shows **No angbao yet**.
+- Numbers on the dashboard use full-height figures, so 161 no longer looks like "I6I".
+
+### Fixed
+
+- **Add Guest and Edit Guest on a phone:** the *Table No.* box no longer runs off the screen.
+- **Wedding page on a phone:** the closing RSVP panel has its side padding back.
+- **RSVP form:** the bar behind *Confirm My RSVP* and the chosen answer match the theme, and a line no longer breaks in the middle of a name.
+- **Garden theme:** event times, the venue and the RSVP thank-you use the theme's font. Checklist and runsheet buttons use the app's font.
+- **Screen readers and keyboard:** RSVP answers say which one is chosen, checklist, runsheet and Wedding Setup controls have names, pages have a main heading, and Tab stays inside an open dialog in the admin.
+
+---
+
 ## [2027-01-01] — Migrations consolidated: 17 files → 10 domain files
 
 ### Changed

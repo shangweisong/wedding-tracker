@@ -12,7 +12,7 @@
 
 A two-phase wedding management app — pre-wedding RSVP collection and seating plan, then wedding-day check-in, table management, and red packet (angbao) tracking. Built with React + Vite, powered by Supabase.
 
-![Demo: a guest replies, the couple sends an invite and drafts the seating, then checks guests in on the day](docs/demo.gif)
+![Demo: a guest opens the wedding page and replies, the couple sends an invite and drafts the seating, then checks guests in on the day](docs/demo.gif)
 
 > The database is the trust boundary: Row Level Security locks all guest data to authenticated helpers. The public RSVP form accesses the DB only through narrow `security definer` RPC functions — the full guest list is never exposed. See [`SECURITY.md`](SECURITY.md) for the threat model.
 
@@ -61,19 +61,31 @@ Switch between modes with the **📋 Planning / 💒 D-Day** toggle in the heade
 
 All names and details shown are made-up sample data.
 
+### 🌿 Wedding page themes
+
+| | | |
+|---|---|---|
+| **Garden**<br>![Garden theme: the couple's names framed by green leaves](docs/screenshot-wedding-page.png) | **Traditional**<br>![Traditional theme: a gold double happiness character on red](docs/screenshot-wedding-page-traditional.png) | **Minimal**<br>![Minimal theme: the couple's names in very large type](docs/screenshot-wedding-page-minimal.png) |
+
 ### 📋 Planning Mode
 
 | | |
 |---|---|
-| **Wedding page**<br>![Public wedding page with the couple's names, date, venue and an RSVP button](docs/screenshot-wedding-page.png) | **RSVP form**<br>![RSVP form filled in by a guest](docs/screenshot-rsvp-form.png) |
-| **RSVP dashboard**<br>![RSVP dashboard with reply counts, meal totals and dietary restrictions](docs/screenshot-rsvp-dashboard.png) | **Digital invite**<br>![Digital invite addressed to a guest, with Wedding Site and RSVP QR codes](docs/screenshot-digital-invite.png) |
-| **Seating plan**<br>![Seating plan with guests assigned to tables](docs/screenshot-seating-plan.png) | **Wedding-day runsheet**<br>![Runsheet listing the day's programme with times and who is involved](docs/screenshot-runsheet.png) |
+| **RSVP form**<br>![RSVP form filled in by a guest](docs/screenshot-rsvp-form.png) | **RSVP dashboard**<br>![RSVP dashboard with reply counts, meal totals and the guest list](docs/screenshot-rsvp-dashboard.png) |
+| **Digital invite**<br>![Digital invite addressed to a guest, with Wedding Site and RSVP QR codes](docs/screenshot-digital-invite.png) | **Seating plan**<br>![Seating plan with guests assigned to tables](docs/screenshot-seating-plan.png) |
+| **Planning checklist**<br>![Checklist of tasks with owners and due dates](docs/screenshot-checklist.png) | **Wedding-day runsheet**<br>![Runsheet listing the day's programme with times and who is involved](docs/screenshot-runsheet.png) |
 
 ### 💒 D-Day Mode
 
 | | |
 |---|---|
-| **D-Day check-in**<br>![Guest list with arrivals, angbao amounts and lucky-draw numbers](docs/screenshot-check-in.png) | **D-Day table view**<br>![All tables with how many guests have arrived at each](docs/screenshot-tables.png) |
+| **Check-in**<br>![Guest list with arrivals, angbao amounts and lucky-draw numbers](docs/screenshot-check-in.png) | **Table view**<br>![All tables with how many guests have arrived at each](docs/screenshot-tables.png) |
+
+### 📱 On a phone
+
+| | | |
+|---|---|---|
+| **RSVP list**<br>![RSVP list on a phone with a count on each filter](docs/screenshot-phone-rsvp.png) | **D-Day check-in**<br>![D-Day guest list on a phone with check-in and angbao buttons](docs/screenshot-phone-check-in.png) | **D-Day runsheet**<br>![D-Day runsheet on a phone marking what is on now and next](docs/screenshot-phone-runsheet.png) |
 
 ---
 
@@ -89,7 +101,7 @@ Guests open it, fill in the form (name, attendance, meal choice, dietary needs, 
 
 **Updating an RSVP:** the confirmation email contains a unique `?token=` link. Clicking it reopens the form pre-filled with their previous answers. Submitting again updates their record. If a guest changes from confirmed to declined (or vice versa), you receive a notification email.
 
-**Sending digital invites:** the RSVP tab can also make a ready-to-send picture with your names, date and venue. **💌 General invite** has a **Wedding Site** QR code that opens your wedding page, which has its own RSVP button. **💌 Invite** on a guest's row addresses it to them and adds an **RSVP here** QR code with their personalised `?token=` link. If open RSVP or the guest photowall is on, its PIN is printed under the **Wedding Site** code automatically. You need a saved wedding page URL first (see the [User Guide](docs/USER_GUIDE.md#sending-digital-invites)).
+**Sending digital invites:** the RSVP tab can also make a ready-to-send picture with your names, date and venue. **General invite** has a **Wedding Site** QR code that opens your wedding page, which has its own RSVP button. **Invite** on a guest's row addresses it to them and adds an **RSVP here** QR code with their personalised `?token=` link. If open RSVP or the guest photowall is on, its PIN is printed under the **Wedding Site** code automatically. You need a saved wedding page URL first (see the [User Guide](docs/USER_GUIDE.md#sending-digital-invites)).
 
 **Sharing on paper:** the same tab can show the generic link or a guest's personalised link as a QR code, or print a sheet with a **Wedding Site** card and one **RSVP here** card per guest (see the User Guide).
 

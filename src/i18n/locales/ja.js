@@ -46,7 +46,6 @@ export default {
   "wedding.dressCodeLabel": "ドレスコード：",
   "wedding.openMaps": "Google マップで開く ↗",
   "wedding.rsvpBy": "{date} までにご返信ください",
-  "wedding.ctaWaiting": "{couple} があなたのご返信をお待ちしています →",
 
   // Guest photowall (#138)
   "wedding.photowall.eyebrow": "フォトウォール",

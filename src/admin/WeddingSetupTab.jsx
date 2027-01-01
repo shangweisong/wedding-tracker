@@ -326,6 +326,7 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
             <label className="setup-switch">
               <input
                 type="checkbox"
+                aria-label="Smart RSVP"
                 checked={form.enable_smart_rsvp}
                 onChange={(e) => setForm((f) => ({ ...f, enable_smart_rsvp: e.target.checked }))}
               />
@@ -535,6 +536,7 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
             <label className="setup-switch">
               <input
                 type="checkbox"
+                aria-label="Open RSVP"
                 checked={form.enable_open_rsvp}
                 onChange={(e) => setForm((f) => ({ ...f, enable_open_rsvp: e.target.checked }))}
               />
@@ -578,6 +580,7 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
             <label className="setup-switch">
               <input
                 type="checkbox"
+                aria-label="Guest Photowall"
                 checked={form.enable_photowall}
                 onChange={(e) => setForm((f) => ({ ...f, enable_photowall: e.target.checked }))}
               />

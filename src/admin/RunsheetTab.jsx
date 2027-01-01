@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { isDemoMode } from "../lib/supabase.js";
 import { upgradeRunsheet, formatTimeLabel } from "../lib/runsheetTime.js";
+import { runsheetNow } from "../lib/runsheetNow.js";
+import { usePhone } from "../lib/usePhone.js";
+import RunsheetCards from "./RunsheetCards.jsx";
 import RunsheetGantt from "../shared/RunsheetGantt.jsx";
 import "./RunsheetTab.css";
 
@@ -15,7 +18,15 @@ function TrashIcon() {
   );
 }
 
-export default function RunsheetTab({ wedding, onSave, showToast, isReadOnly }) {
+/**
+ * isReadOnly: this person may never edit. isDday: opens to read, with an Edit
+ * button, and marks what is happening now.
+ */
+export default function RunsheetTab({ wedding, onSave, showToast, isReadOnly: viewOnly, isDday = false }) {
+  const isPhone = usePhone();
+  const [editing, setEditing] = useState(!isDday);
+  const isReadOnly = viewOnly || !editing;
+  const [clock, setClock] = useState(() => new Date());
   const [items, setItems] = useState([]);
   const [published, setPublished] = useState(false);
   const [saveStatus, setSaveStatus] = useState("");
@@ -30,6 +41,12 @@ export default function RunsheetTab({ wedding, onSave, showToast, isReadOnly }) 
   // fire so an edit made just before switching tabs still persists (onSave
   // lives in AdminApp, which stays mounted); its setSaveStatus is a no-op.
   useEffect(() => () => clearTimeout(statusTimer.current), []);
+
+  useEffect(() => {
+    if (!isDday) return;
+    const timer = setInterval(() => setClock(new Date()), 30000);
+    return () => clearInterval(timer);
+  }, [isDday]);
 
   useEffect(() => {
     if (initialized.current || !wedding) return;
@@ -77,6 +94,7 @@ export default function RunsheetTab({ wedding, onSave, showToast, isReadOnly }) 
       scheduleSave(next, published);
       return next;
     });
+    return newItem.id;
   }, [published, scheduleSave]);
 
   const deleteRow = useCallback((id) => {
@@ -107,6 +125,16 @@ export default function RunsheetTab({ wedding, onSave, showToast, isReadOnly }) 
     );
   }, [wedding, showToast]);
 
+  const moveRow = useCallback((from, to) => {
+    setItems((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      scheduleSave(next, published);
+      return next;
+    });
+  }, [published, scheduleSave]);
+
   const onDragStart = useCallback((e, idx) => {
     if (isReadOnly) return;
     setDragIdx(idx);
@@ -124,19 +152,16 @@ export default function RunsheetTab({ wedding, onSave, showToast, isReadOnly }) 
       setDragIdx(null); setOverIdx(null);
       return;
     }
-    setItems((prev) => {
-      const next = [...prev];
-      const [moved] = next.splice(dragIdx, 1);
-      next.splice(idx, 0, moved);
-      scheduleSave(next, published);
-      return next;
-    });
+    moveRow(dragIdx, idx);
     setDragIdx(null); setOverIdx(null);
-  }, [dragIdx, published, scheduleSave]);
+  }, [dragIdx, moveRow]);
 
   const onDragEnd = useCallback(() => {
     setDragIdx(null); setOverIdx(null);
   }, []);
+
+  const live = isDday ? runsheetNow(items, wedding?.wedding_date, clock) : { now: [], next: [] };
+  const mark = (id) => (live.now.includes(id) ? "now" : live.next.includes(id) ? "next" : "");
 
   return (
     <div className="runsheet-tab">
@@ -157,16 +182,21 @@ export default function RunsheetTab({ wedding, onSave, showToast, isReadOnly }) 
               Gantt
             </button>
           </div>
-          {isReadOnly && <span className="runsheet-readonly-badge">View only</span>}
+          {viewOnly && <span className="runsheet-readonly-badge">View only</span>}
           {saveStatus === "saving" && <span className="runsheet-save-status">Saving…</span>}
           {saveStatus === "saved" && <span className="runsheet-save-status">Saved ✓</span>}
           {isDemoMode && <span className="runsheet-demo-note">(demo — data not persisted)</span>}
         </div>
-        {!isReadOnly && (
+        {isDday && !viewOnly && (
+          <button className={`runsheet-share-btn rs-edit-btn${editing ? " active" : ""}`} onClick={() => setEditing(!editing)}>
+            {editing ? "Done editing" : "Edit runsheet"}
+          </button>
+        )}
+        {!isDday && !isReadOnly && (
           <div className="runsheet-toolbar-right">
             <div className="rs-publish-row">
               <label className="rs-toggle" title={published ? "Runsheet is public" : "Runsheet is private"}>
-                <input type="checkbox" checked={published} onChange={togglePublished} />
+                <input type="checkbox" aria-label="Publish runsheet" checked={published} onChange={togglePublished} />
                 <span className="rs-toggle-slider" />
               </label>
               <span className="rs-publish-label">{published ? "Published" : "Private"}</span>
@@ -182,6 +212,16 @@ export default function RunsheetTab({ wedding, onSave, showToast, isReadOnly }) 
         <div className="rs-gantt-wrap">
           <RunsheetGantt items={items} />
         </div>
+      ) : isPhone ? (
+        <RunsheetCards
+          items={items}
+          isReadOnly={isReadOnly}
+          mark={mark}
+          onChange={updateField}
+          onMove={moveRow}
+          onDelete={deleteRow}
+          onAdd={addRow}
+        />
       ) : (
       <div className="runsheet-table-wrap">
         <table className="runsheet-table">
@@ -218,7 +258,7 @@ export default function RunsheetTab({ wedding, onSave, showToast, isReadOnly }) 
             ) : items.map((item, idx) => (
               <tr
                 key={item.id}
-                className={[dragIdx === idx ? "dragging" : "", overIdx === idx && dragIdx !== idx ? "drag-over" : ""].filter(Boolean).join(" ")}
+                className={[dragIdx === idx ? "dragging" : "", overIdx === idx && dragIdx !== idx ? "drag-over" : "", mark(item.id) && `is-${mark(item.id)}`].filter(Boolean).join(" ")}
                 draggable={!isReadOnly}
                 onDragStart={!isReadOnly ? (e) => onDragStart(e, idx) : undefined}
                 onDragOver={!isReadOnly ? (e) => onDragOver(e, idx) : undefined}
@@ -232,11 +272,15 @@ export default function RunsheetTab({ wedding, onSave, showToast, isReadOnly }) 
                 )}
                 <td>
                   {isReadOnly ? (
-                    <span className="rs-ro-cell">{formatTimeLabel(item.startTime) || item.timeText}</span>
+                    <>
+                      <span className="rs-ro-cell">{formatTimeLabel(item.startTime) || item.timeText}</span>
+                      {mark(item.id) && <span className={`rs-mark ${mark(item.id)}`}>{mark(item.id) === "now" ? "Now" : "Next"}</span>}
+                    </>
                   ) : (
                     <>
                       <input
                         type="time"
+                        aria-label={`Start time of ${item.event || "new item"}`}
                         className="rs-cell-input"
                         value={item.startTime}
                         onChange={(e) => updateField(item.id, { startTime: e.target.value, timeText: "" })}
@@ -254,7 +298,8 @@ export default function RunsheetTab({ wedding, onSave, showToast, isReadOnly }) 
                     className="rs-cell-input"
                     rows={2}
                     value={item.event}
-                    placeholder="Event description"
+                    placeholder={isReadOnly ? "" : "Event description"}
+                    aria-label="Event"
                     readOnly={isReadOnly}
                     onChange={isReadOnly ? undefined : (e) => updateField(item.id, { event: e.target.value })}
                   />
@@ -270,6 +315,7 @@ export default function RunsheetTab({ wedding, onSave, showToast, isReadOnly }) 
                         type="number"
                         min="0"
                         step="5"
+                        aria-label={`Minutes for ${item.event || "new item"}`}
                         className="rs-cell-input"
                         value={item.durationMin ?? ""}
                         placeholder="mins"
@@ -294,7 +340,8 @@ export default function RunsheetTab({ wedding, onSave, showToast, isReadOnly }) 
                     className="rs-cell-input"
                     rows={2}
                     value={item.involved}
-                    placeholder="Bride, MUA"
+                    placeholder={isReadOnly ? "" : "Bride, MUA"}
+                    aria-label={`Who is involved in ${item.event || "new item"}`}
                     readOnly={isReadOnly}
                     onChange={isReadOnly ? undefined : (e) => updateField(item.id, { involved: e.target.value })}
                   />
@@ -304,14 +351,15 @@ export default function RunsheetTab({ wedding, onSave, showToast, isReadOnly }) 
                     className="rs-cell-input"
                     rows={2}
                     value={item.comments}
-                    placeholder="Additional notes…"
+                    placeholder={isReadOnly ? "" : "Additional notes…"}
+                    aria-label={`Comments on ${item.event || "new item"}`}
                     readOnly={isReadOnly}
                     onChange={isReadOnly ? undefined : (e) => updateField(item.id, { comments: e.target.value })}
                   />
                 </td>
                 {!isReadOnly && (
                   <td>
-                    <button className="rs-del-btn" onClick={() => deleteRow(item.id)} title="Delete row">
+                    <button className="rs-del-btn" onClick={() => deleteRow(item.id)} title="Delete row" aria-label={`Delete ${item.event || "row"}`}>
                       <TrashIcon />
                     </button>
                   </td>

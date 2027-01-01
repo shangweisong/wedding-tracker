@@ -1,5 +1,6 @@
 import { lazy } from "react";
 import { formatTime } from "../lib/format.js";
+import { usePhone } from "../lib/usePhone.js";
 import { Icon } from "../shared/icons.jsx";
 
 const FloorplanPanel = lazy(() => import("./FloorplanPanel.jsx"));
@@ -17,6 +18,7 @@ export function DdayGuestsView({
   onDeleteGuest,
   managing = false,
 }) {
+  const isPhone = usePhone();
   return (
     <div className="guest-grid">
       {filtered.length === 0 ? (
@@ -49,7 +51,7 @@ export function DdayGuestsView({
                   (#92/#99): the helper's projection carries no
                   angbao_amount and the input never renders for them. */}
               <button className={`angbao-toggle ${g.angbao_given ? "given" : "not-given"}`} onClick={() => onSetAngbao(g, !g.angbao_given)}>
-                🧧 {g.angbao_given ? "Gave" : "Pending"}
+                🧧 {g.angbao_given ? "Gave" : isPhone ? "Not yet" : "No angbao yet"}
               </button>
               {role !== "helper" && g.angbao_given && (
                 <input
@@ -160,7 +162,7 @@ export function DdayTablesView({
                               className={`angbao-toggle ${g.angbao_given ? "given" : "not-given"}`}
                               onClick={(e) => { e.stopPropagation(); onSetAngbao(g, !g.angbao_given); }}
                             >
-                              🧧 {g.angbao_given ? "Received" : "Pending"}
+                              🧧 {g.angbao_given ? "Received" : "Not yet"}
                             </button>
                           </div>
                         )}

@@ -22,7 +22,7 @@
   display: flex; align-items: center; gap: 6px;
   padding: 8px 16px; border-radius: 20px; cursor: pointer;
   border: 1.5px solid var(--gold); background: transparent; color: var(--gold-dark);
-  font-weight: 500; font-size: 13px; transition: background 0.15s;
+  font-weight: 500; font-size: 13px; font-family: inherit; transition: background 0.15s;
 }
 .checklist-add-btn:hover { background: rgba(201,168,76,0.1); }
 .checklist-add-btn svg { width: 14px; height: 14px; }
@@ -30,7 +30,7 @@
 .checklist-export-btn {
   padding: 8px 16px; border-radius: 20px; cursor: pointer;
   border: 1.5px solid rgba(201,168,76,0.35); background: transparent; color: var(--brown);
-  font-weight: 500; font-size: 13px; transition: background 0.15s;
+  font-weight: 500; font-size: 13px; font-family: inherit; transition: background 0.15s;
 }
 .checklist-export-btn:hover { background: rgba(201,168,76,0.1); }
 
@@ -85,7 +85,7 @@
 .checklist-assignee-pill {
   font-size: 12px; padding: 3px 9px; border-radius: 20px; cursor: pointer;
   border: 1.5px solid rgba(201,168,76,0.25); background: transparent; color: var(--brown);
-  opacity: 0.8; transition: all 0.15s;
+  opacity: 0.8; transition: all 0.15s; font-family: inherit;
 }
 .checklist-assignee-pill.active { opacity: 1; border-color: var(--gold); background: rgba(201,168,76,0.15); color: var(--charcoal); font-weight: 500; }
 
@@ -99,7 +99,7 @@
 }
 .checklist-due-date { font-size: 12px; color: var(--brown); opacity: 0.8; }
 .checklist-overdue-badge {
-  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+  font-size: 13px; font-weight: 600;
   color: var(--red); background: var(--red-soft); padding: 2px 8px; border-radius: 20px;
 }
 
@@ -157,7 +157,27 @@
 .checklist-empty .empty-icon { font-size: 28px; margin-bottom: 8px; }
 
 @media (max-width: 640px) {
-  .checklist-row { flex-wrap: wrap; }
-  .checklist-row-body { flex: 1 1 auto; }
-  .checklist-category-input { width: 100px; }
+  .checklist-row { flex-wrap: wrap; padding: 4px 14px; gap: 0 12px; align-items: center; }
+  .checklist-row:has(.checklist-row-body) { padding: 12px 14px; gap: 12px; align-items: flex-start; }
+  .checklist-row-body { flex: 1 1 calc(100% - 40px); gap: 12px; }
+  .checklist-text-input { font-size: 16px; min-height: 36px; }
+  .checklist-row-meta { gap: 10px 8px; }
+  .checklist-category-input { width: 100%; }
+  .checklist-category-input, .checklist-due-select, .checklist-due-date-input { min-height: 40px; font-size: 16px; }
+  .checklist-assignee-pill, .checklist-reminder-toggle { min-height: 40px; padding: 3px 14px; }
+  .checklist-del-btn { order: 1; min-height: 44px; margin: 0 auto 0 34px; display: flex; align-items: center; gap: 6px; color: var(--red); font-family: inherit; font-size: 13px; }
+  .checklist-row > .btn { order: 1; min-height: 44px; }
+  /* Easier to hit than it looks. */
+  .checklist-checkbox { position: relative; }
+  .checklist-checkbox::after { content: ""; position: absolute; inset: -13px; }
+  .checklist-summary {
+    flex: 1 1 0; min-width: 0; min-height: 56px; padding: 6px 0; display: flex; flex-direction: column; justify-content: center; gap: 3px;
+    border: none; background: none; text-align: left; font-family: inherit; cursor: pointer;
+  }
+  .checklist-summary-text { font-size: 15px; color: var(--charcoal); overflow-wrap: anywhere; }
+  .checklist-summary-text.done { text-decoration: line-through; }
+  .checklist-summary-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 13px; color: var(--brown); }
+  /* One row to swipe through. */
+  .checklist-filter-row { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 2px 16px; }
+  .checklist-filter-chip { flex-shrink: 0; min-height: 36px; }
 }

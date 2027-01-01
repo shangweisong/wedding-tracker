@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EnvelopeSimple, LinkSimple, Printer, QrCode, Trash } from "@phosphor-icons/react";
 import DuplicatesPanel from "./DuplicatesPanel.jsx";
 import DietaryPanel from "./DietaryPanel.jsx";
 import InvitationLog from "./InvitationLog.jsx";
@@ -14,7 +15,9 @@ import { byParty } from "../lib/partyOrder.js";
 import { toggleId, pruneSelection, resolveDeletion, selectedGuests } from "../lib/guestSelection.js";
 import { buildRsvpLink } from "../lib/rsvpLink.js";
 import { MAX_NOTES, cleanNotes } from "../lib/validation.js";
+import { usePhone } from "../lib/usePhone.js";
 import { Icon } from "../shared/icons.jsx";
+import MoreMenu from "../shared/MoreMenu.jsx";
 import "./RsvpTab.css";
 
 // Includes the opt-in playful options (#42) unconditionally so helpers can see
@@ -39,6 +42,11 @@ export default function RsvpTab({
   onMarkInvitationsSent, invitationLogReady = true, onSetEventResponse,
   duplicates = [], onMergeGuests, onDismissDuplicate, onSaveContentTranslations,
 }) {
+  // A phone shows one part at a time; a wider screen shows both.
+  const isPhone = usePhone();
+  const [part, setPart] = useState("guests"); // "guests" | "overview"
+  const showGuests = !isPhone || part === "guests";
+  const showOverview = !isPhone || part === "overview";
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [partyFilter, setPartyFilter] = useState("all");
@@ -84,11 +92,12 @@ export default function RsvpTab({
 
   const eventRowsFor = (g) => (onSetEventResponse && answers.get(g.id)) || [];
 
-  const filtered = guests
+  const searched = guests
     .filter((g) => guestNameMatches(g, search))
+    .filter((g) => partyFilter === "all" || (g.party || "") === partyFilter);
+  const filtered = searched
     // Keep the row being edited: an event answer can move it out of the filter.
     .filter((g) => statusFilter === "all" || g.rsvp_status === statusFilter || g.id === editingId)
-    .filter((g) => partyFilter === "all" || (g.party || "") === partyFilter)
     .sort(byParty(guests));
   const shownIds = new Set(filtered.map((g) => g.id));
 
@@ -203,15 +212,6 @@ export default function RsvpTab({
           onDismiss={onDismissDuplicate}
         />
 
-        {/* A record of who has been sent an invitation; no effect on RSVPs or counts */}
-        {onMarkInvitationsSent && (
-          <InvitationLog
-            guests={primaries}
-            available={invitationLogReady}
-            onMarkSent={onMarkInvitationsSent}
-          />
-        )}
-
         {/* Meal-event misconfiguration warning (#78, Phase 6) */}
         {mealEventMissing && (
           <div className="rsvp-warn-banner">
@@ -221,8 +221,24 @@ export default function RsvpTab({
           </div>
         )}
 
+        {isPhone && (
+          <div className="rsvp-parts" role="group" aria-label="Show">
+            <button className="rsvp-part" aria-pressed={part === "guests"} onClick={() => setPart("guests")}>Guest list</button>
+            <button className="rsvp-part" aria-pressed={part === "overview"} onClick={() => setPart("overview")}>Totals and notes</button>
+          </div>
+        )}
+
+        {/* A record of who has been sent an invitation; no effect on RSVPs or counts */}
+        {showOverview && onMarkInvitationsSent && (
+          <InvitationLog
+            guests={primaries}
+            available={invitationLogReady}
+            onMarkSent={onMarkInvitationsSent}
+          />
+        )}
+
         {/* Per-event stats (#78, Phase 6) */}
-        {showEventStats && (
+        {showOverview && showEventStats && (
           <div>
             <div className="rsvp-section-label">Per-event attendance</div>
             <div className="rsvp-evstats">
@@ -267,6 +283,7 @@ export default function RsvpTab({
         )}
 
         {/* Stats */}
+        {showOverview && (
         <div className="rsvp-stats-grid">
           <div className="rsvp-stat-card">
             <div className="rsvp-stat-big">{primaries.length}</div>
@@ -301,9 +318,11 @@ export default function RsvpTab({
             </div>
           </div>
         </div>
+        )}
 
-        <DietaryPanel entries={dietaryList(guests, answers, primaryMealEventId)} />
+        {showOverview && <DietaryPanel entries={dietaryList(guests, answers, primaryMealEventId)} />}
 
+        {showGuests && <>
         {/* Filters */}
         <div className="rsvp-filters">
           <div className="rsvp-search-wrap">
@@ -317,18 +336,35 @@ export default function RsvpTab({
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
+          {isPhone && (
+            <MoreMenu
+              label="Invites and QR codes"
+              className="rsvp-btn rsvp-btn-link rsvp-more-btn"
+              items={[
+                { key: "qr", label: "RSVP QR code", onSelect: showGenericQr },
+                { key: "invite", label: "General invite", onSelect: () => showInvite(null) },
+                anyTokens && { key: "sheet", label: "Print QR sheet", onSelect: () => setShowQrSheet(true) },
+              ]}
+            />
+          )}
           <div className="rsvp-filter-tabs">
             {[
               ["all", "All"],
-              ["confirmed", "Confirmed"],
+              ["confirmed", isPhone ? "Coming" : "Confirmed"],
               ["declined", "Declined"],
               ["pending", "Pending"],
             ].map(([k, l]) => (
               <button
                 key={k}
                 className={`rsvp-filter-tab ${statusFilter === k ? "active" : ""}`}
+                aria-pressed={statusFilter === k}
                 onClick={() => setStatusFilter(k)}
               >
+                {isPhone && (
+                  <span className="rsvp-filter-num">
+                    {k === "all" ? searched.length : searched.filter((g) => g.rsvp_status === k).length}
+                  </span>
+                )}
                 {l}
               </button>
             ))}
@@ -343,19 +379,20 @@ export default function RsvpTab({
             <option value="bride">Bride side</option>
             <option value="groom">Groom side</option>
           </select>
+          {!isPhone && <>
           <button
             className="rsvp-btn rsvp-btn-link"
             onClick={showGenericQr}
             title="QR code for the generic RSVP link"
           >
-            ▦ RSVP QR
+            <QrCode aria-hidden="true" /> RSVP QR
           </button>
           <button
             className="rsvp-btn rsvp-btn-link"
             onClick={() => showInvite(null)}
             title="Digital invite for anyone, with your wedding site QR"
           >
-            💌 General invite
+            <EnvelopeSimple aria-hidden="true" /> General invite
           </button>
           {anyTokens && (
             <button
@@ -363,9 +400,10 @@ export default function RsvpTab({
               onClick={() => setShowQrSheet(true)}
               title="Printable sheet of every guest's personalized RSVP QR"
             >
-              🖨️ Print QR sheet
+              <Printer aria-hidden="true" /> Print QR sheet
             </button>
           )}
+          </>}
           {filtered.length > 0 && (
             <label className="rsvp-selectall" title="Select every guest in the current filter">
               <input
@@ -401,7 +439,7 @@ export default function RsvpTab({
               className="rsvp-btn rsvp-bulkbar-delete"
               onClick={deleteSelected}
             >
-              🗑 Delete selected
+              <Trash aria-hidden="true" /> Delete selected
             </button>
             <button
               className="rsvp-btn rsvp-btn-cancel"
@@ -470,7 +508,7 @@ export default function RsvpTab({
                         onClick={() => showInvite(g)}
                         title="Digital invite with this guest's RSVP QR"
                       >
-                        💌 Invite
+                        <EnvelopeSimple aria-hidden="true" /> Invite
                       </button>
                     )}
                     <button
@@ -496,7 +534,7 @@ export default function RsvpTab({
                           onClick={() => copyLink(g)}
                           title="Copy RSVP link"
                         >
-                          🔗 Link
+                          <LinkSimple aria-hidden="true" /> Link
                         </button>
                         {g.rsvp_token && (
                           <button
@@ -504,7 +542,7 @@ export default function RsvpTab({
                             onClick={() => showGuestQr(g)}
                             title="Show RSVP QR code"
                           >
-                            ▦ QR
+                            <QrCode aria-hidden="true" /> QR
                           </button>
                         )}
                         <button
@@ -512,7 +550,7 @@ export default function RsvpTab({
                           onClick={() => onDelete(g)}
                           title="Delete guest"
                         >
-                          🗑 Delete
+                          <Trash aria-hidden="true" /> Delete
                         </button>
                       </div>
                     )}
@@ -725,6 +763,7 @@ export default function RsvpTab({
             })
           )}
         </div>
+        </>}
       </div>
 
       {qrTarget && <QrCodeModal {...qrTarget} onClose={() => setQrTarget(null)} />}

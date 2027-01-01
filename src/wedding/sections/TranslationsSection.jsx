@@ -151,7 +151,7 @@ export default function TranslationsSection({
           disabled={translating}
           onClick={autoTranslate}
         >
-          {translating ? "Translating…" : "Auto-translate from English ↻"}
+          {translating ? "Translating…" : "Auto-translate from English"}
         </button>
         <div style={{ fontSize: 12, color: "var(--brown)", opacity: 0.8, lineHeight: 1.4, marginTop: 6 }}>
           Fills in blank fields only — your own edits are never overwritten.

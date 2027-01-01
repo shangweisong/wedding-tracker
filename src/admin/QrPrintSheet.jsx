@@ -1,6 +1,7 @@
 import { QRCodeSVG } from "qrcode.react";
 import { sheetLeadCode } from "../lib/invite.js";
 import { buildRsvpLink } from "../lib/rsvpLink.js";
+import { Printer } from "@phosphor-icons/react";
 import "./QrPrintSheet.css";
 
 // Printable grid of personalized RSVP QR codes (#155) — one card per primary
@@ -18,7 +19,7 @@ export default function QrPrintSheet({ guests, wedding, origin, onClose }) {
         <div className="qr-sheet-title">RSVP QR Codes</div>
         <div className="qr-sheet-actions">
           <button className="rsvp-btn rsvp-btn-cancel" onClick={onClose}>Close</button>
-          <button className="rsvp-btn rsvp-btn-save" onClick={() => window.print()}>🖨️ Print</button>
+          <button className="rsvp-btn rsvp-btn-save" onClick={() => window.print()}><Printer aria-hidden="true" /> Print</button>
         </div>
       </div>
       <div className="qr-sheet-hint">

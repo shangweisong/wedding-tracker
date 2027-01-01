@@ -44,8 +44,8 @@ export function HeroPhotoSection({ heroUrl, onHeroUrlChange, heroFocalPoint, onH
     <div className="wpt-card">
       <div className="wpt-card-title">Hero Photo</div>
       <div className="wpt-card-sub">
-        Displayed as the background of your wedding page header.
-        Looks best as a landscape photo (min 1200px wide).
+        Shown in its own space on the opening screen: beside your names on a computer,
+        above them on a phone. Portrait or landscape both work, at least 1200px wide.
       </div>
 
       <div className="wpt-hero-row">

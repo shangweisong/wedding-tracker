@@ -3,7 +3,8 @@
   justify-content: center; padding: 24px;
 }
 .rsvp-card {
-  background: white; border-radius: 20px; padding: 40px 36px;
+  --card-bg: white;
+  background: var(--card-bg); border-radius: 20px; padding: 40px 36px;
   width: 100%; max-width: 480px;
   box-shadow: var(--shadow-lg); border: 1.5px solid rgba(201,168,76,0.15);
   animation: rsvpCardIn 0.45s ease both;
@@ -14,7 +15,7 @@
 }
 .rsvp-logo {
   font-family: 'Cormorant Garamond', serif; font-size: 32px;
-  color: var(--gold-dark); text-align: center; margin-bottom: 8px;
+  color: var(--gold-dark); text-align: center; margin-bottom: 8px; font-weight: 400;
 }
 .rsvp-logo-heart {
   display: inline-block; margin-right: 5px;
@@ -28,8 +29,7 @@
 .rsvp-divider { height: 1px; background: rgba(201,168,76,0.2); margin-bottom: 24px; }
 
 .rsvp-label {
-  display: block; font-size: 12px; text-transform: uppercase;
-  letter-spacing: 0.1em; color: var(--brown); font-weight: 500; margin-bottom: 8px;
+  display: block; font-size: 15px; color: var(--brown); font-weight: 600; margin-bottom: 8px;
 }
 .rsvp-field { margin-bottom: 20px; }
 
@@ -51,7 +51,7 @@ textarea.rsvp-input { resize: vertical; min-height: 80px; }
   font-weight: 500; color: var(--brown); transition: all 0.15s; text-align: center;
 }
 .attend-btn:hover { border-color: var(--gold); }
-.attend-btn.yes.active { background: rgba(201,168,76,0.1); border-color: var(--gold); color: var(--gold-dark); }
+.attend-btn.yes.active { background: color-mix(in srgb, var(--gold) 12%, white); border-color: var(--gold); color: var(--gold-dark); }
 .attend-btn.no.active  { background: rgba(44,36,22,0.06); border-color: rgba(44,36,22,0.3); color: var(--charcoal); }
 
 .meal-opts { display: flex; flex-direction: column; gap: 8px; }
@@ -190,21 +190,13 @@ textarea.rsvp-input { resize: vertical; min-height: 80px; }
     position: sticky; bottom: 0;
     margin: 4px -20px -28px;
     padding: 10px 20px 24px;
-    background: white;
+    background: var(--card-bg);
     border-top: 1px solid rgba(201,168,76,0.15);
   }
   .rsvp-submit { margin-top: 0; }
 }
 
 /* ── GARDEN THEME ─────────────────────────────────────────────────────────── */
-[data-theme="garden"] {
-  --gold:       #6b9e4e;
-  --gold-light: #b8d9a0;
-  --gold-dark:  #3d6b2a;
-  --charcoal:   #1a3310;
-  --brown:      #3b5829;
-  --warm-white: #f0f5ec;
-}
 [data-theme="garden"].rsvp-wrap { background: #e8f2e3; }
 [data-theme="garden"] .rsvp-card        { border-color: rgba(107,158,78,0.25); }
 [data-theme="garden"] .rsvp-divider     { background: rgba(107,158,78,0.25); }
@@ -214,21 +206,13 @@ textarea.rsvp-input { resize: vertical; min-height: 80px; }
 [data-theme="garden"] .rsvp-suggestions { border-color: rgba(107,158,78,0.35); }
 [data-theme="garden"] .rsvp-suggestion-item { border-bottom-color: rgba(107,158,78,0.12); }
 [data-theme="garden"] .rsvp-suggestion-item:hover { background: rgba(107,158,78,0.08); }
-[data-theme="garden"] .rsvp-logo        { font-family: 'Libre Baskerville', serif; }
-[data-theme="garden"] .rsvp-card        { background: #f3f8f0; }
+[data-theme="garden"] :is(.rsvp-logo, .rsvp-confirm-title, .rsvp-confirm-name) { font-family: 'Libre Baskerville', serif; }
+[data-theme="garden"] .rsvp-card        { --card-bg: #f3f8f0; }
 
 /* ── CHINESE (RED & GOLD) THEME ────────────────────────────────────────────── */
-[data-theme="chinese"] {
-  --gold:       #c9a84c;
-  --gold-light: #f5dc80;
-  --gold-dark:  #8a6526;
-  --charcoal:   #6b0000;
-  --brown:      #8b1a1a;
-  --warm-white: #fff5f5;
-}
 [data-theme="chinese"].rsvp-wrap {
   background-color: #fff0f0;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Ctext x='12' y='80' font-family='serif' font-size='72' font-weight='900' fill='%23c9a84c' opacity='0.08' transform='rotate(-10 52 64)'%3E%E5%96%9C%3C/text%3E%3Ctext x='94' y='162' font-family='serif' font-size='72' font-weight='900' fill='%23c9a84c' opacity='0.08' transform='rotate(8 134 146)'%3E%E5%96%9C%3C/text%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Ctext x='12' y='80' font-family='serif' font-size='72' font-weight='900' fill='%23c9a84c' opacity='0.08' transform='rotate(-10 52 64)'%3E%E5%9B%8D%3C/text%3E%3Ctext x='94' y='162' font-family='serif' font-size='72' font-weight='900' fill='%23c9a84c' opacity='0.08' transform='rotate(8 134 146)'%3E%E5%9B%8D%3C/text%3E%3C/svg%3E");
   background-size: 180px 180px;
 }
 [data-theme="chinese"] .rsvp-card        { border-color: rgba(180,0,0,0.15); }
@@ -239,6 +223,6 @@ textarea.rsvp-input { resize: vertical; min-height: 80px; }
 [data-theme="chinese"] .rsvp-suggestions { border-color: rgba(180,0,0,0.2); }
 [data-theme="chinese"] .rsvp-suggestion-item { border-bottom-color: rgba(180,0,0,0.08); }
 [data-theme="chinese"] .rsvp-suggestion-item:hover { background: rgba(180,0,0,0.04); }
-[data-theme="chinese"] .rsvp-card        { background: #fff8f8; }
+[data-theme="chinese"] .rsvp-card        { --card-bg: #fff8f8; }
 [data-theme="chinese"] .rsvp-submit      { background: #6b0000; }
 [data-theme="chinese"] .rsvp-submit:hover { background: #4a0000; }

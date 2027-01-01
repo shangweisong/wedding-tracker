@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { CornersOut } from "@phosphor-icons/react";
 import { sb, isDemoMode } from "../lib/supabase.js";
 import { DEMO_PHOTOWALL } from "../lib/photowall.js";
 import { nextSlideIndex, mergePhotos, slideIndexAfterMerge } from "../lib/slideshow.js";
@@ -161,7 +162,7 @@ export default function PhotowallSlideshowTab({ wedding }) {
         <button className="btn btn-outline btn-sm" onClick={() => advance(-1)} aria-label="Previous photo">◀</button>
         <button className="btn btn-outline btn-sm" onClick={() => advance(1)} aria-label="Next photo">▶</button>
         <button className="btn btn-gold btn-sm" onClick={toggleFullscreen}>
-          {isFullscreen ? "Exit fullscreen" : "⛶ Fullscreen"}
+          {isFullscreen ? "Exit fullscreen" : <><CornersOut aria-hidden="true" /> Fullscreen</>}
         </button>
       </div>
     </div>

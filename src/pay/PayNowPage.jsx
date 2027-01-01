@@ -4,8 +4,11 @@ import { QRCodeSVG } from "qrcode.react";
 import { buildPayNowPayload, normalizeMobile } from "../paynow.js";
 import { sb, isDemoMode, supabase } from "../lib/supabase.js";
 import { cleanName, cleanAmount, MAX_ANGBAO } from "../lib/validation.js";
-import { coupleName } from "../lib/coupleName.js";
+import CoupleName from "../shared/CoupleName.jsx";
 import { publishedWeddingPath } from "../lib/invite.js";
+import { resolvePublicTheme } from "../lib/publicTheme.js";
+import { DoubleHappiness, LeafSprigs } from "../shared/ThemeArt.jsx";
+import "../shared/theme.css";
 import "./PayNowPage.css";
 
 // Public ang-bao page — intentionally no auth check. Extracted from AdminApp
@@ -72,6 +75,7 @@ export default function PayNowPage() {
 
   const dbEnabled = !!supabase;
   const sitePath = publishedWeddingPath(wedding);
+  const { theme, style: themeStyle } = resolvePublicTheme(wedding);
 
   const submitReceipt = async () => {
     const nm = cleanName(guestName);
@@ -100,11 +104,13 @@ export default function PayNowPage() {
   };
 
   return (
-    <div className="pay-screen">
-      <h1 className="pay-logo">
-        {`♡ ${coupleName(wedding, { fallback: "Send a Gift" })}`}
-      </h1>
-      <div className="pay-sub">PayNow · No app sign-in needed</div>
+    <main className="pay-screen" data-theme={theme} style={themeStyle}>
+      {theme === "garden" && <LeafSprigs />}
+      <header className="pay-head">
+        {theme === "chinese" && <DoubleHappiness />}
+        <h1 className="pay-logo"><CoupleName wedding={wedding} fallback="Send a gift" /></h1>
+        <p className="pay-sub">Send a gift with PayNow</p>
+      </header>
 
       <div className="pay-box">
         {!configured ? (
@@ -114,28 +120,24 @@ export default function PayNowPage() {
           </div>
         ) : (
           <>
-            <label className="pay-label" htmlFor="pay-amount-input">Enter your gift amount</label>
+            <label className="pay-label" htmlFor="pay-amount-input">Gift amount (S$)</label>
 
-            <div className="pay-amount-wrap">
-              <span className="pay-currency" aria-hidden="true">S$</span>
-              <input
-                id="pay-amount-input"
-                className="pay-amount-input"
-                aria-label="Gift amount in Singapore dollars"
-                type="number"
-                inputMode="decimal"
-                min="1"
-                step="1"
-                autoFocus
-                value={amountText}
-                onChange={(e) => setAmountText(e.target.value)}
-                placeholder="88"
-              />
-            </div>
+            <input
+              id="pay-amount-input"
+              className="pay-amount-input"
+              type="number"
+              inputMode="decimal"
+              min="1"
+              step="1"
+              autoFocus
+              value={amountText}
+              onChange={(e) => setAmountText(e.target.value)}
+              placeholder="88"
+            />
 
             <div className="pay-quick">
               {QUICK_AMOUNTS.map((a) => (
-                <button key={a} type="button" onClick={() => setAmountText(String(a))}>
+                <button key={a} type="button" aria-pressed={amount === a} onClick={() => setAmountText(String(a))}>
                   ${a}
                 </button>
               ))}
@@ -146,28 +148,26 @@ export default function PayNowPage() {
             {payload ? (
               <>
                 <div className="pay-qr">
-                  <QRCodeSVG value={payload} size={224} level="M" marginSize={0} />
+                  <QRCodeSVG title="PayNow QR code" value={payload} size={224} level="M" marginSize={0} />
                 </div>
                 <div className="pay-qr-meta">
                   <div className="pay-qr-amount">S${amount.toFixed(2)}</div>
                   {PAYNOW_NAME && <div className="pay-qr-to">to {PAYNOW_NAME}</div>}
-                  <div className="pay-lock">🔒 Amount locked</div>
                 </div>
                 <div className="pay-hint">
-                  Open your banking app, scan this PayNow QR, and confirm — the
-                  amount is already filled in for you. 💝
+                  Scan this in your banking app. The amount is filled in for you.
                 </div>
               </>
             ) : (
               <div className="pay-hint">
-                Type an amount above to generate your PayNow QR code.
+                Enter an amount to get your PayNow QR code.
               </div>
             )}
 
             {dbEnabled && (
               <div className="pay-upload">
                 <div className="pay-upload-title">Already paid?</div>
-                <div className="pay-hint" style={{ maxWidth: "260px" }}>
+                <div className="pay-hint">
                   Optional — upload your transfer receipt so reception can confirm
                   your lucky-draw number faster. You can skip this and simply show
                   your receipt in person.
@@ -219,6 +219,6 @@ export default function PayNowPage() {
       ) : (
         <button type="button" className="pay-back" onClick={() => navigate("/")}>← Back</button>
       )}
-    </div>
+    </main>
   );
 }

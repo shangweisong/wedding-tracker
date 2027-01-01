@@ -7,7 +7,7 @@
 .setup-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .setup-form-group { display: flex; flex-direction: column; gap: 6px; }
 .setup-form-group.full { grid-column: 1 / -1; }
-.setup-form-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--brown); font-weight: 500; }
+.setup-form-label { font-size: 13px; color: var(--brown); font-weight: 500; }
 .setup-form-input, .setup-form-textarea, .setup-form-select {
   padding: 10px 12px; border: 1.5px solid rgba(201,168,76,0.3); border-radius: 8px;
   font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--charcoal);
@@ -51,7 +51,7 @@
 .smart-event-remove:hover { opacity: 0.85; color: var(--red); }
 .smart-checks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 16px; padding-top: 2px; }
 .smart-tr { grid-column: 1 / -1; border-top: 1px dashed rgba(201,168,76,0.3); padding-top: 10px; }
-.smart-tr-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold-dark); font-weight: 600; margin-bottom: 6px; }
+.smart-tr-label { font-size: 13px; color: var(--gold-dark); font-weight: 600; margin-bottom: 6px; }
 .smart-check { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--brown); cursor: pointer; }
 .smart-check input { width: 15px; height: 15px; accent-color: var(--gold); cursor: pointer; }
 .smart-add {

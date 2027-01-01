@@ -19,7 +19,7 @@
   border: 1px solid rgba(0,0,0,0.18); border-radius: 10px;
   background: rgba(255,255,255,0.85); color: inherit; box-sizing: border-box;
 }
-.wp-pw-label { font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.7; }
+.wp-pw-label { font-size: 15px; font-weight: 600; }
 .wp-pw-note { font-size: 13px; opacity: 0.75; text-align: center; margin-top: 12px; }
 .wp-pw-error { font-size: 13px; color: var(--red, #c0392b); text-align: center; }
 .wp-pw-success { font-size: 13px; color: var(--green, #2d6a4f); text-align: center; }

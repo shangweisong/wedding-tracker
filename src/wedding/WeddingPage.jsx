@@ -4,7 +4,8 @@ import { sb, isDemoMode } from "../lib/supabase.js";
 import { LOCALES, useLocale } from "../i18n/index.jsx";
 import { localizeWedding, TRANSLATABLE_FIELDS } from "../i18n/content.js";
 import { localizeEvents } from "../lib/eventLocalize.js";
-import { sanitizeThemeTokens, isCompleteThemeTokens, themeTokenStyle } from "../lib/themeTokens.js";
+import { resolvePublicTheme } from "../lib/publicTheme.js";
+import { longestLine, nameWords } from "../lib/nameFit.js";
 import { normalizeSectionPhotos } from "../lib/sectionPhotos.js";
 import { normalizeFocalPoint } from "../lib/heroFocalPoint.js";
 import { showsGiftLink } from "../lib/giftLink.js";
@@ -13,6 +14,8 @@ import { getMealType } from "../lib/mealType.js";
 import LanguageSwitcher from "../i18n/LanguageSwitcher.jsx";
 import PhotowallSection from "./PhotowallSection.jsx";
 import { Coffee, Diamond, ForkKnife, Wine, Camera, Confetti, CalendarBlank, MapPin, Train, Car, PersonSimpleWalk } from "@phosphor-icons/react";
+import { DoubleHappiness, LeafArch, LeafFrame } from "../shared/ThemeArt.jsx";
+import "../shared/theme.css";
 import "./WeddingPage.css";
 
 // Maps a fun-fact id to the i18n key for its fallback question (used only when
@@ -115,16 +118,47 @@ function GettingThereIcon({ text }) {
   return <MapPin size={ICON_SIZE} color={ICON_COLOR} />;
 }
 
-function heroGradient(t) {
-  if (t === "garden")  return "linear-gradient(160deg, #1b3d13 0%, #0f2208 60%, #2a4a1c 100%)";
-  if (t === "chinese") return "linear-gradient(160deg, #7a0a0a 0%, #5c0000 60%, #8b1515 100%)";
-  return "linear-gradient(160deg, #2c2416 0%, #1a1008 60%, #3a2a10 100%)";
-}
+// Opening screen. Each theme has one idea: Garden frames the names with leaves,
+// Chinese hangs a large double happiness, and Minimal (also used for the
+// couple's own palette) lets the names fill the screen. A hero photo gets its
+// own space, so words never sit on top of it.
+function Hero({ theme, photo, focalPoint, first, second, date, venue, rsvpHref, rsvpLabel }) {
+  const [failedPhoto, setFailedPhoto] = useState("");
+  const hasPhoto = !!photo && photo !== failedPhoto;
+  const oneWordPerLine = !hasPhoto && theme !== "garden" && theme !== "chinese";
+  const lines = oneWordPerLine ? nameWords(first, second) : [first, `& ${second}`];
+  const nameLines = [first, `& ${second}`];
 
-function heroBgColor(t) {
-  if (t === "garden")  return "#0f2208";
-  if (t === "chinese") return "#5c0000";
-  return "#1a1008";
+  return (
+    <section
+      className={`wp-hero ${hasPhoto ? "wp-hero-with-photo" : ""}`}
+      style={{ "--line": longestLine(lines), "--lines": lines.length, "--name": longestLine(nameLines) }}
+    >
+      {theme === "garden" && !hasPhoto && <LeafFrame />}
+      {hasPhoto && (
+        <div className="wp-hero-photo">
+          <img src={photo} alt="" style={{ objectPosition: focalPoint }} onError={() => setFailedPhoto(photo)} />
+          {theme === "garden" && <LeafArch />}
+          {theme === "chinese" && <span className="wp-hero-seal"><DoubleHappiness /></span>}
+        </div>
+      )}
+      <div className="wp-hero-content">
+        {theme === "chinese" && !hasPhoto && <DoubleHappiness className="wp-hero-xi" />}
+        <h1 className="wp-couple">
+          {lines.map((line, i) => (
+            <span key={i} className={line.startsWith("& ") ? "wp-couple-second" : undefined}>{line}{" "}</span>
+          ))}
+        </h1>
+        <div className="wp-hero-foot">
+          <div className="wp-hero-when">
+            {date && <p className="wp-date">{date}</p>}
+            {venue && <p className="wp-venue">{venue}</p>}
+          </div>
+          <a className="wp-rsvp-btn" href={rsvpHref}>{rsvpLabel}</a>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 export default function WeddingPage() {
@@ -267,8 +301,7 @@ export default function WeddingPage() {
 
   const { wedding_date, venue_name, venue_address,
           ceremony_time, dinner_time, tea_ceremony_time, love_story, dress_code,
-          hero_image_url, rsvp_deadline, is_published, getting_there,
-          theme: pageTheme = "minimal", theme_tokens } = lw;
+          hero_image_url, rsvp_deadline, is_published, getting_there } = lw;
 
   // Smart-RSVP timeline (#78): when enabled and events exist, render the couple's
   // event list (localized) instead of the three hardcoded slots. Falls back to the
@@ -297,27 +330,20 @@ export default function WeddingPage() {
     );
   };
 
-  // Custom (AI-generated) theme (#60): apply the color-only palette as inline CSS
-  // variable overrides. An incomplete/invalid palette falls back to the minimal
-  // preset rather than half-applying.
-  const customTokens = pageTheme === "custom" ? sanitizeThemeTokens(theme_tokens) : {};
-  const hasCustom = isCompleteThemeTokens(customTokens);
-  const effectiveTheme = pageTheme === "custom" ? (hasCustom ? "custom" : "minimal") : pageTheme;
-  const customStyle = hasCustom ? themeTokenStyle(customTokens) : undefined;
+  const { theme, style: themeStyle } = resolvePublicTheme(wedding);
 
   // Display order is the couple's choice (weddings.name_order) — never join the
   // two names by hand.
-  const coupleNames = coupleName(lw);
   const [firstName, secondName] = coupleParts(lw);
 
   return (
     <>
-      <div className="wp" data-theme={effectiveTheme} style={customStyle}>
+      <main className="wp" data-theme={theme} style={themeStyle}>
 
         {/* Sit below the sticky preview banner (and above it in z-order) when unpublished. */}
-        <LanguageSwitcher availableLocales={availableLocales} style={{ position: "absolute", top: is_published ? 16 : 52, right: 16, zIndex: 201 }} />
+        <LanguageSwitcher availableLocales={availableLocales} style={{ position: "absolute", top: is_published ? 16 : 52, right: 16, zIndex: 201, color: "var(--card-ink)", backgroundColor: "rgba(255,255,255,0.86)" }} />
 
-        {effectiveTheme === "garden" && (
+        {theme === "garden" && (
           <div className="wp-leaves-bg">
             {GARDEN_LEAVES.map((l, i) => (
               <LeafIcon
@@ -342,37 +368,17 @@ export default function WeddingPage() {
         )}
 
         {/* ── HERO ── */}
-        <section
-          className="wp-hero"
-          style={{
-            backgroundImage: hero_image_url
-              ? `linear-gradient(to bottom, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.45) 100%), url(${hero_image_url})`
-              : hasCustom
-                ? `linear-gradient(160deg, ${customTokens.accentDark} 0%, ${customTokens.heading} 60%, ${customTokens.accent} 100%)`
-                : heroGradient(effectiveTheme),
-            backgroundSize: "cover",
-            backgroundPosition: heroFocalPoint,
-            backgroundColor: hasCustom ? customTokens.heading : heroBgColor(effectiveTheme),
-          }}
-        >
-
-          <div className="wp-hero-content">
-            <div className="wp-couple">
-              <span className="wp-couple-amp">♡</span>
-              {firstName}
-              <br />& {secondName}
-            </div>
-
-            {wedding_date && (
-              <div className="wp-date">{formatLongDate(wedding_date)}</div>
-            )}
-            {venue_name && (
-              <div className="wp-venue">{venue_name}</div>
-            )}
-
-            <a className="wp-rsvp-btn" href={rsvpHref}>{t("wedding.rsvpNow")}</a>
-          </div>
-        </section>
+        <Hero
+          theme={theme}
+          photo={hero_image_url}
+          focalPoint={heroFocalPoint}
+          first={firstName}
+          second={secondName}
+          date={formatLongDate(wedding_date)}
+          venue={venue_name}
+          rsvpHref={rsvpHref}
+          rsvpLabel={t("wedding.rsvpNow")}
+        />
 
         {/* ── CONTENT SECTIONS ── */}
         <div className="wp-content">
@@ -383,7 +389,7 @@ export default function WeddingPage() {
           {love_story && (
             <section className="wp-section">
               <div className="wp-section-eyebrow">{t("wedding.story.eyebrow")}</div>
-              <div className="wp-section-title">{t("wedding.story.title")}</div>
+              <h2 className="wp-section-title">{t("wedding.story.title")}</h2>
               <p className="wp-story-text">{love_story}</p>
             </section>
           )}
@@ -393,7 +399,7 @@ export default function WeddingPage() {
           {/* Fun Q&A */}
           {answeredQA.length > 0 && (
             <section className="wp-section">
-              <div className="wp-section-title">{t("wedding.funfacts.title")}</div>
+              <h2 className="wp-section-title">{t("wedding.funfacts.title")}</h2>
               <div className="wp-qa-grid">
                 {answeredQA.map((item) => (
                   <div key={item.id} className="wp-qa-item">
@@ -409,7 +415,7 @@ export default function WeddingPage() {
 
           {/* The Big Day */}
           <section className="wp-section">
-            <div className="wp-section-title">{t("wedding.bigday.title")}</div>
+            <h2 className="wp-section-title">{t("wedding.bigday.title")}</h2>
             <div className="wp-timeline">
               {useSmartTimeline ? (
                 smartEvents.map((ev) => (
@@ -467,7 +473,7 @@ export default function WeddingPage() {
                     {venue_name && <div className="wp-tl-value">{venue_name}</div>}
                     {venue_address && (
                       <div className="wp-tl-sub">
-                        <span style={{ color: "var(--brown)", opacity: 0.8 }}>{venue_address}</span>
+                        <span style={{ color: "var(--brown)" }}>{venue_address}</span>
                         <span style={{ display: "flex", gap: 10, marginTop: 4, flexWrap: "wrap" }}>
                           <a href={`https://maps.google.com/?q=${encodeURIComponent(venue_address)}`} target="_blank" rel="noopener noreferrer" style={{ color: "var(--gold-dark)", fontSize: 12 }}>Google Maps ↗</a>
                           <a href={`https://maps.apple.com/?q=${encodeURIComponent(venue_address)}`} target="_blank" rel="noopener noreferrer" style={{ color: "var(--gold-dark)", fontSize: 12 }}>Apple Maps ↗</a>
@@ -491,7 +497,7 @@ export default function WeddingPage() {
           {getting_there && (
             <section className="wp-section">
               <div className="wp-section-eyebrow">{t("wedding.gettingthere.eyebrow")}</div>
-              <div className="wp-section-title">{t("wedding.gettingthere.title")}</div>
+              <h2 className="wp-section-title">{t("wedding.gettingthere.title")}</h2>
               <div className="wp-getting-there">
                 {getting_there.split('\n\n').filter(p => p.trim()).map((para, i) => {
                   const text = para.trim();
@@ -508,16 +514,14 @@ export default function WeddingPage() {
                   <a
                     href={`https://maps.google.com/?q=${encodeURIComponent(venue_address)}`}
                     target="_blank" rel="noopener noreferrer"
-                    className="wp-rsvp-btn"
-                    style={{ fontSize: 13, padding: "12px 28px", letterSpacing: "0.06em" }}
+                    className="wp-map-btn"
                   >
                     Google Maps ↗
                   </a>
                   <a
                     href={`https://maps.apple.com/?q=${encodeURIComponent(venue_address)}`}
                     target="_blank" rel="noopener noreferrer"
-                    className="wp-rsvp-btn"
-                    style={{ fontSize: 13, padding: "12px 28px", letterSpacing: "0.06em" }}
+                    className="wp-map-btn"
                   >
                     Apple Maps ↗
                   </a>
@@ -536,13 +540,13 @@ export default function WeddingPage() {
 
           {/* RSVP CTA */}
           <section className="wp-section wp-cta">
-            <div className="wp-cta-title">{t("wedding.join.title")}</div>
+            <h2 className="wp-cta-title">{t("wedding.join.title")}</h2>
             {rsvp_deadline && (
               <div className="wp-cta-deadline">
                 {t("wedding.rsvpBy", { date: formatShortDate(rsvp_deadline) })}
               </div>
             )}
-            <a className="wp-cta-btn" href={rsvpHref}>{t("wedding.ctaWaiting", { couple: coupleNames })}</a>
+            <a className="wp-cta-btn" href={rsvpHref}>{t("wedding.rsvpNow")}</a>
           </section>
 
           {showsGiftLink() && (
@@ -550,7 +554,7 @@ export default function WeddingPage() {
           )}
 
         </div>
-      </div>
+      </main>
     </>
   );
 }

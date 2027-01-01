@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { DownloadSimple } from "@phosphor-icons/react";
 import { QRCodeSVG, QRCodeCanvas } from "qrcode.react";
 import "./QrCodeModal.css";
 
@@ -30,7 +31,7 @@ export default function QrCodeModal({ url, title, filename, onClose }) {
         </div>
         <div className="modal-actions">
           <button className="rsvp-btn rsvp-btn-cancel" onClick={onClose}>Close</button>
-          <button className="rsvp-btn rsvp-btn-save" onClick={downloadPng}>⬇ Download PNG</button>
+          <button className="rsvp-btn rsvp-btn-save" onClick={downloadPng}><DownloadSimple aria-hidden="true" /> Download PNG</button>
         </div>
       </div>
     </div>

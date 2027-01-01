@@ -13,7 +13,7 @@
   font-family: 'Cormorant Garamond', serif; letter-spacing: 0.01em;
 }
 .vendor-status-badge {
-  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+  font-size: 13px; font-weight: 600;
   padding: 3px 9px; border-radius: 20px; flex-shrink: 0; margin-top: 2px;
 }
 .vendor-card-actions { display: flex; gap: 6px; flex-shrink: 0; align-items: flex-start; }

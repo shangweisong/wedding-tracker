@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { X } from "@phosphor-icons/react";
 import { supabase, isDemoMode } from "../lib/supabase.js";
 import { prepareImage } from "../lib/photoPrep.js";
 import {
@@ -145,7 +146,7 @@ export default function FloorplanPanel({ floorplans, isReadOnly, onSave, showToa
                       }
                       onBlur={() => setConfirmDeleteId((id) => (id === f.id ? null : id))}
                     >
-                      {confirmDeleteId === f.id ? "Delete?" : "✕ Remove"}
+                      {confirmDeleteId === f.id ? "Delete?" : <><X aria-hidden="true" /> Remove</>}
                     </button>
                   </div>
                 </>

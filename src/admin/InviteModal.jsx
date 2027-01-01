@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { DownloadSimple } from "@phosphor-icons/react";
 import { QRCodeCanvas } from "qrcode.react";
 import { partyOrder } from "../lib/coupleName.js";
 import { LOCALES } from "../i18n/index.jsx";
@@ -369,7 +370,7 @@ export default function InviteModal({
             <button type="button" className="rsvp-btn rsvp-btn-link" onClick={share}>Share</button>
           )}
           {!blocked && (
-            <button type="button" className="rsvp-btn rsvp-btn-save" onClick={download} disabled={!file}>⬇ Download PNG</button>
+            <button type="button" className="rsvp-btn rsvp-btn-save" onClick={download} disabled={!file}><DownloadSimple aria-hidden="true" /> Download PNG</button>
           )}
         </div>
       </div>
