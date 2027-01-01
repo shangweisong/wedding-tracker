@@ -445,6 +445,9 @@ a.btn { text-decoration: none; }
 .step-num { width: 24px; height: 24px; border-radius: 50%; background: var(--gold); color: var(--charcoal); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
 .step-text { font-size: 13px; color: rgba(255,255,255,0.8); line-height: 1.6; }
 .step-text code { background: rgba(255,255,255,0.12); padding: 1px 6px; border-radius: 4px; font-size: 12px; color: var(--gold-light); font-family: monospace; }
+.step-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+a.setup-toggle-btn { text-decoration: none; }
+.setup-recheck { margin-top: 16px; }
 
 /* EMPTY STATE */
 .empty { text-align: center; padding: 60px 20px; color: var(--brown); opacity: 0.8; }

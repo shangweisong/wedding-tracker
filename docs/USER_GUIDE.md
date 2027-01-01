@@ -9,9 +9,9 @@ For a feature overview, see the [README](../README.md).
 
 1. [Set up Supabase](#1-set-up-supabase)
 2. [Configure environment variables](#2-configure-environment-variables)
-3. [Run locally](#3-run-locally)
-4. [Deploy to Vercel](#4-deploy-to-vercel)
-5. [Email automation](#5-email-automation)
+3. [Deploy to Vercel](#3-deploy-to-vercel)
+4. [Email automation](#4-email-automation)
+5. [Finish up](#5-finish-up)
 6. [Adding guests](#6-adding-guests)
 7. [Workflow](#7-workflow)
 8. [PayNow ang-bao QR](#8-paynow-ang-bao-qr)
@@ -19,154 +19,27 @@ For a feature overview, see the [README](../README.md).
 10. [Security](#10-security)
 11. [Troubleshooting](#11-troubleshooting)
 
+Appendices:
+
+- [A. Run locally](#appendix-a-run-locally)
+- [B. Updating an existing database](#appendix-b-updating-an-existing-database)
+
 ---
 
 ## 1. Set up Supabase
 
 ### 1a. Database
 
-**New project:** open the **SQL Editor** in your Supabase dashboard, paste all of
+Create a project at [supabase.com](https://supabase.com). Open its **SQL Editor**, paste all of
 [`supabase/setup.sql`](../supabase/setup.sql) and run it once. If Supabase warns that
 the script contains destructive operations, confirm: on a new project there is nothing
-to lose. If the editor won't accept a script this long, run the files in the table below in
-order instead, leaving out `0007`. Then go to [1b](#1b-auth-accounts). The only other script is the optional
-[email automation](#5-email-automation).
+to lose. If the editor won't accept a script this long, run the files in
+[Appendix B](#appendix-b-updating-an-existing-database) in order instead, leaving out `0007`.
 
-**Existing project:** when you update the app, run only the migrations you haven't run
-yet, in order. Supabase CLI users can keep using `supabase db push`, which doesn't use
-`setup.sql`.
+If you have the [Supabase CLI](https://supabase.com/docs/guides/cli), you can skip the
+paste: [`npm run setup`](#set-everything-with-one-command) in step 3 does it for you.
 
-| File | What it creates |
-|---|---|
-| [`0001_core.sql`](../supabase/migrations/0001_core.sql) | `guests` + `submissions` tables, `set_updated_at` trigger, reusable lucky-draw pool (lowest-free `assign_draw_number` + `release_draw_number`), private `receipts` storage bucket, role plumbing (`app_config` + `is_helper()`) |
-| [`0002_rsvp_seating.sql`](../supabase/migrations/0002_rsvp_seating.sql) | `tables` table; all RSVP columns on guests (`rsvp_status`, `meal_choice`, `email`, etc.); relationship taxonomy columns; RSVP RPCs (`submit_rsvp`, fuzzy `submit_rsvp_by_name`, `find_guest_by_name`); reminder-cron indexes |
-| [`0003_weddings_page.sql`](../supabase/migrations/0003_weddings_page.sql) | Singleton `weddings` table with **all** columns (page content, AI theme tokens, section photos, hero focal point, budget/runsheet/checklist storage, extra notice, open-RSVP + photowall flags/pins, floorplans, `name_order`); couple-only `SELECT` policy (the helper reads nothing off this row directly); `wedding-photos` bucket with couple-only write policies; `upsert_wedding_page` / `get_public_wedding` RPCs |
-| [`0004_smart_rsvp.sql`](../supabase/migrations/0004_smart_rsvp.sql) | Smart RSVP: `wedding_events` (incl. `audience_groups` targeting) + `guest_event_rsvps` tables, legacy-mirror trigger, `get_public_events` / `get_guest_by_rsvp_token` / `submit_rsvp_events`; final `get_wedding_config` / `upsert_wedding_config` |
-| [`0005_roles_security.sql`](../supabase/migrations/0005_roles_security.sql) | Couple/helper RLS split for `guests` / `tables` / `wedding_events` / `guest_event_rsvps` / `submissions` / `receipts`; `set_guest_checkin` + helper-safe `get_checkin_guests` projection (incl. `angbao_given`); helper-callable `set_guest_angbao_received`; read-only `get_wishes_guests` projection; helper-safe `get_wedding_floorplans` projection |
-| [`0006_planning_features.sql`](../supabase/migrations/0006_planning_features.sql) | `vendors` table + RLS; budget / runsheet / checklist / floorplans config RPCs (couple-gated); final `get_public_runsheet`; `checklist_reminder_log` table |
-| [`0007_email_automation.sql`](../supabase/migrations/0007_email_automation.sql) | `pg_net` extension; RSVP status-change webhook trigger (with `old_rsvp_status` for host change-of-mind notifications, and the `app.suppress_rsvp_email` merge-suppression guard); `second_reminder_sent_at` column — **apply only after completing the email setup in step 5**; safe to apply out of order |
-| [`0008_open_rsvp.sql`](../supabase/migrations/0008_open_rsvp.sql) | **Open RSVP** self-registration: `guests.self_registered` flag, `register_open_rsvp` RPC (PIN-gated), `open_rsvp_pin_attempts` rate-limit log, couple-only PIN readback (the `weddings` flag/pin columns live in `0003`) |
-| [`0009_photowall.sql`](../supabase/migrations/0009_photowall.sql) | **Guest photowall** (#138): `photowall_photos` metadata table (files live in Cloudflare R2 / Vercel Blob, not Supabase), `photowall_pin_attempts` rate-limit log, anon `get_photowall_photos` read RPC, service-role-only upload RPCs, couple-only PIN readback (the `weddings` flag/pin columns live in `0003`) |
-| [`0010_guest_dedupe.sql`](../supabase/migrations/0010_guest_dedupe.sql) | **Duplicate guest cleanup**: shared `normalize_guest_name` matching rule + trigram index, `guest_merges` audit table, `duplicate_dismissals`, couple-only `get_duplicate_candidates` / `dismiss_duplicate_pair` / `merge_guests` (depends on `guests.self_registered` from `0008`) |
-| [`0011_rsvp_deadline_lock.sql`](../supabase/migrations/0011_rsvp_deadline_lock.sql) | **RSVP deadline lock**: opt-in `lock_rsvp_after_deadline` + `wedding_timezone` on `weddings`, enforced by the RSVP write RPCs |
-| [`0012_events_for_all_guests.sql`](../supabase/migrations/0012_events_for_all_guests.sql) | Offers every guest every active event (`get_guest_by_rsvp_token`, `submit_rsvp_events`) and adds `guests.invitation_sent_at` for the **Invitations sent** log. Run after `0011_rsvp_deadline_lock.sql` |
-| [`0013_security_and_wishes_fixes.sql`](../supabase/migrations/0013_security_and_wishes_fixes.sql) | Security fixes: removes the unused `submit_rsvp_by_name`, stops wildcard searches in `find_guest_by_name`, closes a gap in the open-RSVP PIN lockout, and leaves additional guests out of `get_wishes_guests` |
-| [`0014_wishes_wrapped_metadata.sql`](../supabase/migrations/0014_wishes_wrapped_metadata.sql) | Adds the RSVP time and friend group to `get_wishes_guests` for Wishes Wrapped. Run after `0013_security_and_wishes_fixes.sql` |
-| [`0015_drop_hidden_event_answers.sql`](../supabase/migrations/0015_drop_hidden_event_answers.sql) | Removes a guest's answers to events they are no longer shown when they resubmit (`submit_rsvp_events`). Run after `0012_events_for_all_guests.sql` |
-| [`0016_rsvp_group_settings.sql`](../supabase/migrations/0016_rsvp_group_settings.sql) | Adds the per-group RSVP settings: limits on additional guests (`weddings.plus_one_limits`) and who is asked about a speech (`weddings.speech_groups`), read through `get_wedding_config`. Run after `0011_rsvp_deadline_lock.sql` |
-
-All migrations are idempotent (`CREATE OR REPLACE`, `IF NOT EXISTS`) — safe to re-run,
-including against a database that already ran the pre-consolidation files.
-
-> **Supabase CLI users (existing deployments) — consolidation round 4 (July 2026):**
-> the three feature migrations `0010_weddings_helper_read_hardening`,
-> `0011_guest_dedupe` and `0012_couple_name_order` were folded back into the
-> domain files, taking the folder from 12 files to 10. Every object they created
-> now appears exactly once, in its final form:
->
-> | Removed files | Consolidated into |
-> |---|---|
-> | `0010_weddings_helper_read_hardening` | couple-only `weddings_select` policy → `0003_weddings_page.sql`; `get_wedding_floorplans` → `0005_roles_security.sql` |
-> | `0011_guest_dedupe` | renumbered to **`0010_guest_dedupe.sql`** (it depends on `guests.self_registered` from `0008`, so it must stay after it); its RSVP-email suppression guard → `0007_email_automation.sql` |
-> | `0012_couple_name_order` | `name_order` column + `get_public_wedding` → `0003`; `get_wedding_config` + `upsert_wedding_config` → `0004`; `get_public_runsheet` → `0006` |
->
-> **This round also fixes a real bug, and re-pushing is how you get the fix.**
-> `0007` is optional and applied *after* the numbered files, but it defined
-> `notify_rsvp_status_change` **without** the `app.suppress_rsvp_email` guard that
-> `0011` added. Applying `0007` last therefore silently reverted the guard, and
-> every guest merge that flipped the canonical guest from pending to confirmed
-> emailed that guest a confirmation they never asked for. `0007` now carries the
-> guard as the single definition, so it is safe to apply at any point.
->
-> Reset **all** tracking rows once, then push. Deleting `0001`–`0009` too matters:
-> those files kept their version numbers but gained content in this round, so a
-> push that still lists them as applied would skip them:
->
-> ```sql
-> -- Verify what you have first:  select * from supabase_migrations.schema_migrations;
-> delete from supabase_migrations.schema_migrations
->   where version in (
->     '0001','0002','0003','0004','0005','0006',
->     '0007','0008','0009','0010','0011','0012'
->   );
-> ```
->
-> Then run `supabase db push` — it replays all 10 files, which are idempotent: a
-> fully up-to-date schema is unchanged apart from the `0007` guard being restored.
-
-Deployments that predate this round follow the round-2 note below as well — its
-cleanup list covers the `0008`–`0013` versions retired in July 2026.
-
-> **Supabase CLI users (existing deployments) — consolidation round 2 (July 2026):**
-> the six feature migrations `0008_extra_notice`, `0009_open_rsvp`,
-> `0010_event_audiences`, `0011_photowall`, `0012_dday_helper_features` and
-> `0013_floorplans` were folded back into the domain files. Every object they
-> created now appears exactly once, in its final form:
->
-> | Removed files | Consolidated into |
-> |---|---|
-> | `0008_extra_notice` | `0003_weddings_page.sql` (column + final `upsert_wedding_page`); final `get_wedding_config` in `0004_smart_rsvp.sql` |
-> | `0009_open_rsvp` | `weddings` columns → `0003`; config RPCs → `0004`; feature objects → **`0008_open_rsvp.sql`** |
-> | `0010_event_audiences` | `0004_smart_rsvp.sql` |
-> | `0011_photowall` | `weddings` columns → `0003`; `get_public_wedding` → `0003`; config RPCs → `0004`; feature objects → **`0009_photowall.sql`** |
-> | `0012_dday_helper_features` | lucky-draw pool → `0001_core.sql`; helper RPCs/projections → `0005_roles_security.sql` |
-> | `0013_floorplans` | column → `0003`; `upsert_floorplans` → `0006_planning_features.sql` |
->
-> If your deployment applied any of the old files via `supabase db push`, reset
-> **all** tracking rows once, then push. Deleting `0001`–`0007` too matters:
-> those files gained new content in this round (columns, RPCs) but kept their
-> version numbers, so a push that still lists them as applied would skip them —
-> leaving a partially-migrated database missing objects (and the new
-> `0008`/`0009` files would then fail on the missing `weddings` columns):
->
-> ```sql
-> -- Verify what you have first:  select * from supabase_migrations.schema_migrations;
-> delete from supabase_migrations.schema_migrations
->   where version in (
->     '0001','0002','0003','0004','0005','0006','0007',
->     '0008','0009','0010','0011','0012','0013'
->   );
-> ```
->
-> Then run `supabase db push` — it replays all 10 current files, which are
-> idempotent: a fully up-to-date schema is unchanged, and a partially-migrated
-> one (e.g. a deployment that never ran `0013_floorplans`) gets exactly the
-> missing pieces.
-
-Deployments that predate the *first* consolidation (the original 19-file layout) follow the round-1 note below instead — its cleanup list covers the old `0001`–`0019` versions.
-
-> **Supabase CLI users (pre-consolidation deployments, round 1):** the migration
-> folder was originally consolidated from 19 files down to 7.
-> If you applied the old files via `supabase db push`, the CLI's tracking table still
-> lists the old versions — and because the new files reuse versions `0001`–`0007`,
-> `db push` would wrongly treat them as already applied. Reset the tracking rows once,
-> then push (the files are no-ops against an already-migrated schema):
->
-> | Removed files | Consolidated into |
-> |---|---|
-> | `0001_init`, `0002_draw_and_submissions`, `0010_role_enforcement` (config/`is_helper`) | `0001_core.sql` |
-> | `0003_rsvp_seating`, `0012_perf_indexes` | `0002_rsvp_seating.sql` |
-> | `0004_weddings`, `0006_ai_theme`, `0007_section_photos`, `0008_hero_focal_point`, `0019_wedding_photos_policies` | `0003_weddings_page.sql` |
-> | `0009_smart_rsvp`, `0015_guard_config_rpcs`, `0017_guard_runsheet` (RPC bodies) | `0004_smart_rsvp.sql` |
-> | `0010_role_enforcement` (policies), `0016_helper_guest_projection` | `0005_roles_security.sql` |
-> | `0011_vendors_budget`, `0013_runsheet`, `0014_planning_checklist`, `0018_checklist_reminders` | `0006_planning_features.sql` |
-> | `0005_email_automation` | `0007_email_automation.sql` |
->
-> ```sql
-> -- One-time cleanup: drop every pre-consolidation tracking row (0001–0019).
-> -- Verify what you have first:  select * from supabase_migrations.schema_migrations;
-> delete from supabase_migrations.schema_migrations
->   where version in (
->     '0001','0002','0003','0004','0005','0006','0007','0008','0009','0010',
->     '0011','0012','0013','0014','0015','0016','0017','0018','0019'
->   );
-> ```
->
-> Then run `supabase db push` — it re-applies the new files, which change nothing
-> on an up-to-date schema (one exception: they close a small grant gap on the
-> checklist RPCs; see the changelog).
-
-> Never use `for all using (true)` — that exposes the entire guest list to anyone with the public anon key.
+Updating a database you already use? See [Appendix B](#appendix-b-updating-an-existing-database).
 
 ### 1b. Auth accounts
 
@@ -183,15 +56,21 @@ Under **Authentication → Providers → Email**, turn off "Allow new users to s
 
 ### 1c. API keys
 
-Under **Project Settings → API**, copy your **Project URL** and **anon public key**.
+Under **Project Settings → API**, copy your **Project URL**, **anon public key** and **service_role key**. The service_role key gives full access to your database, so never share it or put it in a `VITE_` variable.
 
 ---
 
 ## 2. Configure environment variables
 
+Get the code and make your settings file, `.env`:
+
 ```bash
+git clone https://github.com/shangweisong/wedding-tracker.git   # or your own fork
+cd wedding-tracker
 cp .env.example .env
 ```
+
+Open `.env` and fill in the three keys from step 1c: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`. Everything else below is optional or comes up in a later step.
 
 ### Frontend variables (`VITE_` prefix — exposed to browser)
 
@@ -286,41 +165,40 @@ R2_ORIGINALS_BUCKET=                     # separate PRIVATE bucket — never the
 
 ---
 
-## 3. Run locally
+## 3. Deploy to Vercel
 
-Install dependencies first (once, or whenever `package.json` changes), then start the dev server:
+1. Import the repo at [vercel.com](https://vercel.com) and deploy it. It opens in demo mode until the next step is done.
+2. Put its address in your `.env`, as `SITE_URL=https://your-app.vercel.app`.
+3. Send your settings to Vercel, either [with one command](#set-everything-with-one-command) or by adding the variables from step 2 yourself under **Settings → Environment Variables**.
+4. Redeploy, from the Vercel dashboard or with `vercel --prod`.
 
-```bash
-npm install
-npm run dev
-```
+Security headers (CSP, HSTS, X-Frame-Options, etc.) are applied automatically via [`vercel.json`](../vercel.json).
 
-Open `http://localhost:5173` for the admin. Open `http://localhost:5173/rsvp` to see the guest RSVP form.
-
-To produce an optimized production build (what Vercel runs on deploy), use `npm run build` — the output goes to `dist/`. Preview it locally with `npm run preview`.
-
-To test multi-device sync on the same WiFi, use your computer's LAN IP instead of `localhost`.
-
-To test Vercel serverless functions locally:
+### Set everything with one command
 
 ```bash
-vercel dev
+npm run setup
 ```
 
-This requires the Vercel CLI and a local `.env` with the server-only variables filled in.
+It asks once, then:
+
+1. sets up the database, using the Supabase CLI. Without the CLI, it tells you which file to paste;
+2. replaces your Vercel project's environment variables with the values in `.env`;
+3. saves the email webhook's address and secret in Supabase Vault, which [email](#4-email-automation) needs.
+
+It also fills in `RSVP_WEBHOOK_SECRET` and `CRON_SECRET` in `.env` if you haven't. At the end it lists what worked and what is left, and you can run it again at any time. `npm run setup -- --dry-run` shows what it would do without changing anything.
+
+It needs [Node.js](https://nodejs.org/), and on Windows a [Git Bash](https://gitforwindows.org/) terminal. Install the two command-line tools and sign in once:
+
+```bash
+npm install -g vercel supabase
+vercel login
+supabase login
+```
 
 ---
 
-## 4. Deploy to Vercel
-
-1. Import the repo at [vercel.com](https://vercel.com) (or run `vercel`) for automatic GitHub deploys.
-2. Add the `VITE_*` env vars from step 2 under **Settings → Environment Variables**.
-3. Add the server-only env vars — use the setup script (see [Push env vars to Vercel](#push-env-vars-to-vercel) in step 5).
-4. Deploy. Security headers (CSP, HSTS, X-Frame-Options, etc.) are applied automatically via [`vercel.json`](../vercel.json).
-
----
-
-## 5. Email automation
+## 4. Email automation
 
 When a guest submits the RSVP form, they receive a confirmation email with a `.ics` calendar invite attached. It's the same event as the **Add to Calendar** links (Apple / Outlook and Google) on the confirmation screen: it starts at the earlier of your solemnisation and meal times and ends 3 hours after the later one, or lasts all day if neither is set. With per-event RSVP on, the invite, the confirmation email and the 30-day reminder leave out the solemnisation or meal time (and the reminder the tea ceremony) for guests who aren't going to that event; for this to work, give the event the same start time as in Wedding Setup. Times use the **Wedding Timezone** on the Wedding Page tab (default `Asia/Singapore`), so set it if your wedding is elsewhere. Guests who haven't responded receive reminder emails 90 days and 30 days before the wedding. When a guest changes their RSVP status (confirmed ↔ declined), you receive a notification at `HOST_EMAIL`.
 
@@ -334,18 +212,7 @@ Once the checklist grows, the category chips above the list (e.g. **Attire**, **
 
 This is powered by a Supabase webhook trigger → Vercel serverless function.
 
-### Choose a provider
-
-Set `EMAIL_PROVIDER` in your environment variables:
-
-| Provider | `EMAIL_PROVIDER` | Requires | Best for |
-|---|---|---|---|
-| **Gmail** (default) | `gmail` | A Gmail App Password | Anyone — no domain needed |
-| **Resend** | `resend` | A verified sending domain | Custom `rsvp@yourdomain.com` address |
-
----
-
-### Option A — Gmail (recommended, no domain needed)
+### Set up Gmail
 
 Gmail sends from your existing Google account. No domain purchase, no service approval, no IP restrictions. Limit is 500 emails/day — well above any wedding guest list.
 
@@ -370,7 +237,8 @@ GMAIL_APP_PASSWORD=xxxx xxxx xxxx xxxx
 
 ---
 
-### Option B — Resend (custom sending domain)
+<details>
+<summary><strong>Advanced: send from your own domain with Resend instead</strong></summary>
 
 Resend sends from `rsvp@yourdomain.com`. Better deliverability and a more professional appearance. Requires a domain you control so you can add DNS records.
 
@@ -398,9 +266,27 @@ RESEND_API_KEY=re_xxxxxxxxxxxx
 RESEND_SENDING_DOMAIN=mail.yourdomain.com
 ```
 
+</details>
+
 ---
 
-### Push env vars to Vercel
+### Turn emails on
+
+Run the setup command again. It sends the new values to Vercel and connects Supabase to your site:
+
+```bash
+npm run setup
+vercel --prod
+```
+
+Without the Supabase CLI, also run [`0007_email_automation.sql`](../supabase/migrations/0007_email_automation.sql) in the SQL Editor, then the SQL that `npm run setup` prints.
+
+Guests can RSVP before this is done; emails just won't send yet.
+
+<details>
+<summary><strong>Do each part separately</strong></summary>
+
+#### Push env vars to Vercel
 
 Instead of adding variables one-by-one in the Vercel dashboard, use the included setup script. It reads your `.env`, detects which provider you've chosen, and pushes the right set of variables to Vercel (production + preview + development) in one command.
 
@@ -429,7 +315,7 @@ vercel --prod --yes
 
 ---
 
-### Wire up the Supabase webhook
+#### Wire up the Supabase webhook
 
 This is a one-time step that tells Supabase where to call when a guest RSVPs.
 
@@ -462,6 +348,18 @@ select vault.create_secret(
 Replace `<your-app>` with your Vercel project URL (e.g. `wedding-tracker-eight.vercel.app`).
 
 The trigger silently no-ops until both secrets exist — guests can RSVP normally, emails just won't send yet.
+
+</details>
+
+---
+
+## 5. Finish up
+
+1. Open your live site and sign in as the **Couple**. If anything is still missing, a **Setup incomplete** panel at the top lists each step, with a link to the part of this guide that covers it. It goes away once everything is done.
+2. Fill in **Wedding Setup**, which opens by itself the first time: your names, date and venue.
+3. If you turned emails on, add yourself as a guest, RSVP with your own email address and check that the confirmation arrives. Delete the test guest afterwards.
+
+That's the setup done. Next: [add your guests](#6-adding-guests).
 
 ---
 
@@ -659,9 +557,9 @@ See [`SECURITY.md`](../SECURITY.md) for the full threat model.
 | "Not saved — check connection" | A write failed (usually flaky WiFi). The optimistic change stays on screen and reconciles on next sync. Use JSON **Backup** as a safety net. |
 | Import fails / 400 error | Check browser console. Verify env vars and that CSV columns match the format above. |
 | Angbao tab / 🧧 buttons / #pay page are missing | The ang-bao feature is turned off. Set `VITE_ENABLE_ANGBAO=true` (or remove the variable) and rebuild/redeploy. No data is lost while it's off. |
-| Confirmation email not arriving | Check Vercel function logs: `vercel logs --environment production --since 1h --source serverless --no-branch --expand`. A `500 Missing env vars` means the Vercel env vars weren't pushed — run `bash scripts/setup-vercel-env.sh`. No log at all means the Supabase Vault secrets aren't configured — run the `vault.create_secret(...)` SQL above. |
+| Confirmation email not arriving | Check Vercel function logs: `vercel logs --environment production --since 1h --source serverless --no-branch --expand`. A `500 Missing env vars` means the Vercel env vars weren't pushed — run `npm run setup`. No log at all means the Supabase Vault secrets aren't configured — `npm run setup` does that too. |
 | Gmail — "Invalid login" error | Your regular Gmail password won't work. You must use a **Gmail App Password** (16-char code from [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords)). Also requires 2-Step Verification to be on. |
-| Resend — emails only arrive to your own inbox | You're in Resend sandbox mode (no verified domain yet). Complete Option B above to send to real guests. |
+| Resend — emails only arrive to your own inbox | You're in Resend sandbox mode (no verified domain yet). Complete the Resend steps in [step 4](#4-email-automation) to send to real guests. |
 | RSVP triggers email but guest doesn't receive it | Check spam/junk folder. Gmail-to-Gmail or Gmail-to-Outlook may land there occasionally. Ask the guest to mark it not-spam. |
 | Photowall section missing from the wedding page | Enable **Guest Photowall** (and set its PIN) in Wedding Setup — requires the `0009_photowall` migration. Also confirm `VITE_ENABLE_PHOTOWALL` isn't `"false"`. |
 | Photowall upload fails right after picking a photo (R2) | Almost always the missing **bucket CORS rule**: allow `PUT` from your site origin with the `Content-Type` header ([`R2_SETUP.md` Step 5](R2_SETUP.md#step-5--add-the-cors-rule-dont-skip) has the paste-ready JSON). Also check `PHOTO_STORAGE_PROVIDER`, the `R2_*` vars, and `SUPABASE_SERVICE_ROLE_KEY` are set in Vercel — a `500 photowall_disabled` in the function logs means one is missing. |
@@ -669,3 +567,171 @@ See [`SECURITY.md`](../SECURITY.md) for the full threat model.
 | Photowall photos upload but never appear | The confirm step is failing — check `vercel logs` for `/api/photowall`. For R2, verify `R2_PUBLIC_BASE_URL` points at the bucket's public r2.dev URL (or custom domain, which must also be in the CSP `img-src`). |
 | Photo deleted in the Vercel Blob / R2 dashboard still shows on the wall | Deleting the file in the storage dashboard doesn't delete its database entry — the wall hides the broken image automatically once it fails to load, but the entry lingers. Delete photos from the admin **Photowall** tab instead: that removes both the file and the entry. |
 | Photos appear on the wall but no originals land in the archive bucket | The originals upload is best-effort and silent by design. Check `PHOTO_ORIGINALS_PROVIDER=r2` and `R2_ORIGINALS_BUCKET` are set in Vercel (`bash scripts/setup-vercel-env.sh` pushes both), the `R2_*` API token covers the originals bucket too, and that bucket has its own CORS rule allowing `PUT` from your site origin with the `Content-Type` header. |
+
+---
+
+## Appendix A. Run locally
+
+Only needed to try the app on your computer or change its code.
+
+Install dependencies first (once, or whenever `package.json` changes), then start the dev server:
+
+```bash
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173` for the admin. Open `http://localhost:5173/rsvp` to see the guest RSVP form.
+
+To produce an optimized production build (what Vercel runs on deploy), use `npm run build` — the output goes to `dist/`. Preview it locally with `npm run preview`.
+
+To test multi-device sync on the same WiFi, use your computer's LAN IP instead of `localhost`.
+
+To test Vercel serverless functions locally:
+
+```bash
+vercel dev
+```
+
+This requires the Vercel CLI and a local `.env` with the server-only variables filled in.
+
+---
+
+## Appendix B. Updating an existing database
+
+When you update the app, run only the migrations you haven't run yet, in order, in the
+Supabase **SQL Editor**. Supabase CLI users can keep using `supabase db push`, which
+doesn't use `setup.sql`.
+
+| File | What it creates |
+|---|---|
+| [`0001_core.sql`](../supabase/migrations/0001_core.sql) | `guests` + `submissions` tables, `set_updated_at` trigger, reusable lucky-draw pool (lowest-free `assign_draw_number` + `release_draw_number`), private `receipts` storage bucket, role plumbing (`app_config` + `is_helper()`) |
+| [`0002_rsvp_seating.sql`](../supabase/migrations/0002_rsvp_seating.sql) | `tables` table; all RSVP columns on guests (`rsvp_status`, `meal_choice`, `email`, etc.); relationship taxonomy columns; RSVP RPCs (`submit_rsvp`, fuzzy `submit_rsvp_by_name`, `find_guest_by_name`); reminder-cron indexes |
+| [`0003_weddings_page.sql`](../supabase/migrations/0003_weddings_page.sql) | Singleton `weddings` table with **all** columns (page content, AI theme tokens, section photos, hero focal point, budget/runsheet/checklist storage, extra notice, open-RSVP + photowall flags/pins, floorplans, `name_order`); couple-only `SELECT` policy (the helper reads nothing off this row directly); `wedding-photos` bucket with couple-only write policies; `upsert_wedding_page` / `get_public_wedding` RPCs |
+| [`0004_smart_rsvp.sql`](../supabase/migrations/0004_smart_rsvp.sql) | Smart RSVP: `wedding_events` (incl. `audience_groups` targeting) + `guest_event_rsvps` tables, legacy-mirror trigger, `get_public_events` / `get_guest_by_rsvp_token` / `submit_rsvp_events`; final `get_wedding_config` / `upsert_wedding_config` |
+| [`0005_roles_security.sql`](../supabase/migrations/0005_roles_security.sql) | Couple/helper RLS split for `guests` / `tables` / `wedding_events` / `guest_event_rsvps` / `submissions` / `receipts`; `set_guest_checkin` + helper-safe `get_checkin_guests` projection (incl. `angbao_given`); helper-callable `set_guest_angbao_received`; read-only `get_wishes_guests` projection; helper-safe `get_wedding_floorplans` projection |
+| [`0006_planning_features.sql`](../supabase/migrations/0006_planning_features.sql) | `vendors` table + RLS; budget / runsheet / checklist / floorplans config RPCs (couple-gated); final `get_public_runsheet`; `checklist_reminder_log` table |
+| [`0007_email_automation.sql`](../supabase/migrations/0007_email_automation.sql) | `pg_net` extension; RSVP status-change webhook trigger (with `old_rsvp_status` for host change-of-mind notifications, and the `app.suppress_rsvp_email` merge-suppression guard); `second_reminder_sent_at` column — **apply only after completing the email setup in step 4**; safe to apply out of order |
+| [`0008_open_rsvp.sql`](../supabase/migrations/0008_open_rsvp.sql) | **Open RSVP** self-registration: `guests.self_registered` flag, `register_open_rsvp` RPC (PIN-gated), `open_rsvp_pin_attempts` rate-limit log, couple-only PIN readback (the `weddings` flag/pin columns live in `0003`) |
+| [`0009_photowall.sql`](../supabase/migrations/0009_photowall.sql) | **Guest photowall** (#138): `photowall_photos` metadata table (files live in Cloudflare R2 / Vercel Blob, not Supabase), `photowall_pin_attempts` rate-limit log, anon `get_photowall_photos` read RPC, service-role-only upload RPCs, couple-only PIN readback (the `weddings` flag/pin columns live in `0003`) |
+| [`0010_guest_dedupe.sql`](../supabase/migrations/0010_guest_dedupe.sql) | **Duplicate guest cleanup**: shared `normalize_guest_name` matching rule + trigram index, `guest_merges` audit table, `duplicate_dismissals`, couple-only `get_duplicate_candidates` / `dismiss_duplicate_pair` / `merge_guests` (depends on `guests.self_registered` from `0008`) |
+| [`0011_rsvp_deadline_lock.sql`](../supabase/migrations/0011_rsvp_deadline_lock.sql) | **RSVP deadline lock**: opt-in `lock_rsvp_after_deadline` + `wedding_timezone` on `weddings`, enforced by the RSVP write RPCs |
+| [`0012_events_for_all_guests.sql`](../supabase/migrations/0012_events_for_all_guests.sql) | Offers every guest every active event (`get_guest_by_rsvp_token`, `submit_rsvp_events`) and adds `guests.invitation_sent_at` for the **Invitations sent** log. Run after `0011_rsvp_deadline_lock.sql` |
+| [`0013_security_and_wishes_fixes.sql`](../supabase/migrations/0013_security_and_wishes_fixes.sql) | Security fixes: removes the unused `submit_rsvp_by_name`, stops wildcard searches in `find_guest_by_name`, closes a gap in the open-RSVP PIN lockout, and leaves additional guests out of `get_wishes_guests` |
+| [`0014_wishes_wrapped_metadata.sql`](../supabase/migrations/0014_wishes_wrapped_metadata.sql) | Adds the RSVP time and friend group to `get_wishes_guests` for Wishes Wrapped. Run after `0013_security_and_wishes_fixes.sql` |
+| [`0015_drop_hidden_event_answers.sql`](../supabase/migrations/0015_drop_hidden_event_answers.sql) | Removes a guest's answers to events they are no longer shown when they resubmit (`submit_rsvp_events`). Run after `0012_events_for_all_guests.sql` |
+| [`0016_rsvp_group_settings.sql`](../supabase/migrations/0016_rsvp_group_settings.sql) | Adds the per-group RSVP settings: limits on additional guests (`weddings.plus_one_limits`) and who is asked about a speech (`weddings.speech_groups`), read through `get_wedding_config`. Run after `0011_rsvp_deadline_lock.sql` |
+| [`0017_setup_checklist.sql`](../supabase/migrations/0017_setup_checklist.sql) | `auth_account_exists`, a couple-only check the dashboard uses to say when the bridal team account still has to be created |
+
+All migrations are idempotent (`CREATE OR REPLACE`, `IF NOT EXISTS`) — safe to re-run,
+including against a database that already ran the pre-consolidation files.
+
+> **Supabase CLI users (existing deployments) — consolidation round 4 (July 2026):**
+> the three feature migrations `0010_weddings_helper_read_hardening`,
+> `0011_guest_dedupe` and `0012_couple_name_order` were folded back into the
+> domain files, taking the folder from 12 files to 10. Every object they created
+> now appears exactly once, in its final form:
+>
+> | Removed files | Consolidated into |
+> |---|---|
+> | `0010_weddings_helper_read_hardening` | couple-only `weddings_select` policy → `0003_weddings_page.sql`; `get_wedding_floorplans` → `0005_roles_security.sql` |
+> | `0011_guest_dedupe` | renumbered to **`0010_guest_dedupe.sql`** (it depends on `guests.self_registered` from `0008`, so it must stay after it); its RSVP-email suppression guard → `0007_email_automation.sql` |
+> | `0012_couple_name_order` | `name_order` column + `get_public_wedding` → `0003`; `get_wedding_config` + `upsert_wedding_config` → `0004`; `get_public_runsheet` → `0006` |
+>
+> **This round also fixes a real bug, and re-pushing is how you get the fix.**
+> `0007` is optional and applied *after* the numbered files, but it defined
+> `notify_rsvp_status_change` **without** the `app.suppress_rsvp_email` guard that
+> `0011` added. Applying `0007` last therefore silently reverted the guard, and
+> every guest merge that flipped the canonical guest from pending to confirmed
+> emailed that guest a confirmation they never asked for. `0007` now carries the
+> guard as the single definition, so it is safe to apply at any point.
+>
+> Reset **all** tracking rows once, then push. Deleting `0001`–`0009` too matters:
+> those files kept their version numbers but gained content in this round, so a
+> push that still lists them as applied would skip them:
+>
+> ```sql
+> -- Verify what you have first:  select * from supabase_migrations.schema_migrations;
+> delete from supabase_migrations.schema_migrations
+>   where version in (
+>     '0001','0002','0003','0004','0005','0006',
+>     '0007','0008','0009','0010','0011','0012'
+>   );
+> ```
+>
+> Then run `supabase db push` — it replays all 10 files, which are idempotent: a
+> fully up-to-date schema is unchanged apart from the `0007` guard being restored.
+
+Deployments that predate this round follow the round-2 note below as well — its
+cleanup list covers the `0008`–`0013` versions retired in July 2026.
+
+> **Supabase CLI users (existing deployments) — consolidation round 2 (July 2026):**
+> the six feature migrations `0008_extra_notice`, `0009_open_rsvp`,
+> `0010_event_audiences`, `0011_photowall`, `0012_dday_helper_features` and
+> `0013_floorplans` were folded back into the domain files. Every object they
+> created now appears exactly once, in its final form:
+>
+> | Removed files | Consolidated into |
+> |---|---|
+> | `0008_extra_notice` | `0003_weddings_page.sql` (column + final `upsert_wedding_page`); final `get_wedding_config` in `0004_smart_rsvp.sql` |
+> | `0009_open_rsvp` | `weddings` columns → `0003`; config RPCs → `0004`; feature objects → **`0008_open_rsvp.sql`** |
+> | `0010_event_audiences` | `0004_smart_rsvp.sql` |
+> | `0011_photowall` | `weddings` columns → `0003`; `get_public_wedding` → `0003`; config RPCs → `0004`; feature objects → **`0009_photowall.sql`** |
+> | `0012_dday_helper_features` | lucky-draw pool → `0001_core.sql`; helper RPCs/projections → `0005_roles_security.sql` |
+> | `0013_floorplans` | column → `0003`; `upsert_floorplans` → `0006_planning_features.sql` |
+>
+> If your deployment applied any of the old files via `supabase db push`, reset
+> **all** tracking rows once, then push. Deleting `0001`–`0007` too matters:
+> those files gained new content in this round (columns, RPCs) but kept their
+> version numbers, so a push that still lists them as applied would skip them —
+> leaving a partially-migrated database missing objects (and the new
+> `0008`/`0009` files would then fail on the missing `weddings` columns):
+>
+> ```sql
+> -- Verify what you have first:  select * from supabase_migrations.schema_migrations;
+> delete from supabase_migrations.schema_migrations
+>   where version in (
+>     '0001','0002','0003','0004','0005','0006','0007',
+>     '0008','0009','0010','0011','0012','0013'
+>   );
+> ```
+>
+> Then run `supabase db push` — it replays all 10 current files, which are
+> idempotent: a fully up-to-date schema is unchanged, and a partially-migrated
+> one (e.g. a deployment that never ran `0013_floorplans`) gets exactly the
+> missing pieces.
+
+Deployments that predate the *first* consolidation (the original 19-file layout) follow the round-1 note below instead — its cleanup list covers the old `0001`–`0019` versions.
+
+> **Supabase CLI users (pre-consolidation deployments, round 1):** the migration
+> folder was originally consolidated from 19 files down to 7.
+> If you applied the old files via `supabase db push`, the CLI's tracking table still
+> lists the old versions — and because the new files reuse versions `0001`–`0007`,
+> `db push` would wrongly treat them as already applied. Reset the tracking rows once,
+> then push (the files are no-ops against an already-migrated schema):
+>
+> | Removed files | Consolidated into |
+> |---|---|
+> | `0001_init`, `0002_draw_and_submissions`, `0010_role_enforcement` (config/`is_helper`) | `0001_core.sql` |
+> | `0003_rsvp_seating`, `0012_perf_indexes` | `0002_rsvp_seating.sql` |
+> | `0004_weddings`, `0006_ai_theme`, `0007_section_photos`, `0008_hero_focal_point`, `0019_wedding_photos_policies` | `0003_weddings_page.sql` |
+> | `0009_smart_rsvp`, `0015_guard_config_rpcs`, `0017_guard_runsheet` (RPC bodies) | `0004_smart_rsvp.sql` |
+> | `0010_role_enforcement` (policies), `0016_helper_guest_projection` | `0005_roles_security.sql` |
+> | `0011_vendors_budget`, `0013_runsheet`, `0014_planning_checklist`, `0018_checklist_reminders` | `0006_planning_features.sql` |
+> | `0005_email_automation` | `0007_email_automation.sql` |
+>
+> ```sql
+> -- One-time cleanup: drop every pre-consolidation tracking row (0001–0019).
+> -- Verify what you have first:  select * from supabase_migrations.schema_migrations;
+> delete from supabase_migrations.schema_migrations
+>   where version in (
+>     '0001','0002','0003','0004','0005','0006','0007','0008','0009','0010',
+>     '0011','0012','0013','0014','0015','0016','0017','0018','0019'
+>   );
+> ```
+>
+> Then run `supabase db push` — it re-applies the new files, which change nothing
+> on an up-to-date schema (one exception: they close a small grant gap on the
+> checklist RPCs; see the changelog).
+
+> Never use `for all using (true)` — that exposes the entire guest list to anyone with the public anon key.

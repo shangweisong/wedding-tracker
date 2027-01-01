@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef, lazy, Suspense } from "react";
-import { sb, isDemoMode } from "../lib/supabase.js";
+import { sb, isDemoMode, HELPER_EMAIL } from "../lib/supabase.js";
+import { setupSteps } from "../lib/setupSteps.js";
 import { cleanName, cleanAmount } from "../lib/validation.js";
 import { toCSV } from "../lib/csv.js";
 import { HOME, helperView, parseViewHash, viewHash } from "../lib/adminView.js";
@@ -12,6 +13,7 @@ import { useAuthSession } from "./hooks/useAuthSession.js";
 import { useWeddingConfig } from "./hooks/useWeddingConfig.js";
 import { useUnsavedGuard } from "./hooks/useUnsavedGuard.js";
 import { useGuests } from "./hooks/useGuests.js";
+import SetupStepsPanel from "./SetupStepsPanel.jsx";
 import AdminLockScreen from "./AdminLockScreen.jsx";
 import { DdayGuestsView, DdayTablesView, SubmissionsView } from "./DdayCheckinView.jsx";
 import {
@@ -609,6 +611,14 @@ export default function WeddingTracker() {
                 </>
               )}
             </div>
+          )}
+
+          {!isDemoMode && role === "couple" && (
+            <SetupStepsPanel
+              steps={setupSteps({ wedding, loadError: config.weddingLoadError, helperExists: config.helperExists, helperEmail: HELPER_EMAIL })}
+              onAddDetails={() => setSetupOpen(true)}
+              onRecheck={() => { config.recheckSetup(); guestStore.loadGuests(); }}
+            />
           )}
 
           {loading ? (

@@ -2,15 +2,19 @@
 # setup-vault-secrets.sh — Register RSVP webhook URL and secret in Supabase Vault
 #
 # Reads SITE_URL and RSVP_WEBHOOK_SECRET from .env, then either:
-#   • Runs the SQL directly via the Supabase CLI (if available and linked), or
-#   • Prints a pre-filled snippet you can paste into the Supabase SQL Editor.
+#   • Runs the SQL via the Supabase CLI, on the project in VITE_SUPABASE_URL, or
+#   • Prints a pre-filled snippet you can paste into the Supabase SQL Editor (exits 3).
+# Safe to re-run: existing secrets are updated.
 #
 # Usage:
 #   bash scripts/setup-vault-secrets.sh
 
 set -euo pipefail
 
-ENV_FILE="$(dirname "$0")/../.env"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENV_FILE="$SCRIPT_DIR/../.env"
+# shellcheck source=scripts/setup-lib.sh
+source "$SCRIPT_DIR/setup-lib.sh"
 
 # ── Load .env ──────────────────────────────────────────────────────────────────
 if [[ ! -f "$ENV_FILE" ]]; then
@@ -19,27 +23,8 @@ if [[ ! -f "$ENV_FILE" ]]; then
   exit 1
 fi
 
-SITE_URL=""
-RSVP_WEBHOOK_SECRET=""
-
-while IFS= read -r line || [[ -n "$line" ]]; do
-  # Strip comments and blank lines
-  [[ "$line" =~ ^[[:space:]]*# ]] && continue
-  [[ -z "${line// }" ]] && continue
-
-  key="${line%%=*}"
-  value="${line#*=}"
-  # Strip surrounding quotes if present
-  value="${value%\"}"
-  value="${value#\"}"
-  value="${value%\'}"
-  value="${value#\'}"
-
-  case "$key" in
-    SITE_URL)            SITE_URL="$value" ;;
-    RSVP_WEBHOOK_SECRET) RSVP_WEBHOOK_SECRET="$value" ;;
-  esac
-done < "$ENV_FILE"
+SITE_URL=$(env_get_filled "SITE_URL")
+RSVP_WEBHOOK_SECRET=$(env_get_filled "RSVP_WEBHOOK_SECRET")
 
 # ── Validate ───────────────────────────────────────────────────────────────────
 if [[ -z "$SITE_URL" ]]; then
@@ -57,16 +42,29 @@ fi
 SITE_URL="${SITE_URL%/}"
 WEBHOOK_URL="${SITE_URL}/api/send-rsvp-email"
 
-SQL=$(cat <<SQL
-select vault.create_secret(
-  '${WEBHOOK_URL}',
-  'rsvp_email_webhook_url'
-);
+# Doubles single quotes, for use inside an SQL string.
+sql_quote() { printf '%s' "$1" | sed "s/'/''/g"; }
 
-select vault.create_secret(
-  '${RSVP_WEBHOOK_SECRET}',
-  'rsvp_email_webhook_secret'
-);
+# One statement, so it runs the same from the CLI and the SQL Editor. Updates a
+# secret that exists and creates one that doesn't.
+SQL=$(cat <<SQL
+do \$setup\$
+declare
+  s record;
+  v_id uuid;
+begin
+  for s in select * from (values
+    ('rsvp_email_webhook_url',    '$(sql_quote "$WEBHOOK_URL")'),
+    ('rsvp_email_webhook_secret', '$(sql_quote "$RSVP_WEBHOOK_SECRET")')
+  ) as t(name, value) loop
+    select id into v_id from vault.secrets where name = s.name;
+    if v_id is null then
+      perform vault.create_secret(s.value, s.name);
+    else
+      perform vault.update_secret(v_id, s.value);
+    end if;
+  end loop;
+end \$setup\$;
 SQL
 )
 
@@ -77,16 +75,21 @@ echo ""
 
 # ── Try Supabase CLI ───────────────────────────────────────────────────────────
 if command -v supabase &>/dev/null; then
-  echo "Supabase CLI detected. Attempting to run SQL against linked project..."
+  echo "Supabase CLI detected. Registering the secrets in your project..."
   echo ""
-  if supabase db execute --sql "$SQL" 2>/dev/null; then
+  # A private file, so the secret never shows in the process list.
+  SQL_FILE=$(mktemp)
+  trap 'rm -f "$SQL_FILE"' EXIT
+  printf '%s\n' "$SQL" > "$SQL_FILE"
+  if supabase_link && (cd "$SCRIPT_DIR/.." && supabase db query "$(supabase_remote_flag)" --yes --file "$SQL_FILE"); then
     echo ""
     echo "Done. Both Vault secrets registered."
-    echo "The RSVP webhook trigger is now active."
+    echo "Emails send once 0007_email_automation.sql has been run too."
     exit 0
   else
-    echo "CLI execute failed (project may not be linked or CLI not authenticated)."
-    echo "Falling back to manual instructions."
+    echo ""
+    echo "That didn't work. If you aren't signed in, run: supabase login"
+    echo "You can also do it by hand:"
     echo ""
   fi
 fi
@@ -101,3 +104,4 @@ echo "────────────────────────�
 echo ""
 echo "After running, the RSVP webhook trigger will be active."
 echo "Guests can RSVP normally before this step — emails just won't send yet."
+exit 3

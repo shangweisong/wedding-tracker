@@ -8,6 +8,9 @@
 # Usage:
 #   bash scripts/setup-vercel-env.sh             # push to production + preview + development
 #   bash scripts/setup-vercel-env.sh --dry-run   # preview what would be pushed (no changes)
+#   bash scripts/setup-vercel-env.sh --frontend  # also push the VITE_* vars (npm run setup does)
+#
+# Exits 1 if a var could not be pushed, 3 if a required one is not filled in.
 #
 # Prerequisites:
 #   - Vercel CLI installed: npm i -g vercel
@@ -19,6 +22,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 ENV_FILE="$ROOT_DIR/.env"
+# shellcheck source=scripts/setup-lib.sh
+source "$SCRIPT_DIR/setup-lib.sh"
 
 # ── Colours ──────────────────────────────────────────────────────────────────
 BOLD='\033[1m'
@@ -37,9 +42,11 @@ dim()  { echo -e "${DIM}$1${NC}"; }
 
 # ── Args ─────────────────────────────────────────────────────────────────────
 DRY_RUN=false
+FRONTEND=false
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY_RUN=true ;;
+    --frontend) FRONTEND=true ;;
     *) err "Unknown argument: $arg"; exit 1 ;;
   esac
 done
@@ -70,35 +77,12 @@ if [[ "$DRY_RUN" == true ]]; then
   echo ""
 fi
 
-# ── .env parser ──────────────────────────────────────────────────────────────
-# Handles: KEY=VALUE  KEY = VALUE  KEY= "VALUE"  KEY="VALUE"  KEY='VALUE'
-# Skips comment lines. Ignores inline comments.
-env_get() {
-  local key="$1"
-  local line
-
-  # Match the last occurrence (in case of duplicates)
-  line=$(grep -E "^[[:space:]]*${key}[[:space:]]*=" "$ENV_FILE" 2>/dev/null | tail -1) || true
-
-  [[ -z "$line" ]] && { echo ""; return; }
-
-  # Strip "KEY =" prefix
-  local value="${line#*=}"
-  # Strip leading whitespace
-  value="${value#"${value%%[![:space:]]*}"}"
-  # Strip surrounding double quotes
-  if [[ "$value" =~ ^\"(.*)\"$ ]]; then value="${BASH_REMATCH[1]}"; fi
-  # Strip surrounding single quotes
-  if [[ "$value" =~ ^\'(.*)\'$ ]]; then value="${BASH_REMATCH[1]}"; fi
-
-  echo "$value"
-}
-
 # ── Push a var to Vercel ──────────────────────────────────────────────────────
 # Value is passed via stdin to avoid it appearing in process list or shell history.
 PUSHED=0
 SKIPPED=0
 MISSING=0
+FAILED=0
 
 push_var() {
   local var="$1"
@@ -132,12 +116,14 @@ push_var() {
   if [[ "$failed" == false ]]; then
     ok "${var} → production, preview, development"
     (( PUSHED++ )) || true
+  else
+    (( FAILED++ )) || true
   fi
 }
 
 # ── Determine which vars are required ────────────────────────────────────────
 PROVIDER=$(env_get "EMAIL_PROVIDER")
-PROVIDER="${PROVIDER:-resend}"
+PROVIDER="${PROVIDER:-gmail}" # same default as api/_lib/emailProvider.js
 
 echo ""
 log "Email provider: ${BOLD}${PROVIDER}${NC}"
@@ -181,6 +167,19 @@ OPTIONAL_VARS=(
   "R2_ORIGINALS_BUCKET"
 )
 
+if [[ "$FRONTEND" == true ]]; then
+  REQUIRED_VARS+=("VITE_SUPABASE_URL" "VITE_SUPABASE_ANON_KEY")
+  OPTIONAL_VARS+=(
+    "VITE_COUPLE_EMAIL"
+    "VITE_HELPER_EMAIL"
+    "VITE_PAYNOW_MOBILE"
+    "VITE_PAYNOW_NAME"
+    "VITE_SHOW_GIFT_LINK"
+    "VITE_ENABLE_ANGBAO"
+    "VITE_ENABLE_PHOTOWALL"
+  )
+fi
+
 # Provider-specific vars
 if [[ "$PROVIDER" == "gmail" ]]; then
   REQUIRED_VARS+=("GMAIL_FROM" "GMAIL_APP_PASSWORD")
@@ -192,7 +191,7 @@ fi
 # ── Push required vars ────────────────────────────────────────────────────────
 log "Pushing required vars..."
 for var in "${REQUIRED_VARS[@]}"; do
-  value=$(env_get "$var")
+  value=$(env_get_filled "$var")
   push_var "$var" "$value"
 done
 
@@ -200,7 +199,7 @@ done
 echo ""
 log "Pushing optional vars (auto-translate / AI theme / photowall storage)..."
 for var in "${OPTIONAL_VARS[@]}"; do
-  value=$(env_get "$var")
+  value=$(env_get_filled "$var")
   if [[ -z "$value" ]]; then
     dim "  ${var} — not set, skipping"
     continue
@@ -210,8 +209,8 @@ done
 
 # ── Handle Resend from-address (either RESEND_FROM_EMAIL or RESEND_SENDING_DOMAIN) ──
 if [[ "$PROVIDER" != "gmail" ]]; then
-  from_email=$(env_get "RESEND_FROM_EMAIL")
-  sending_domain=$(env_get "RESEND_SENDING_DOMAIN")
+  from_email=$(env_get_filled "RESEND_FROM_EMAIL")
+  sending_domain=$(env_get_filled "RESEND_SENDING_DOMAIN")
 
   if [[ -n "$from_email" ]]; then
     push_var "RESEND_FROM_EMAIL" "$from_email"
@@ -229,6 +228,7 @@ echo ""
 echo "────────────────────────────────────"
 echo -e "  ${GREEN}Pushed:${NC}  $PUSHED vars"
 [[ $MISSING -gt 0 ]] && echo -e "  ${YELLOW}Missing:${NC} $MISSING vars (check warnings above)"
+[[ $FAILED -gt 0 ]] && echo -e "  ${RED}Failed:${NC}  $FAILED vars (check errors above)"
 echo ""
 
 if [[ $MISSING -gt 0 ]]; then
@@ -241,3 +241,7 @@ if [[ "$DRY_RUN" == false && $PUSHED -gt 0 ]]; then
   dim "  vercel --prod"
   echo ""
 fi
+
+[[ $FAILED -gt 0 ]] && exit 1
+[[ $MISSING -gt 0 ]] && exit 3
+exit 0

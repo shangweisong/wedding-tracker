@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { sb, isDemoMode, supabase } from "../../lib/supabase.js";
+import { sb, isDemoMode, supabase, HELPER_EMAIL } from "../../lib/supabase.js";
 import { weddingFloorplansPlan } from "../../lib/weddingSource.js";
 import { coupleName, cleanNameOrder } from "../../lib/coupleName.js";
 import { diffEvents } from "../../lib/eventDiff.js";
@@ -25,6 +25,8 @@ const DEMO_WEDDING = {
 // Manages wedding configuration, smart-RSVP events, per-event RSVPs, and near-duplicate candidates.
 export function useWeddingConfig({ unlocked, role, showToast }) {
   const [wedding, setWedding] = useState(undefined); // undefined = not fetched, null = no row yet, object = configured
+  const [weddingLoadError, setWeddingLoadError] = useState(null); // why the last load failed
+  const [helperExists, setHelperExists] = useState(null); // null = unknown
   const [weddingEvents, setWeddingEvents] = useState([]); // smart-RSVP event list (#78)
   const [eventRsvps, setEventRsvps] = useState([]); // guests' saved per-event answers (#78)
   const [duplicates, setDuplicates] = useState([]); // near-duplicate guest pairs awaiting review
@@ -87,10 +89,12 @@ export function useWeddingConfig({ unlocked, role, showToast }) {
 
       // Only the latest load may commit — a slower stale request must not clobber it.
       if (generation === weddingLoadGeneration.current) {
+        setWeddingLoadError(null);
         setWedding(base ? { ...base, ...(budget || {}), ...(checklist || {}), ...(openRsvp || {}), ...(photowall || {}), floorplans } : base);
       }
-    } catch {
+    } catch (error) {
       if (generation === weddingLoadGeneration.current) {
+        setWeddingLoadError(error);
         showToastRef.current?.("Failed to load wedding details");
       }
     }
@@ -143,13 +147,27 @@ export function useWeddingConfig({ unlocked, role, showToast }) {
     }
   }, [role]);
 
+  // Has the bridal team account been created? Unknown (so not mentioned) for a
+  // helper, and until 0017_setup_checklist.sql has been run.
+  const loadHelperExists = useCallback(async () => {
+    if (isDemoMode || role !== "couple") return;
+    try {
+      setHelperExists(await sb.rpc("auth_account_exists", { p_email: HELPER_EMAIL }));
+    } catch {
+      setHelperExists(null);
+    }
+  }, [role]);
+
   useEffect(() => {
     if (!unlocked) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadWedding();
     loadEvents();
     loadDuplicates();
-  }, [unlocked, loadWedding, loadEvents, loadDuplicates]);
+    loadHelperExists();
+  }, [unlocked, loadWedding, loadEvents, loadDuplicates, loadHelperExists]);
+
+  const recheckSetup = () => { loadWedding(); loadEvents(); loadHelperExists(); };
 
   // Personalise the browser tab title once we know the couple's names.
   useEffect(() => {
@@ -412,6 +430,9 @@ export function useWeddingConfig({ unlocked, role, showToast }) {
 
   return {
     wedding,
+    weddingLoadError,
+    helperExists,
+    recheckSetup,
     weddingEvents,
     eventRsvps,
     setEventRsvps,
