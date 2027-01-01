@@ -9,7 +9,10 @@
 --                    0008_extra_notice (column + final upsert_wedding_page),
 --                    0009_open_rsvp (§1 weddings columns),
 --                    0011_photowall (§1 weddings columns + final get_public_wedding),
---                    0013_floorplans (§1 column + size guard)
+--                    0013_floorplans (§1 column + size guard),
+--                    0011_rsvp_deadline_lock (§1 columns, §2 is_rsvp_locked,
+--                    §6 final upsert_wedding_page),
+--                    0016_rsvp_group_settings (columns)
 --
 -- Creates the `weddings` singleton table with all columns in their final form,
 -- the wedding-photos storage bucket, and the page RPCs at their final
@@ -95,6 +98,17 @@ create table if not exists public.weddings (
   -- Default 'bride_first' is the historical hardcoded rendering, so existing
   -- deployments look unchanged. Mirrored in JS by src/lib/coupleName.js.
   name_order        text        not null default 'bride_first',
+  -- RSVP deadline lock (#179): opt-in, and the IANA zone that decides when the
+  -- deadline day has ended. See is_rsvp_locked (§6).
+  lock_rsvp_after_deadline boolean not null default false,
+  wedding_timezone  text        not null default 'Asia/Singapore',
+  -- RSVP form settings by relationship group. plus_one_limits: how many additional
+  -- guests each group may add, e.g. {"family": 6, "colleagues": 0}; a group that
+  -- isn't listed uses the app's default (src/lib/rsvpGroupSettings.js).
+  -- speech_groups: who is asked about giving a speech; null asks everyone.
+  plus_one_limits   jsonb       not null default '{}'::jsonb
+    check (jsonb_typeof(plus_one_limits) = 'object'),
+  speech_groups     text[],
   updated_at        timestamptz not null default now()
 );
 
@@ -134,9 +148,28 @@ alter table public.weddings
   add column if not exists floorplans jsonb not null default '[]'::jsonb;
 alter table public.weddings
   add column if not exists name_order text not null default 'bride_first';
+alter table public.weddings
+  add column if not exists lock_rsvp_after_deadline boolean not null default false;
+alter table public.weddings
+  add column if not exists wedding_timezone text not null default 'Asia/Singapore';
+alter table public.weddings
+  add column if not exists plus_one_limits jsonb not null default '{}'::jsonb
+    check (jsonb_typeof(plus_one_limits) = 'object'),
+  add column if not exists speech_groups text[];
 
 comment on column public.weddings.name_order is
   'Which of bride_name / groom_name reads FIRST wherever the pair is displayed. ''bride_first'' (default, the pre-name-order hardcoded behaviour) or ''groom_first''. Mirrored in JS by src/lib/coupleName.js — do not join the two names by hand.';
+
+-- No CHECK constraint on wedding_timezone: a CHECK expression cannot contain a
+-- subquery, so it cannot consult pg_timezone_names, and hardcoding a zone list
+-- would rot. Validation is enforced on the way IN (upsert_wedding_page clamps an
+-- unknown zone) and tolerated on the way OUT (is_rsvp_locked falls back rather
+-- than raising), so a hand-edited row can never break the public form.
+
+comment on column public.weddings.lock_rsvp_after_deadline is
+  'Opt-in (#179): when true and rsvp_deadline has passed in wedding_timezone, the public RSVP write RPCs refuse with ''rsvp closed'' and the form renders a closed notice. Off reproduces the pre-#179 always-open behaviour. Admin-side guest edits are never affected.';
+comment on column public.weddings.wedding_timezone is
+  'IANA zone deciding WHEN rsvp_deadline (a bare date) is considered past — see public.is_rsvp_locked(). Defaults to Asia/Singapore; validated by upsert_wedding_page, not by a CHECK. Mirrored in JS by src/lib/rsvpDeadline.js.';
 
 -- Server-side size/whitelist guards: upsert_wedding_page used to be granted to
 -- anon, so a caller could bypass the client-side normalizers. Bound the stored
@@ -298,6 +331,7 @@ drop function if exists public.upsert_wedding_page(text, text, text, text, jsonb
 drop function if exists public.upsert_wedding_page(text, text, text, text, jsonb, date, boolean, text, text, text, boolean, text, text, jsonb, jsonb);
 drop function if exists public.upsert_wedding_page(text, text, text, text, jsonb, date, boolean, text, text, text, boolean, text, text, jsonb, jsonb, jsonb);
 drop function if exists public.upsert_wedding_page(text, text, text, text, jsonb, date, boolean, text, text, text, boolean, text, text, jsonb, jsonb, jsonb, text);
+drop function if exists public.upsert_wedding_page(text, text, text, text, jsonb, date, boolean, text, text, text, boolean, text, text, jsonb, jsonb, jsonb, text, text);
 
 create or replace function public.upsert_wedding_page(
   p_slug            text,
@@ -317,13 +351,23 @@ create or replace function public.upsert_wedding_page(
   p_theme_tokens    jsonb default '{}',
   p_section_photos  jsonb default '{}',
   p_hero_focal_point text default 'center',
-  p_extra_notice    text default ''
+  p_extra_notice    text default '',
+  p_lock_rsvp_after_deadline boolean default false,
+  p_wedding_timezone text default 'Asia/Singapore'
 )
 returns void
 language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  -- An unknown zone is clamped rather than stored as-is: a stale client must not
+  -- be able to poison the setting, nor to fail the couple's whole page save.
+  v_tz text := case
+    when exists (select 1 from pg_timezone_names z where z.name = p_wedding_timezone)
+      then p_wedding_timezone
+    else 'Asia/Singapore'
+  end;
 begin
   -- Couple-only: security definer bypasses the weddings_write RLS policy, so
   -- the role gate must live inside the function (same pattern as
@@ -338,7 +382,7 @@ begin
     fun_qa, rsvp_deadline, is_published, meal_options,
     getting_there, theme, enable_fun_rsvp_options,
     smoking_notice, parking_notice, extra_notice, content_translations, theme_tokens,
-    section_photos, updated_at
+    section_photos, lock_rsvp_after_deadline, wedding_timezone, updated_at
   ) values (
     '', '',
     p_slug,
@@ -359,6 +403,8 @@ begin
     coalesce(p_content_translations, '{}'::jsonb),
     coalesce(p_theme_tokens, '{}'::jsonb),
     coalesce(p_section_photos, '{}'::jsonb),
+    coalesce(p_lock_rsvp_after_deadline, false),
+    v_tz,
     now()
   )
   on conflict ((true)) do update set
@@ -380,15 +426,17 @@ begin
     content_translations = coalesce(p_content_translations, '{}'::jsonb),
     theme_tokens   = coalesce(p_theme_tokens, '{}'::jsonb),
     section_photos = coalesce(p_section_photos, '{}'::jsonb),
+    lock_rsvp_after_deadline = coalesce(p_lock_rsvp_after_deadline, false),
+    wedding_timezone = v_tz,
     updated_at     = now();
 end;
 $$;
 
 revoke all on function public.upsert_wedding_page(
-  text, text, text, text, jsonb, date, boolean, text, text, text, boolean, text, text, jsonb, jsonb, jsonb, text, text
+  text, text, text, text, jsonb, date, boolean, text, text, text, boolean, text, text, jsonb, jsonb, jsonb, text, text, boolean, text
 ) from public, anon;
 grant execute on function public.upsert_wedding_page(
-  text, text, text, text, jsonb, date, boolean, text, text, text, boolean, text, text, jsonb, jsonb, jsonb, text, text
+  text, text, text, text, jsonb, date, boolean, text, text, text, boolean, text, text, jsonb, jsonb, jsonb, text, text, boolean, text
 ) to authenticated;
 
 -- ── 5. get_public_wedding — public page lookup by slug (/wedding/:slug) ───────
@@ -457,3 +505,69 @@ as $$
 $$;
 
 grant execute on function public.get_public_wedding(text) to anon, authenticated;
+
+-- ── 6. is_rsvp_locked — the single source of truth for the cutoff ─────────────
+-- When weddings.lock_rsvp_after_deadline is on and the deadline day has ended,
+-- every anon-facing RSVP write RPC refuses with 'rsvp closed' (#179). Enforced in
+-- the database because the anon key can call those RPCs directly; the couple's own
+-- edits go straight to the guests table and are untouched. The day ends in
+-- weddings.wedding_timezone, not on the server's UTC clock. Mirrored in JS by
+-- src/lib/rsvpDeadline.js (isRsvpLocked).
+--
+-- Created here, before 0004, because get_wedding_config there calls it.
+--
+-- security definer: the weddings_select RLS policy is couple-only (§2), so the
+-- anon-facing RPCs that call it could not read the row themselves.
+--
+-- FAILS OPEN, like is_helper() (0001): no wedding row, no deadline, or the flag
+-- off all yield false. A misconfigured deployment must never silently shut the
+-- form — the failure mode of locking too eagerly is far worse than of not locking.
+--
+-- The deadline day is INCLUSIVE: `>` means locking begins at local midnight after it.
+drop function if exists public.is_rsvp_locked();
+
+create function public.is_rsvp_locked()
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_lock     boolean;
+  v_deadline date;
+  v_tz       text;
+  v_today    date;
+begin
+  select coalesce(lock_rsvp_after_deadline, false),
+         rsvp_deadline,
+         coalesce(nullif(trim(wedding_timezone), ''), 'Asia/Singapore')
+    into v_lock, v_deadline, v_tz
+  from public.weddings limit 1;
+
+  -- No wedding row → v_lock is null → open. Flag off or no deadline → open.
+  if not coalesce(v_lock, false) or v_deadline is null then
+    return false;
+  end if;
+
+  -- A zone the server does not recognise raises rather than returning null, so
+  -- catch it: a bad setting must not take the public form down. Mirrors the
+  -- try/catch fallback in src/lib/rsvpDeadline.js zonedDateISO.
+  begin
+    v_today := (now() at time zone v_tz)::date;
+  exception when others then
+    v_today := (now() at time zone 'Asia/Singapore')::date;
+  end;
+
+  return v_today > v_deadline;
+end;
+$$;
+
+comment on function public.is_rsvp_locked() is
+  'True when the couple enabled lock_rsvp_after_deadline AND rsvp_deadline has passed in wedding_timezone (#179). Fails open. Guards submit_rsvp, submit_rsvp_events and register_open_rsvp, and is surfaced to clients as get_wedding_config().rsvp_locked.';
+
+-- Not granted to anon: only security-definer RPCs call it (submit_rsvp in 0002,
+-- submit_rsvp_events and get_wedding_config in 0004, register_open_rsvp in 0008).
+-- Clients read rsvp_locked instead.
+revoke all on function public.is_rsvp_locked() from public, anon;
+grant execute on function public.is_rsvp_locked() to authenticated;

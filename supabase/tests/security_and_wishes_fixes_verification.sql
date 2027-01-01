@@ -1,4 +1,5 @@
--- Manual verification for 0013_security_and_wishes_fixes.sql:
+-- Manual verification for the RSVP lookup, PIN and wishes fixes
+-- (0002_rsvp_seating.sql, 0005_roles_security.sql, 0008_open_rsvp.sql):
 --   1. submit_rsvp_by_name is dropped (cannot bypass deadline lock).
 --   2. find_guest_by_name escapes %, _, \ wildcards and returns no rows when
 --      enable_open_rsvp is on.

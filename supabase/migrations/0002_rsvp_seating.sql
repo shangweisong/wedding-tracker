@@ -1,6 +1,9 @@
 -- 0002_rsvp_seating.sql — RSVP collection + table assignment planning
 --
--- Consolidated from: 0003_rsvp_seating, 0012_perf_indexes
+-- Consolidated from: 0003_rsvp_seating, 0012_perf_indexes,
+--                    0011_rsvp_deadline_lock (§3 submit_rsvp guard),
+--                    0012_events_for_all_guests (§1 guests.invitation_sent_at),
+--                    0013_security_and_wishes_fixes (§1 submit_rsvp_by_name removal)
 --
 -- Security model:
 --   - `tables` table: authenticated helpers only (policies in 0005_roles_security.sql).
@@ -9,7 +12,8 @@
 --     they expose only the minimum fields needed for a guest to complete their RSVP.
 --
 -- `get_guest_by_rsvp_token` lives in 0004_smart_rsvp.sql: its final body reads
--- the smart-RSVP tables created there.
+-- the smart-RSVP tables created there. `find_guest_by_name` lives in
+-- 0008_open_rsvp.sql: it reads `weddings`, which 0003 creates.
 
 -- ── 1. TRIGRAM EXTENSION (fuzzy name search) ──────────────────────────────────
 
@@ -150,6 +154,14 @@ alter table public.guests
 alter table public.guests
   add column if not exists last_reminder_sent_at timestamptz;
 
+-- When the couple sent this guest's invitation. Not added to get_checkin_guests
+-- (0005), so the helper account never sees it.
+alter table public.guests
+  add column if not exists invitation_sent_at timestamptz;
+
+comment on column public.guests.invitation_sent_at is
+  'When the couple marked this guest''s invitation as sent (null = not sent). A record only: no RSVP form, event answer or count depends on it.';
+
 -- Constrain party to valid values (column already exists from 0001_core.sql).
 alter table public.guests drop constraint if exists guests_party_check;
 alter table public.guests
@@ -164,6 +176,8 @@ create index if not exists guests_email_idx on guests (email);
 -- ── 4. RSVP RPC FUNCTIONS ─────────────────────────────────────────────────────
 
 -- 4a. Submit an RSVP via personalised token.
+--     Refuses with 'rsvp closed' once the deadline lock applies (#179); the
+--     cutoff is is_rsvp_locked() in 0003_weddings_page.sql.
 drop function if exists public.submit_rsvp(uuid, text, text, text, text, text, text);
 drop function if exists public.submit_rsvp(uuid, text, text, text, text, text, text, text, text);
 drop function if exists public.submit_rsvp(uuid, text, text, text, text, text, text, text, text, text);
@@ -196,6 +210,13 @@ declare
   v_party         text;
   v_clean         text[];
 begin
+  -- #179: the couple locked the form once the RSVP deadline passed. Checked
+  -- FIRST so no partial write happens, and here rather than only in the UI
+  -- because anon can call this RPC directly with the public key.
+  if public.is_rsvp_locked() then
+    raise exception 'rsvp closed';
+  end if;
+
   if p_status not in ('confirmed', 'declined') then
     raise exception 'invalid rsvp status: %', p_status;
   end if;
@@ -277,110 +298,9 @@ $$;
 
 grant execute on function public.submit_rsvp(uuid, text, text, text, text, text, text, text, text, text, text, text[]) to anon, authenticated;
 
--- 4b. Fuzzy name-based RSVP submission (fallback when no token link).
---     Raises: 'not_found' | 'ambiguous' | 'invalid_status'
---     Known issue: substring fallback can report 'ambiguous' when a guest's
---     full name is a prefix of another guest's name. See GitHub issue #18.
+-- 4b. Retired: submit_rsvp_by_name. The form finds the guest by name and submits
+--     with their token instead. This one was still callable by anon and skipped
+--     the deadline lock and the per-event answers, so drop every version of it.
 drop function if exists public.submit_rsvp_by_name(text, text, text, text, text);
 drop function if exists public.submit_rsvp_by_name(text, text, text, text, text, text, text, text);
 drop function if exists public.submit_rsvp_by_name(text, text, text, text, text, text, text, text, text);
-
-create or replace function public.submit_rsvp_by_name(
-  p_name               text,
-  p_status             text,
-  p_meal_choice        text default '',
-  p_dietary_notes      text default '',
-  p_message            text default '',
-  p_relationship_group text default '',
-  p_friend_subgroup    text default '',
-  p_party              text default '',
-  p_email              text default ''
-)
-returns void
-language plpgsql
-security definer
-set search_path = public
-as $$
-declare
-  v_ids           uuid[];
-  v_match_id      uuid;
-  v_valid_groups  text[] := array['family', 'colleagues', 'friends', 'other', 'complicated', ''];
-  v_valid_friends text[] := array['army', 'primary_school', 'secondary_school', 'tertiary', 'university', 'other', 'secret', ''];
-  v_valid_parties text[] := array['bride', 'groom', ''];
-begin
-  if p_status not in ('confirmed', 'declined') then
-    raise exception 'invalid_status';
-  end if;
-
-  select array_agg(id)
-  into v_ids
-  from public.guests
-  where similarity(lower(trim(name)), lower(trim(p_name))) >= 0.4
-     or lower(name) like '%' || lower(trim(p_name)) || '%';
-
-  if v_ids is null or array_length(v_ids, 1) = 0 then
-    raise exception 'not_found';
-  end if;
-
-  if array_length(v_ids, 1) > 1 then
-    raise exception 'ambiguous';
-  end if;
-
-  v_match_id := v_ids[1];
-
-  update public.guests set
-    rsvp_status        = p_status,
-    rsvp_at            = now(),
-    meal_choice        = left(coalesce(p_meal_choice,   ''), 60),
-    dietary_notes      = left(coalesce(p_dietary_notes, ''), 500),
-    rsvp_message       = left(coalesce(p_message,       ''), 500),
-    relationship_group = case
-      when p_relationship_group = any(v_valid_groups) then p_relationship_group
-      else relationship_group
-    end,
-    friend_subgroup    = case
-      when p_relationship_group = 'friends' and p_friend_subgroup = any(v_valid_friends)
-        then p_friend_subgroup
-      when p_relationship_group = any(v_valid_groups) and p_relationship_group != 'friends'
-        then ''
-      else friend_subgroup
-    end,
-    party              = case
-      when p_party = any(v_valid_parties) and p_party != '' then p_party
-      else party
-    end,
-    email              = case
-      when p_email != '' then left(coalesce(p_email, ''), 254)
-      else email
-    end
-  where id = v_match_id;
-end;
-$$;
-
-grant execute on function public.submit_rsvp_by_name(text, text, text, text, text, text, text, text, text)
-  to anon, authenticated;
-
--- 4c. Partial name lookup for the no-token RSVP flow.
---     Returns name + token only (no other guest data), max 5 results.
-create or replace function public.find_guest_by_name(p_name text)
-returns table (
-  id         uuid,
-  name       text,
-  rsvp_token uuid
-)
-language sql
-security definer
-set search_path = public
-as $$
-  select id, name, rsvp_token
-  from public.guests
-  where char_length(trim(p_name)) >= 2
-    and primary_guest_id is null  -- plus-ones don't self-RSVP (#38)
-    and lower(name) like '%' || lower(trim(p_name)) || '%'
-  order by
-    case when lower(trim(name)) = lower(trim(p_name)) then 0 else 1 end,
-    name
-  limit 5;
-$$;
-
-grant execute on function public.find_guest_by_name(text) to anon, authenticated;

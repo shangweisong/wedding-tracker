@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2027-01-01] — Migrations consolidated: 17 files → 10 domain files
+
+### Changed
+
+- **Migrations consolidated (round 5)**: `0011` to `0017` were folded back into the domain files, so every object again appears exactly once, in its final form. The resulting database is the same, apart from the position of the newer columns in `guests` and `weddings` on a new install. `find_guest_by_name` moved from `0002` to `0008_open_rsvp.sql`, because it now reads the `weddings` table. **If you use `supabase db push`**, run the one-time cleanup in the User Guide's Appendix B first. Otherwise, a database that already had `0017` needs nothing.
+- **Updating an existing database** is now one step without the CLI: run `supabase/setup.sql` again. The notes in Wedding Setup and **Invitations sent** that asked for a migration by name say this too.
+
+---
+
 ## [2027-01-01] — Easier first-time setup
 
 ### Added

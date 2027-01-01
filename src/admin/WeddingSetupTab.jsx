@@ -132,7 +132,7 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
     );
   }
 
-  // Missing until migration 0016 has run.
+  // Missing until the database has been updated (speech_groups, 0003).
   const groupSettingsReady = wedding === null || "speech_groups" in wedding;
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -469,7 +469,7 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
           <div className="setup-card-sub">
             {groupSettingsReady
               ? "The most each guest can add on the RSVP form, by how they know you. “Other” also covers guests who don’t say. If you lower a limit, replies already sent stay as they are, but a guest who submits again keeps only as many as the new limit."
-              : "⚠️ To change these, run the 0016_rsvp_group_settings migration in Supabase, then refresh."}
+              : "⚠️ To change these, run supabase/setup.sql again in the Supabase SQL Editor (it keeps your data), then refresh."}
           </div>
           <div className="setup-form-grid" style={{ marginTop: 14 }}>
             {EVENT_AUDIENCES.map((group) => (
@@ -499,7 +499,7 @@ export default function WeddingSetupTab({ wedding, events = [], onSave, onSaveEv
           <div className="setup-card-sub">
             {groupSettingsReady
               ? "Who the RSVP form asks about giving a speech. “Other” also covers guests who don’t say how they know you. Answers you already have are kept."
-              : "⚠️ To change this, run the 0016_rsvp_group_settings migration in Supabase, then refresh."}
+              : "⚠️ To change this, run supabase/setup.sql again in the Supabase SQL Editor (it keeps your data), then refresh."}
           </div>
           <div className="smart-checks" role="group" aria-label="Ask about a speech" style={{ marginTop: 14 }}>
             {EVENT_AUDIENCES.map((group) => (

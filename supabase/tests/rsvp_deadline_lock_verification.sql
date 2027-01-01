@@ -1,5 +1,5 @@
 -- Manual verification for the RSVP deadline lock (#179,
--- 0011_rsvp_deadline_lock.sql): the two weddings columns, public.is_rsvp_locked()
+-- 0003_weddings_page.sql): the two weddings columns, public.is_rsvp_locked()
 -- and its timezone handling, the guard on all three anon-facing RSVP write RPCs
 -- (submit_rsvp, submit_rsvp_events, register_open_rsvp), the upsert_wedding_page
 -- round-trip incl. unknown-zone clamping, and get_wedding_config's three new

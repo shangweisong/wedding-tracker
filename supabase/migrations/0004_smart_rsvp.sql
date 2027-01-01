@@ -6,7 +6,12 @@
 --                    0010_event_audiences (audience_groups + final
 --                    get_public_events / get_guest_by_rsvp_token),
 --                    0008/0009/0011 config-RPC growth (final get_wedding_config /
---                    upsert_wedding_config bodies from 0011_photowall)
+--                    upsert_wedding_config bodies from 0011_photowall),
+--                    0011_rsvp_deadline_lock (§4 and §7),
+--                    0012_events_for_all_guests (§2 get_guest_by_rsvp_token,
+--                    §3 submit_rsvp_events),
+--                    0015_drop_hidden_event_answers (final submit_rsvp_events),
+--                    0016_rsvp_group_settings (final get_wedding_config)
 --
 -- Adds a couple-defined event list (`wedding_events`) and a per-body × per-event
 -- RSVP junction (`guest_event_rsvps`), so guests can RSVP to each event (tea
@@ -15,8 +20,10 @@
 -- as before (no events, no junction rows, legacy scalar columns untouched).
 --
 -- Design:
---   * Eligibility (`invited`) is primary-authoritative; plus-one child guest rows
---     inherit the primary's invited event set. Each body carries its own per-event
+--   * Every guest is asked about every active event, narrowed by each event's
+--     "Show to" setting (audience_groups); submit_rsvp_events enrolls them
+--     (`invited`) as they answer. Plus-one child guest rows inherit the primary's
+--     event set. Each body carries its own per-event
 --     status + meal_choice, so per-event headcount = count of confirmed rows,
 --     consistent with the legacy "headcount = confirmed guest rows".
 --   * Legacy `guests.rsvp_status` / `meal_choice` / `rsvp_at` are kept as DERIVED
@@ -67,8 +74,8 @@ alter table public.wedding_events enable row level security;
 -- Relationship-targeted events (#131): restrict an event to relationship groups
 -- (family/friends/colleagues/other); an empty array means "everyone". The
 -- filter is applied client-side on the public RSVP form as a declutter — it is
--- NOT a security boundary (relationship_group is guest-selected on the form);
--- the real per-guest gate stays guest_event_rsvps.invited.
+-- NOT a security boundary (relationship_group is guest-selected on the form), and
+-- there is no per-guest gate behind it (SECURITY.md).
 alter table public.wedding_events
   add column if not exists audience_groups text[] not null default '{}';
 
@@ -290,7 +297,8 @@ as $$
       array(select c.name from public.guests c where c.primary_guest_id = g.id order by c.name),
       '{}'
     ),
-    -- invited_events: the party's invited, active events (ordered).
+    -- invited_events: every active event (ordered). The form narrows it with
+    -- each event's "Show to" setting; the name is kept for older clients.
     coalesce((
       select jsonb_agg(ev order by ord, st)
       from (
@@ -303,9 +311,8 @@ as $$
                  'audience_groups', to_jsonb(coalesce(e.audience_groups, '{}'))
                ) as ev,
                e.sort_order as ord, e.start_time as st
-        from public.guest_event_rsvps ger
-        join public.wedding_events e on e.id = ger.event_id
-        where ger.guest_id = g.id and ger.invited and e.is_active
+        from public.wedding_events e
+        where e.is_active
           and coalesce((select enable_smart_rsvp from public.weddings limit 1), false)
       ) s
     ), '[]'::jsonb),
@@ -334,6 +341,9 @@ grant execute on function public.get_guest_by_rsvp_token(uuid) to anon, authenti
 -- ── 7. SUBMIT: per-event RSVP (smart mode) ────────────────────────────────────
 -- Distinct name (not an overload of submit_rsvp) to avoid resolution ambiguity.
 -- The legacy submit_rsvp remains for the flag-OFF single-attendance path.
+-- Refuses with 'rsvp closed' once the deadline lock applies (#179), enrolls the
+-- guest in the events shown to them (step 3b), and drops their answers to events
+-- they are no longer shown (step 8).
 
 drop function if exists public.submit_rsvp_events(uuid, text, text, text, text, text, text, text[], jsonb);
 
@@ -372,7 +382,17 @@ declare
   v_requires_meal boolean;
   v_enabled       boolean;
   v_meal_event    uuid;
+  v_seed          boolean;
+  v_shown         uuid[];
+  v_active        uuid[];
 begin
+  -- #179: the couple locked the form once the RSVP deadline passed. Checked
+  -- FIRST so no partial write happens, and here rather than only in the UI
+  -- because anon can call this RPC directly with the public key.
+  if public.is_rsvp_locked() then
+    raise exception 'rsvp closed';
+  end if;
+
   -- 1. Resolve the primary + the party side it should be filed under.
   select id,
          case when p_party = any(v_valid_parties) and p_party <> '' then p_party else party end
@@ -440,6 +460,50 @@ begin
   where lower(trim(nm)) not in (
     select lower(trim(name)) from public.guests where primary_guest_id = v_primary_id
   );
+
+  -- 3b. Every guest is asked about every active event shown to their relationship
+  --     group, so enroll the primary here rather than relying on the couple to have
+  --     done it. Same rule as visibleEventsFor (src/lib/eventVisibility.js): blank
+  --     audience = everyone, and if that hides every event, all of them are shown.
+  --     A guest with no saved answers starts from their overall RSVP so the mirror
+  --     trigger can't regress it or drop their dietary notes; for anyone else a
+  --     missing event was never asked, so it starts pending.
+  v_seed := not exists (
+    select 1 from public.guest_event_rsvps where guest_id = v_primary_id and invited
+  );
+
+  select coalesce(array_agg(e.id) filter (
+           where coalesce(e.audience_groups, '{}') = '{}'
+              or g.relationship_group = any(e.audience_groups)
+         ), '{}'),
+         coalesce(array_agg(e.id), '{}')
+    into v_shown, v_active
+  from public.wedding_events e
+  cross join public.guests g
+  where e.is_active and g.id = v_primary_id;
+
+  if cardinality(v_shown) = 0 then
+    v_shown := v_active;
+  end if;
+
+  insert into public.guest_event_rsvps (
+    guest_id, event_id, invited, status, meal_choice, dietary_notes, responded_at
+  )
+  select
+    g.id,
+    e,
+    true,
+    case when v_seed and g.rsvp_status in ('confirmed', 'declined') then g.rsvp_status else 'pending' end,
+    case when v_seed and g.rsvp_status = 'confirmed' and v_meal_event = e
+         then left(coalesce(g.meal_choice, ''), 60) else '' end,
+    case when v_seed and v_meal_event = e
+         then left(coalesce(g.dietary_notes, ''), 500) else '' end,
+    case when v_seed and g.rsvp_status in ('confirmed', 'declined') then g.rsvp_at else null end
+  from public.guests g
+  cross join unnest(v_shown) as e
+  where g.id = v_primary_id
+  on conflict (guest_id, event_id) do update set invited = true
+    where not public.guest_event_rsvps.invited;
 
   -- 4. The primary's invited event set. Two views:
   --    v_invited      → ACTIVE invited events, used for materialization + the
@@ -534,6 +598,17 @@ begin
       responded_at  = now()
     where guest_id = v_target_id and event_id = v_event_id and invited;
   end loop;
+
+  -- 8. Drop the party's answers to events they are no longer shown, for example
+  --    after changing how they know the couple. Otherwise an old "yes" keeps them
+  --    in that event's count and keeps their overall RSVP confirmed. This runs last
+  --    so the overall status isn't recomputed from a half-applied reply. Inactive
+  --    events keep their history.
+  delete from public.guest_event_rsvps
+  where event_id = any(v_active) and event_id <> all (v_shown)
+    and guest_id in (
+      select id from public.guests where id = v_primary_id or primary_guest_id = v_primary_id
+    );
 end;
 $$;
 
@@ -586,7 +661,12 @@ returns table (
   extra_notice            text,
   enable_open_rsvp        boolean,
   enable_photowall        boolean,
-  name_order              text
+  name_order              text,
+  plus_one_limits         jsonb,
+  speech_groups           text[],
+  lock_rsvp_after_deadline boolean,
+  wedding_timezone        text,
+  rsvp_locked             boolean
 )
 language sql
 security definer
@@ -635,7 +715,12 @@ as $$
     coalesce(extra_notice, ''),
     coalesce(enable_open_rsvp, false),
     coalesce(enable_photowall, false),
-    coalesce(name_order, 'bride_first')
+    coalesce(name_order, 'bride_first'),
+    plus_one_limits,
+    speech_groups,
+    coalesce(lock_rsvp_after_deadline, false),
+    coalesce(nullif(trim(wedding_timezone), ''), 'Asia/Singapore'),
+    public.is_rsvp_locked()
   from public.weddings
   limit 1;
 $$;
@@ -645,7 +730,7 @@ $$;
 -- display config only (no guest data, and the rsvp/photowall pins are
 -- deliberately NOT selected — they are read back only through the couple-only
 -- get_open_rsvp_admin_config / get_photowall_admin_config RPCs), so anon read
--- is intentional, not a leak.
+-- is intentional, not a leak. rsvp_locked/wedding_timezone are display config too.
 grant execute on function public.get_wedding_config() to anon, authenticated;
 
 -- ── 9. upsert_wedding_config — admin write (Wedding Setup), couple-only ───────

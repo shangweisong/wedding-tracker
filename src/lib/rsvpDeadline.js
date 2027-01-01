@@ -2,7 +2,7 @@
 // Pure helpers for the opt-in "close the RSVP form once the deadline is past"
 // switch. The DATABASE is the authority (public.is_rsvp_locked() guards
 // submit_rsvp / submit_rsvp_events / register_open_rsvp — see
-// supabase/migrations/0011_rsvp_deadline_lock.sql); this module exists so the
+// supabase/migrations/0003_weddings_page.sql); this module exists so the
 // public form can render the closed notice without a second round trip, and so
 // the email jobs in api/ can drop a link that would land on a shut form.
 //
@@ -91,7 +91,7 @@ export function zonedDateISO(date = new Date(), timeZone = DEFAULT_TIMEZONE) {
  * `wedding.rsvp_locked` — computed server-side by get_wedding_config — wins when
  * present, so the client can never disagree with the RPC that will accept or
  * refuse the write. The local computation is the fallback for demo mode and for
- * databases that have not run migration 0011 yet (where the column is absent,
+ * databases that predate the deadline lock (where the column is absent,
  * and the RPCs have no guard either, so "open" is the correct answer).
  *
  * The deadline day itself is INCLUSIVE: locking starts at local midnight after it.

@@ -1,4 +1,4 @@
--- Manual verification for 0014_wishes_wrapped_metadata.sql:
+-- Manual verification for get_wishes_guests (0005_roles_security.sql):
 -- Verifies get_wishes_guests() exposes friend_subgroup & rsvp_at, excludes
 -- plus-one child rows, omits sensitive columns, and remains authenticated-only.
 

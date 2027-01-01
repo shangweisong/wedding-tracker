@@ -1,4 +1,5 @@
--- Manual verification for 0015_drop_hidden_event_answers.sql.
+-- Manual verification for dropping answers to hidden events
+-- (submit_rsvp_events step 8, 0004_smart_rsvp.sql).
 --
 -- Run by hand after applying migrations (Supabase SQL editor or psql). Everything
 -- is ROLLED BACK. Expected output: NOTICE lines and no ERROR.
