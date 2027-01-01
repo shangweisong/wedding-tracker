@@ -8,7 +8,7 @@ const NOT_CREATED = ["PGRST202", "PGRST205", "42883", "42P01"];
 //   wedding      undefined = not loaded, null = no row yet
 //   loadError    why it didn't load, if it didn't
 //   helperExists false only when the database says there is no such account;
-//                null when unknown (e.g. 0017 hasn't been run)
+//                null when unknown (e.g. the database predates auth_account_exists)
 export function setupSteps({ wedding, loadError, helperExists, helperEmail }) {
   if (wedding === undefined && loadError) {
     return NOT_CREATED.includes(loadError.code)

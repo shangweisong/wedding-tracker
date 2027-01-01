@@ -148,7 +148,7 @@ export function useWeddingConfig({ unlocked, role, showToast }) {
   }, [role]);
 
   // Has the bridal team account been created? Unknown (so not mentioned) for a
-  // helper, and until 0017_setup_checklist.sql has been run.
+  // helper, and until the database has auth_account_exists (0005).
   const loadHelperExists = useCallback(async () => {
     if (isDemoMode || role !== "couple") return;
     try {

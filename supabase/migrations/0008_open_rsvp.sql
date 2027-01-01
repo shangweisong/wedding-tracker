@@ -4,7 +4,9 @@
 -- Consolidated from: 0009_open_rsvp (round-3 consolidation; the weddings
 -- columns it added — enable_open_rsvp, rsvp_pin — now live in
 -- 0003_weddings_page.sql, and its get_wedding_config / upsert_wedding_config
--- recreations are subsumed by the final bodies in 0004_smart_rsvp.sql).
+-- recreations are subsumed by the final bodies in 0004_smart_rsvp.sql),
+-- 0011_rsvp_deadline_lock (§5) and 0013_security_and_wishes_fixes (§2
+-- find_guest_by_name, §3 final register_open_rsvp).
 --
 -- Adds an opt-in mode where guests are NOT cross-checked against the guest
 -- list: they type their name free-text on the public RSVP form and a guest
@@ -48,6 +50,9 @@ alter table public.open_rsvp_pin_attempts enable row level security;
 -- find_guest_by_name RPC already exposes WITHOUT any PIN (type a name, get the
 -- token), so open mode is strictly tighter — and reuse is what keeps
 -- re-submissions from duplicating pre-invited guests who use the open form.
+--
+-- Refuses with 'rsvp closed' once the deadline lock applies (#179): without that
+-- it would create a guest row for someone the form is about to turn away.
 
 drop function if exists public.register_open_rsvp(text, text);
 
@@ -65,12 +70,22 @@ declare
   v_id      uuid;
   v_token   uuid;
 begin
+  -- #179: the couple locked the form once the RSVP deadline passed. Checked
+  -- FIRST so no partial write happens, and here rather than only in the UI
+  -- because anon can call this RPC directly with the public key.
+  if public.is_rsvp_locked() then
+    raise exception 'rsvp closed';
+  end if;
+
+  -- Lock the singleton row for this transaction so concurrent attempts cannot
+  -- read stale counts and overshoot the 20-try PIN window or 1,000-guest cap.
   select coalesce(w.enable_open_rsvp, false),
          coalesce(w.enable_smart_rsvp, false),
          trim(coalesce(w.rsvp_pin, ''))
     into v_enabled, v_smart, v_pin
     from public.weddings w
-    limit 1;
+    limit 1
+    for update;
 
   -- The PIN is mandatory for open mode; enabled-with-blank-pin (only reachable
   -- by editing the row outside upsert_wedding_config) fails closed.
@@ -164,3 +179,41 @@ $$;
 
 revoke all on function public.get_open_rsvp_admin_config() from public, anon;
 grant execute on function public.get_open_rsvp_admin_config() to authenticated;
+
+-- ── 5. find_guest_by_name — name lookup for the no-token RSVP flow ────────────
+-- Returns name + token only (no other guest data), max 5 results. LIKE wildcards
+-- are escaped so '%%' can't list the guests, and it returns nothing while open
+-- RSVP is on, which would otherwise be a way around the PIN.
+--
+-- Lives here rather than in 0002 because it reads weddings.enable_open_rsvp (0003).
+create or replace function public.find_guest_by_name(p_name text)
+returns table (
+  id         uuid,
+  name       text,
+  rsvp_token uuid
+)
+language sql
+security definer
+set search_path = public
+as $$
+  select g.id, g.name, g.rsvp_token
+  from public.guests g
+  where char_length(trim(coalesce(p_name, ''))) >= 2
+    and g.primary_guest_id is null  -- plus-ones don't self-RSVP (#38)
+    and not coalesce((select w.enable_open_rsvp from public.weddings w limit 1), false)
+    and lower(g.name) like '%' ||
+          replace(
+            replace(
+              replace(lower(trim(p_name)), '\', '\\'),
+              '%', '\%'
+            ),
+            '_', '\_'
+          ) || '%' escape '\'
+  order by
+    case when lower(trim(g.name)) = lower(trim(p_name)) then 0 else 1 end,
+    g.name
+  limit 5;
+$$;
+
+revoke all on function public.find_guest_by_name(text) from public;
+grant execute on function public.find_guest_by_name(text) to anon, authenticated;

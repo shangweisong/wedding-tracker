@@ -1,4 +1,4 @@
--- Manual verification for 0017_setup_checklist.sql.
+-- Manual verification for auth_account_exists (0005_roles_security.sql).
 --
 -- Run by hand after applying migrations (Supabase SQL editor or psql). Everything
 -- is ROLLED BACK. Expected output: a NOTICE line and no ERROR.

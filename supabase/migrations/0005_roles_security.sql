@@ -6,7 +6,10 @@
 --                    0010_role_enforcement, 0015_guard_config_rpcs (§4 comments),
 --                    0016_helper_guest_projection,
 --                    0012_dday_helper_features (§2-4: set_guest_angbao_received,
---                    final get_checkin_guests, get_wishes_guests)
+--                    final get_checkin_guests, get_wishes_guests),
+--                    0013_security_and_wishes_fixes (§4) and
+--                    0014_wishes_wrapped_metadata (final get_wishes_guests),
+--                    0017_setup_checklist (auth_account_exists)
 --
 -- Splits the single `authenticated` Postgres role into two EFFECTIVE roles by
 -- JWT email (`app_config` + `is_helper()`, defined in 0001_core.sql):
@@ -255,7 +258,8 @@ comment on function public.set_guest_angbao_received(uuid, boolean) is
 -- fields the Wrapped charts consume and nothing else: no contact details,
 -- notes, tokens, or financial columns. Granted to authenticated only — the
 -- messages are shown on a projector at the event, but they are still not for
--- the anonymous public RSVP surface.
+-- the anonymous public RSVP surface. Plus-ones are left out: the RSVP form never
+-- gives them a message box, so they would only drag down the participation rate.
 drop function if exists public.get_wishes_guests();
 create function public.get_wishes_guests()
 returns table (
@@ -263,7 +267,9 @@ returns table (
   name               text,
   party              text,
   relationship_group text,
+  friend_subgroup    text,
   rsvp_status        text,
+  rsvp_at            timestamptz,
   rsvp_message       text
 )
 language sql
@@ -271,9 +277,10 @@ stable
 security definer
 set search_path = public
 as $$
-  -- Alias-qualified so columns can never collide with the output names.
-  select g.id, g.name, g.party, g.relationship_group, g.rsvp_status, g.rsvp_message
+  select g.id, g.name, g.party, g.relationship_group, g.friend_subgroup,
+         g.rsvp_status, g.rsvp_at, g.rsvp_message
   from public.guests g
+  where g.primary_guest_id is null
   order by g.name asc;
 $$;
 
@@ -281,7 +288,7 @@ revoke all on function public.get_wishes_guests() from public, anon;
 grant execute on function public.get_wishes_guests() to authenticated;
 
 comment on function public.get_wishes_guests() is
-  'Intentionally helper-callable (#149): read-only wishes projection for the D-Day Wishes Wrapped presentation. Exposes name/side/relationship-group/RSVP status/well-wish message only — keep contact details, notes, tokens and financial columns OUT.';
+  'Intentionally helper-callable (#149, #121): read-only primary-guest wishes projection for D-Day Wishes Wrapped. Exposes name/side/relationship-group/friend-subgroup/RSVP status/rsvp_at/well-wish message only — keep contact details, notes, tokens and financial columns OUT.';
 
 -- ── 8d. get_wedding_floorplans — helper-safe floorplans projection ────────────
 -- weddings_select is couple-only (0003 §2), so the helper cannot read the
@@ -313,6 +320,25 @@ grant execute on function public.get_wedding_floorplans() to authenticated;
 
 comment on function public.get_wedding_floorplans() is
   'Helper-safe projection of the singleton weddings row exposing ONLY floorplans (#162), so the D-Day helper seating/floorplan view keeps working after weddings_select was restricted to the couple. RLS cannot hide columns, so the helper reads floorplans through this instead of a direct select. Keep couple-only columns (overall_budget_cap, budget_categories, checklist, rsvp_pin, photowall_pin) OUT — and do NOT grant to anon (get_wedding_config stays floorplan-free).';
+
+-- ── 8e. auth_account_exists — has the bridal team account been created? ───────
+-- The browser can't read auth.users, so this answers one yes/no question about
+-- one email for the dashboard's setup steps. Couple-only: a helper gets null, and
+-- anon can't call it.
+create or replace function public.auth_account_exists(p_email text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select case when not public.is_helper() then
+    exists (select 1 from auth.users where lower(email) = lower(trim(p_email)))
+  end;
+$$;
+
+revoke all on function public.auth_account_exists(text) from public, anon;
+grant execute on function public.auth_account_exists(text) to authenticated;
 
 -- ── 9. Audit trail: security-definer write RPCs that stay open to the helper ──
 -- Reviewed alongside #101. Every other client-callable security-definer write

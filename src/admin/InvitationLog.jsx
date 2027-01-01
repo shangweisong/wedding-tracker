@@ -37,7 +37,7 @@ export default function InvitationLog({ guests, available, onMarkSent }) {
             <div className="il-note">
               {available
                 ? "A record for you only. It doesn’t send anything or change anyone’s RSVP. Additional guests are covered by the main guest’s invitation, and guests who registered themselves count as sent."
-                : "⚠️ To use this, run the 0012_events_for_all_guests migration in Supabase, then refresh."}
+                : "⚠️ To use this, run supabase/setup.sql again in the Supabase SQL Editor (it keeps your data), then refresh."}
             </div>
             <div className="il-bulk">
               <select className="il-select" aria-label="Show guests" value={filter} onChange={(e) => setFilter(e.target.value)}>

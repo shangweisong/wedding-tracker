@@ -2,7 +2,7 @@
 // An event with a non-empty `audience_groups` is shown only to guests whose
 // relationship_group matches; an empty/missing audience means everyone. This
 // is a presentational declutter, NOT a security boundary — relationship_group
-// is guest-selected on the form. Mirrored by submit_rsvp_events (0012, step 3b).
+// is guest-selected on the form. Mirrored by submit_rsvp_events (0004_smart_rsvp.sql, step 3b).
 
 const norm = (s) => String(s ?? '').trim().toLowerCase();
 

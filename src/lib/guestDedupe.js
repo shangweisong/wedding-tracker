@@ -11,7 +11,7 @@
 import { trigramSimilarity } from "./nameMatch.js";
 
 // Threshold for "these might be the same person". Deliberately higher than the
-// 0.4 used by the legacy submit_rsvp_by_name (0002_rsvp_seating.sql:315), which
+// 0.4 used by the retired submit_rsvp_by_name, which
 // is loose enough to collide unrelated guests. It is also a security control on
 // the public path: at 0.55 a short probe like "Tan" matches nobody, so a guest
 // holding the RSVP PIN cannot enumerate the guest list one fragment at a time.

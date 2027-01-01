@@ -1,4 +1,5 @@
--- Manual verification for 0012_events_for_all_guests.sql.
+-- Manual verification for asking every guest about every event
+-- (0004_smart_rsvp.sql) and guests.invitation_sent_at (0002_rsvp_seating.sql).
 --
 -- Run by hand after applying migrations (Supabase SQL editor or psql). Everything
 -- is ROLLED BACK. Expected output: NOTICE lines and no ERROR.

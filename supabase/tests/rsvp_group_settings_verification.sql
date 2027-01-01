@@ -1,4 +1,5 @@
--- Manual verification for 0016_rsvp_group_settings.sql.
+-- Manual verification for the RSVP settings by group (columns in
+-- 0003_weddings_page.sql, get_wedding_config in 0004_smart_rsvp.sql).
 --
 -- Run by hand after applying migrations (Supabase SQL editor or psql). Everything
 -- is ROLLED BACK. Expected output: a NOTICE line and no ERROR.

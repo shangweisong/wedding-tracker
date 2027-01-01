@@ -422,13 +422,13 @@ guests you picked — not their plus-ones, which have to be re-added by hand.
      - **Per-event attendance** counts every guest, additional guests included. Someone who has only given an overall yes or no counts that way for each event until they answer per event. Use the meal counts on the event card for catering; **Not set** is how many people coming have no meal recorded.
      - **Recording an answer yourself.** Click **Edit** on a guest in the RSVP tab and use **Per-event attendance**; changes there save straight away. The overall **RSVP Status** is worked out from these answers (any yes = confirmed, all no = declined, otherwise pending), so it becomes read-only once a guest has event answers. **Meal Choice** and **Dietary Notes** do too, once they have an answer for the meal event you chose in Wedding Setup; set them on that event instead.
    - **The guest list** is in name order, with each guest's additional guests indented directly underneath in their own name order. Search and filters still show only the people who match, so an additional guest can appear without their main guest.
-   - **Invitations sent** (top of the RSVP tab) is a checklist of who you've sent an invitation to. Tick guests one by one, or filter and use **Mark … as sent**. Guests who registered themselves are ticked automatically. It's only a record: it sends nothing and changes no RSVP. Requires the `0012` migration.
+   - **Invitations sent** (top of the RSVP tab) is a checklist of who you've sent an invitation to. Tick guests one by one, or filter and use **Mark … as sent**. Guests who registered themselves are ticked automatically. It's only a record: it sends nothing and changes no RSVP. If the tab says it needs a database update, see [Appendix B](#appendix-b-updating-an-existing-database).
    - **Dietary restrictions** (RSVP tab, above the guest list) lists the guests who stated one. Answers that only say "none" (NIL, No, N/A and similar) are left out, and so are guests who declined. To change a note, use **Edit** on the guest.
    - After submitting, guests see a **Visit our wedding website** button, handy if they scanned the RSVP code first. It appears once your wedding page is published.
    - The **Runsheet tab** builds the day's programme (times show AM/PM); a **Gantt timeline** view visualises each item's start time and duration, on both the admin tab and the published public `/runsheet/:slug` page.
    - **Meal choices** on the RSVP form come from **Meal Options** in the **Wedding Page** tab, separated by commas. Leave it blank for Halal, Vegetarian and Normal. Your own meals are shown as you type them in every language, and a guest who already chose a meal you remove keeps it until they change it.
-   - The form asks every attending guest whether they'd like to give a speech, unless you untick groups under **Wedding Setup → Speeches** (requires the `0016` migration).
-   - Attending guests can bring up to **6 additional guests**, and colleagues none, unless you change the limit for a group under **Wedding Setup → Additional guests** (requires the `0016` migration). Lowering a limit leaves replies you already have alone, but a guest who submits again keeps only as many as the new limit. Each additional guest becomes its own guest entry (seatable and checkable-in independently). In the **RSVP tab** these appear as rows labelled *"↳ additional guest of …"*; the confirmed **headcount** stat counts every body, while the confirmed/pending counts track invitations.
+   - The form asks every attending guest whether they'd like to give a speech, unless you untick groups under **Wedding Setup → Speeches**.
+   - Attending guests can bring up to **6 additional guests**, and colleagues none, unless you change the limit for a group under **Wedding Setup → Additional guests**. Lowering a limit leaves replies you already have alone, but a guest who submits again keeps only as many as the new limit. Each additional guest becomes its own guest entry (seatable and checkable-in independently). In the **RSVP tab** these appear as rows labelled *"↳ additional guest of …"*; the confirmed **headcount** stat counts every body, while the confirmed/pending counts track invitations.
    - The public **Wedding page** and **RSVP form** offer a language selector (top-right) covering **English, 繁體中文 (Traditional Chinese), 简体中文 (Simplified Chinese), Bahasa Melayu, 日本語, and 한국어**. With more than three languages the toggle becomes a dropdown; the app's own labels are translated automatically, the guest's choice is remembered per browser, and the initial language is sniffed from the browser. The admin dashboard and emails stay in English.
    - To translate **your own text**, open **Wedding Setup → Wedding Page → Translations** and pick the target language: fill each field (or click **Auto-translate from English** to draft them, then edit). Blank fields fall back to English per-field on the public page. Auto-translate prefers **DeepL** for more natural output (set the server-only `DEEPL_API_KEY`; use `DEEPL_API_URL` for a Pro key) and falls back to **MyMemory** for languages DeepL doesn't cover (e.g. Malay) or when no DeepL key is set; the optional `MYMEMORY_EMAIL` raises MyMemory's daily limit.
    - Optional: under **Wedding Page**, add **section photo galleries** — photo bands inserted between the public page's sections (after the hero, Our Story, Fun Q&A, event details, or directions). Enable a slot, choose its column count (1–4), and paste the photo URLs (up to 12 per slot); they render as a masonry layout so tall and wide photos aren't cropped. (Schema support ships in `0003_weddings_page.sql`.)
@@ -440,7 +440,7 @@ guests you picked — not their plus-ones, which have to be re-added by hand.
    - Sending physical invitations? Click **🖨️ Print QR sheet** for a printable grid with one personalised QR card per guest (their name with **RSVP here**), plus a **Wedding Site** card for invites without a name (it opens the RSVP form instead until you save a wedding page URL) — cut them out and slip one into each envelope
    - Inviting guests by chat? Make a picture to send with **💌 General invite** or **💌 Invite** — see [Sending digital invites](#sending-digital-invites) below
 4. Guests fill in the RSVP form — responses appear in the **RSVP tab** in real time
-   - Optional: **Close RSVP after the deadline** (Wedding Page, right under **RSVP Deadline** — it only appears once a deadline is set). Off by default, in which case the deadline is only a printed suggestion and guests can keep changing their answer after you've arranged seating. Switch it on and, from the day *after* the deadline, guests see a notice asking them to contact you instead of the form, and the database itself refuses every RSVP submission — including open-RSVP self-registrations. The deadline day itself is inclusive, so guests get all of it. **Wedding Timezone** (just below) decides when that day ends. Confirmation and reminder emails drop their *Update RSVP* button while the lock is active rather than linking to a form that will refuse. You can still add and edit any guest's response yourself from the **RSVP tab** — the lock only applies to guests. Requires the `0011_rsvp_deadline_lock` migration.
+   - Optional: **Close RSVP after the deadline** (Wedding Page, right under **RSVP Deadline** — it only appears once a deadline is set). Off by default, in which case the deadline is only a printed suggestion and guests can keep changing their answer after you've arranged seating. Switch it on and, from the day *after* the deadline, guests see a notice asking them to contact you instead of the form, and the database itself refuses every RSVP submission — including open-RSVP self-registrations. The deadline day itself is inclusive, so guests get all of it. **Wedding Timezone** (just below) decides when that day ends. Confirmation and reminder emails drop their *Update RSVP* button while the lock is active rather than linking to a form that will refuse. You can still add and edit any guest's response yourself from the **RSVP tab** — the lock only applies to guests.
 5. Once RSVPs are in, open the **Seating Plan tab** to assign confirmed guests to tables
 6. Export the seating plan as CSV or print it
 
@@ -599,32 +599,61 @@ This requires the Vercel CLI and a local `.env` with the server-only variables f
 
 ## Appendix B. Updating an existing database
 
-When you update the app, run only the migrations you haven't run yet, in order, in the
-Supabase **SQL Editor**. Supabase CLI users can keep using `supabase db push`, which
-doesn't use `setup.sql`.
+When an update changes the database, paste all of
+[`supabase/setup.sql`](../supabase/setup.sql) into the Supabase **SQL Editor** and run it
+again. It adds whatever is missing and keeps your data. If you already have everything, it
+changes nothing. Supabase CLI users can keep using `supabase db push`, which doesn't use
+`setup.sql`.
+
+`setup.sql` is made of these files, except `0007`:
 
 | File | What it creates |
 |---|---|
 | [`0001_core.sql`](../supabase/migrations/0001_core.sql) | `guests` + `submissions` tables, `set_updated_at` trigger, reusable lucky-draw pool (lowest-free `assign_draw_number` + `release_draw_number`), private `receipts` storage bucket, role plumbing (`app_config` + `is_helper()`) |
-| [`0002_rsvp_seating.sql`](../supabase/migrations/0002_rsvp_seating.sql) | `tables` table; all RSVP columns on guests (`rsvp_status`, `meal_choice`, `email`, etc.); relationship taxonomy columns; RSVP RPCs (`submit_rsvp`, fuzzy `submit_rsvp_by_name`, `find_guest_by_name`); reminder-cron indexes |
-| [`0003_weddings_page.sql`](../supabase/migrations/0003_weddings_page.sql) | Singleton `weddings` table with **all** columns (page content, AI theme tokens, section photos, hero focal point, budget/runsheet/checklist storage, extra notice, open-RSVP + photowall flags/pins, floorplans, `name_order`); couple-only `SELECT` policy (the helper reads nothing off this row directly); `wedding-photos` bucket with couple-only write policies; `upsert_wedding_page` / `get_public_wedding` RPCs |
+| [`0002_rsvp_seating.sql`](../supabase/migrations/0002_rsvp_seating.sql) | `tables` table; all RSVP columns on guests (`rsvp_status`, `meal_choice`, `email`, etc.); relationship taxonomy columns; `invitation_sent_at` for the **Invitations sent** log; `submit_rsvp`; reminder-cron indexes |
+| [`0003_weddings_page.sql`](../supabase/migrations/0003_weddings_page.sql) | Singleton `weddings` table with **all** columns (page content, AI theme tokens, section photos, hero focal point, budget/runsheet/checklist storage, extra notice, open-RSVP + photowall flags/pins, floorplans, `name_order`, RSVP deadline lock, limits on additional guests, who is asked about a speech); couple-only `SELECT` policy (the helper reads nothing off this row directly); `wedding-photos` bucket with couple-only write policies; `upsert_wedding_page` / `get_public_wedding` RPCs; `is_rsvp_locked`, which the RSVP write RPCs check |
 | [`0004_smart_rsvp.sql`](../supabase/migrations/0004_smart_rsvp.sql) | Smart RSVP: `wedding_events` (incl. `audience_groups` targeting) + `guest_event_rsvps` tables, legacy-mirror trigger, `get_public_events` / `get_guest_by_rsvp_token` / `submit_rsvp_events`; final `get_wedding_config` / `upsert_wedding_config` |
-| [`0005_roles_security.sql`](../supabase/migrations/0005_roles_security.sql) | Couple/helper RLS split for `guests` / `tables` / `wedding_events` / `guest_event_rsvps` / `submissions` / `receipts`; `set_guest_checkin` + helper-safe `get_checkin_guests` projection (incl. `angbao_given`); helper-callable `set_guest_angbao_received`; read-only `get_wishes_guests` projection; helper-safe `get_wedding_floorplans` projection |
+| [`0005_roles_security.sql`](../supabase/migrations/0005_roles_security.sql) | Couple/helper RLS split for `guests` / `tables` / `wedding_events` / `guest_event_rsvps` / `submissions` / `receipts`; `set_guest_checkin` + helper-safe `get_checkin_guests` projection (incl. `angbao_given`); helper-callable `set_guest_angbao_received`; read-only `get_wishes_guests` projection; helper-safe `get_wedding_floorplans` projection; `auth_account_exists`, a couple-only check the dashboard uses to say when the bridal team account still has to be created |
 | [`0006_planning_features.sql`](../supabase/migrations/0006_planning_features.sql) | `vendors` table + RLS; budget / runsheet / checklist / floorplans config RPCs (couple-gated); final `get_public_runsheet`; `checklist_reminder_log` table |
 | [`0007_email_automation.sql`](../supabase/migrations/0007_email_automation.sql) | `pg_net` extension; RSVP status-change webhook trigger (with `old_rsvp_status` for host change-of-mind notifications, and the `app.suppress_rsvp_email` merge-suppression guard); `second_reminder_sent_at` column — **apply only after completing the email setup in step 4**; safe to apply out of order |
-| [`0008_open_rsvp.sql`](../supabase/migrations/0008_open_rsvp.sql) | **Open RSVP** self-registration: `guests.self_registered` flag, `register_open_rsvp` RPC (PIN-gated), `open_rsvp_pin_attempts` rate-limit log, couple-only PIN readback (the `weddings` flag/pin columns live in `0003`) |
+| [`0008_open_rsvp.sql`](../supabase/migrations/0008_open_rsvp.sql) | **Open RSVP** self-registration: `guests.self_registered` flag, `register_open_rsvp` RPC (PIN-gated), `open_rsvp_pin_attempts` rate-limit log, couple-only PIN readback, `find_guest_by_name` (returns nothing while open RSVP is on) (the `weddings` flag/pin columns live in `0003`) |
 | [`0009_photowall.sql`](../supabase/migrations/0009_photowall.sql) | **Guest photowall** (#138): `photowall_photos` metadata table (files live in Cloudflare R2 / Vercel Blob, not Supabase), `photowall_pin_attempts` rate-limit log, anon `get_photowall_photos` read RPC, service-role-only upload RPCs, couple-only PIN readback (the `weddings` flag/pin columns live in `0003`) |
 | [`0010_guest_dedupe.sql`](../supabase/migrations/0010_guest_dedupe.sql) | **Duplicate guest cleanup**: shared `normalize_guest_name` matching rule + trigram index, `guest_merges` audit table, `duplicate_dismissals`, couple-only `get_duplicate_candidates` / `dismiss_duplicate_pair` / `merge_guests` (depends on `guests.self_registered` from `0008`) |
-| [`0011_rsvp_deadline_lock.sql`](../supabase/migrations/0011_rsvp_deadline_lock.sql) | **RSVP deadline lock**: opt-in `lock_rsvp_after_deadline` + `wedding_timezone` on `weddings`, enforced by the RSVP write RPCs |
-| [`0012_events_for_all_guests.sql`](../supabase/migrations/0012_events_for_all_guests.sql) | Offers every guest every active event (`get_guest_by_rsvp_token`, `submit_rsvp_events`) and adds `guests.invitation_sent_at` for the **Invitations sent** log. Run after `0011_rsvp_deadline_lock.sql` |
-| [`0013_security_and_wishes_fixes.sql`](../supabase/migrations/0013_security_and_wishes_fixes.sql) | Security fixes: removes the unused `submit_rsvp_by_name`, stops wildcard searches in `find_guest_by_name`, closes a gap in the open-RSVP PIN lockout, and leaves additional guests out of `get_wishes_guests` |
-| [`0014_wishes_wrapped_metadata.sql`](../supabase/migrations/0014_wishes_wrapped_metadata.sql) | Adds the RSVP time and friend group to `get_wishes_guests` for Wishes Wrapped. Run after `0013_security_and_wishes_fixes.sql` |
-| [`0015_drop_hidden_event_answers.sql`](../supabase/migrations/0015_drop_hidden_event_answers.sql) | Removes a guest's answers to events they are no longer shown when they resubmit (`submit_rsvp_events`). Run after `0012_events_for_all_guests.sql` |
-| [`0016_rsvp_group_settings.sql`](../supabase/migrations/0016_rsvp_group_settings.sql) | Adds the per-group RSVP settings: limits on additional guests (`weddings.plus_one_limits`) and who is asked about a speech (`weddings.speech_groups`), read through `get_wedding_config`. Run after `0011_rsvp_deadline_lock.sql` |
-| [`0017_setup_checklist.sql`](../supabase/migrations/0017_setup_checklist.sql) | `auth_account_exists`, a couple-only check the dashboard uses to say when the bridal team account still has to be created |
 
 All migrations are idempotent (`CREATE OR REPLACE`, `IF NOT EXISTS`) — safe to re-run,
 including against a database that already ran the pre-consolidation files.
+
+> **Supabase CLI users (existing deployments) — consolidation round 5 (January 2027):**
+> the seven migrations `0011` to `0017` were folded back into the domain files, taking
+> the folder from 17 files to 10. The database they create is the same. If you don't use
+> `supabase db push` or `npm run setup` with the Supabase CLI, skip this.
+>
+> | Removed files | Consolidated into |
+> |---|---|
+> | `0011_rsvp_deadline_lock` | columns, `is_rsvp_locked` and `upsert_wedding_page` → `0003_weddings_page.sql`; guards in `submit_rsvp` → `0002`, `submit_rsvp_events` → `0004`, `register_open_rsvp` → `0008` |
+> | `0012_events_for_all_guests` | `guests.invitation_sent_at` → `0002_rsvp_seating.sql`; `get_guest_by_rsvp_token` and `submit_rsvp_events` → `0004_smart_rsvp.sql` |
+> | `0013_security_and_wishes_fixes` | `submit_rsvp_by_name` removal → `0002`; `get_wishes_guests` → `0005`; `find_guest_by_name` and `register_open_rsvp` → `0008_open_rsvp.sql` |
+> | `0014_wishes_wrapped_metadata` | `get_wishes_guests` → `0005_roles_security.sql` |
+> | `0015_drop_hidden_event_answers` | `submit_rsvp_events` → `0004_smart_rsvp.sql` |
+> | `0016_rsvp_group_settings` | columns → `0003_weddings_page.sql`; `get_wedding_config` → `0004_smart_rsvp.sql` |
+> | `0017_setup_checklist` | `auth_account_exists` → `0005_roles_security.sql` |
+>
+> Until you reset the tracking rows, `supabase db push` stops with an error about remote
+> versions it can't find locally. Run this once in the **SQL Editor**, then push. It
+> clears `0001`–`0010` too, because those files gained content but kept their numbers:
+>
+> ```sql
+> -- Verify what you have first:  select * from supabase_migrations.schema_migrations;
+> delete from supabase_migrations.schema_migrations
+>   where version in (
+>     '0001','0002','0003','0004','0005','0006','0007','0008','0009',
+>     '0010','0011','0012','0013','0014','0015','0016','0017'
+>   );
+> ```
+>
+> Then run `supabase db push`. It replays all 10 files, which adds whatever your
+> database is missing and leaves an up-to-date one unchanged. This cleanup also covers
+> round 4 below.
 
 > **Supabase CLI users (existing deployments) — consolidation round 4 (July 2026):**
 > the three feature migrations `0010_weddings_helper_read_hardening`,

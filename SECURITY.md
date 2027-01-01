@@ -178,11 +178,10 @@ This project is configured so that:
 
 - **RSVP-by-name is anonymous by design.** `find_guest_by_name` is executable
   by `anon` so guests can search for their invitation name and submit via their
-  resolved token (`submit_rsvp` / `submit_rsvp_events`). Since
-  [`0013_security_and_wishes_fixes.sql`](supabase/migrations/0013_security_and_wishes_fixes.sql),
-  the legacy `submit_rsvp_by_name` RPC has been retired, `LIKE` wildcards are
-  escaped, and `find_guest_by_name` returns no rows while PIN-gated Open RSVP is
-  active. The remaining tradeoff when Open RSVP is off: anyone can probe whether
+  resolved token (`submit_rsvp` / `submit_rsvp_events`). The legacy
+  `submit_rsvp_by_name` RPC has been retired, and `find_guest_by_name`
+  ([`0008_open_rsvp.sql`](supabase/migrations/0008_open_rsvp.sql)) escapes `LIKE`
+  wildcards and returns no rows while PIN-gated Open RSVP is active. The remaining tradeoff when Open RSVP is off: anyone can probe whether
   a specific name is on the guest list and obtain that guest's token. The token
   deep link (`/rsvp?token=…`) is the stricter path; if the enumeration tradeoff
   is unacceptable for your deployment, revoke `find_guest_by_name` from `anon`
@@ -236,9 +235,8 @@ This project is configured so that:
   form *shows*, keyed off the guest-**selected** `relationship_group` — so a
   guest can see any event by picking a different relationship. Do not treat it
   as a secrecy mechanism: event names/times in `get_public_events` remain
-  readable to `anon` regardless. Since
-  [`0012_events_for_all_guests.sql`](supabase/migrations/0012_events_for_all_guests.sql)
-  there is no per-guest gate either: every guest is offered every active event
+  readable to `anon` regardless. There
+  is no per-guest gate either: every guest is offered every active event
   that **Show to** leaves visible. Leave an event out of the app if some guests
   must not know about it.
 

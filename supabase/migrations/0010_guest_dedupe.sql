@@ -56,7 +56,7 @@ revoke all on function public.normalize_guest_name(text) from public;
 grant execute on function public.normalize_guest_name(text) to anon, authenticated;
 
 -- Until now there was NO trigram index on guests.name — the similarity() call in
--- submit_rsvp_by_name (0002) has always been a sequential scan.
+-- find_guest_by_name (0008) has always been a sequential scan.
 --
 -- Deliberately NOT adding a functional index on normalize_guest_name(name): an
 -- index expression pins the function definition, which would make the shared
