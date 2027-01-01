@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2027-01-01] — Demo mode keeps your changes
+
+### Fixed
+
+- **Demo mode:** check-ins, edits and other guest changes no longer disappear after about 5 seconds. They last until the page is reloaded.
+
+---
+
 ## [2026-12-31] — A formal Kai font for invites
 
 ### Added

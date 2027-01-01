@@ -61,7 +61,8 @@ export function useGuests({
 
   const loadGuests = useCallback(async () => {
     if (isDemoMode) {
-      setGuests(DEMO_GUESTS);
+      // No server to re-read: seed once, so Refresh keeps local changes.
+      setGuests((prev) => (prev.length ? prev : DEMO_GUESTS));
       setLoading(false);
       return;
     }
@@ -96,6 +97,7 @@ export function useGuests({
     // Initial fetch after sign-in, then poll while visible.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadGuests();
+    if (isDemoMode) return;
     const unsub = sb.subscribeToChanges("guests", loadGuests);
     return unsub;
   }, [unlocked, loadGuests]);
