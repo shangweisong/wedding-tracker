@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import WeddingTracker from "./AdminApp.jsx";
 
@@ -74,5 +74,19 @@ describe("D-Day guest list", () => {
     expect(editing().every(Boolean)).toBe(true);
     fireEvent.click(tab("Done"));
     expect(editing()).toEqual([null, false]);
+  });
+
+  it("keeps demo changes past the 5-second poll and a manual refresh", () => {
+    vi.useFakeTimers();
+    try {
+      open("#dday/guests");
+      fireEvent.click(tab("Undo check-in for Tan Wei Ming"));
+      act(() => { vi.advanceTimersByTime(6000); });
+      expect(tab("Check in Tan Wei Ming")).toBeTruthy();
+      fireEvent.click(tab("Refresh"));
+      expect(tab("Check in Tan Wei Ming")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
