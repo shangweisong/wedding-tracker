@@ -13,7 +13,7 @@ export default function BudgetSummaryCard({
   const [capInput, setCapInput] = useState("");
 
   const { totalCommitted, totalPaid, isOverBudget } = computeOverallStats(overallCap, vendors);
-  const catStats = computeCategoryStats(categories, vendors);
+  const catStats = computeCategoryStats(categories, vendors).filter((s) => s.category.cap > 0 || s.committed > 0);
 
   const totalToPayOut = Math.max(0, totalCommitted - totalPaid);
   const available = overallCap > 0 ? overallCap - totalCommitted : 0;
@@ -28,6 +28,9 @@ export default function BudgetSummaryCard({
   const isOverPlanned    = overallCap > 0 && categoryAllocated > overallCap;
   const unplanned        = overallCap > 0 ? overallCap - categoryAllocated : 0;
   const planPct          = overallCap > 0 ? Math.min(100, (categoryAllocated / overallCap) * 100) : 0;
+
+  // No total yet: ask for it before anything else.
+  const settingFirst = !(overallCap > 0) && !editingCap;
 
   const startEditCap = () => {
     setCapInput(overallCap > 0 ? String(overallCap) : "");
@@ -54,28 +57,35 @@ export default function BudgetSummaryCard({
 
         {/* Total budget */}
         <div className="budget-cap-row">
-          {editingCap ? (
+          {settingFirst && (
+            <p className="cap-first">
+              Start with your total budget. Then set a limit for each category and add vendors as you book them.
+            </p>
+          )}
+          {editingCap || settingFirst ? (
             <div className="cap-edit-form">
-              <span style={{ color: "rgba(255,255,255,0.4)", fontSize: 13 }}>Total budget $</span>
+              <label className="cap-edit-label" htmlFor="total-budget">Total budget $</label>
               <input
                 className="cap-edit-input"
+                id="total-budget"
                 type="number"
                 min="0"
-                autoFocus
+                inputMode="decimal"
+                autoFocus={editingCap}
                 value={capInput}
                 onChange={(e) => setCapInput(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") saveCap();
+                  if (e.key === "Enter" && !(settingFirst && !(Number(capInput) > 0))) saveCap();
                   if (e.key === "Escape") setEditingCap(false);
                 }}
               />
-              <button className="cap-save-btn" onClick={saveCap}>OK</button>
-              <button className="cap-cancel-btn" onClick={() => setEditingCap(false)}>✕</button>
+              <button className="cap-save-btn" onClick={saveCap} disabled={settingFirst && !(Number(capInput) > 0)}>Save</button>
+              {editingCap && <button className="cap-cancel-btn" aria-label="Cancel" onClick={() => setEditingCap(false)}>✕</button>}
             </div>
           ) : (
             <div className="budget-cap-display">
               <div className="budget-big-num">
-                {overallCap > 0 ? fmtMoney(overallCap) : "—"}
+                {fmtMoney(overallCap)}
               </div>
               <div className="budget-big-label">total budget</div>
               {/* Committed spend = sum of every category's contracted vendor totals (#123) */}
@@ -88,7 +98,7 @@ export default function BudgetSummaryCard({
                 </div>
               )}
               <button className="cap-hint-btn" onClick={startEditCap}>
-                {overallCap > 0 ? "edit" : "set budget"}
+                Edit
               </button>
             </div>
           )}

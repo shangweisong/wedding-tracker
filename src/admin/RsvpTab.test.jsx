@@ -110,6 +110,7 @@ describe("dietary restrictions", () => {
       guest("c", "Cat", { dietary_notes: "Halal", rsvp_status: "pending" }),
     ]} />);
     expect(section().textContent).toContain("2 guests");
+    fireEvent.click(section()); // starts closed
     expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["AmyNo nuts", "Cat (not confirmed)Halal"]);
     fireEvent.click(section());
     expect(screen.queryAllByRole("listitem")).toEqual([]);

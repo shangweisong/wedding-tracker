@@ -104,7 +104,16 @@
   .rsvp-evstat-card { flex: 0 0 78%; padding: 12px 14px; }
   .rsvp-evstat-card:only-child { flex-basis: 100%; }
   .rsvp-filters { gap: 8px; }
-  .rsvp-search-wrap { flex-basis: 100%; max-width: none; }
+  .rsvp-search-wrap { flex: 1; max-width: none; }
+  .rsvp-search-input { min-height: 44px; }
+  .rsvp-more-btn { min-width: 44px; min-height: 44px; opacity: 1; }
+  .rsvp-parts { display: flex; gap: 20px; border-bottom: 1px solid rgba(201,168,76,0.3); }
+  .rsvp-part { min-height: 40px; padding: 0 2px; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--brown); cursor: pointer; }
+  .rsvp-part[aria-pressed="true"] { border-bottom-color: var(--gold); font-weight: 600; color: var(--charcoal); }
+  /* The totals, and a tap on one filters the list. */
+  .rsvp-filter-tabs { width: 100%; }
+  .rsvp-filter-tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 2px; font-size: 12px; opacity: 1; }
+  .rsvp-filter-num { font-size: 18px; font-weight: 600; line-height: 1.1; color: var(--charcoal); }
   .rsvp-btn { min-height: 34px; }
   .rsvp-meal-col { display: none; }
   .rsvp-row-additional { margin-left: 16px; }

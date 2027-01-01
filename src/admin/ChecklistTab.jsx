@@ -20,6 +20,8 @@ import { cleanDueDate, cleanNotes } from "../lib/validation.js";
 import { localDateISO } from "../lib/budgetUtils.js";
 import { toChecklistCSV } from "../lib/csv.js";
 import { coupleName } from "../lib/coupleName.js";
+import { formatDay } from "../lib/format.js";
+import { usePhone } from "../lib/usePhone.js";
 import "./ChecklistTab.css";
 
 /** value coding for the due-offset <select> — HTML select options are always strings. */
@@ -34,6 +36,8 @@ export default function ChecklistTab({ wedding, onSave, isCouple }) {
   const [items, setItems] = useState([]);
   const [saveStatus, setSaveStatus] = useState("");
   const [remindersOpenId, setRemindersOpenId] = useState(null);
+  const isPhone = usePhone();
+  const [openId, setOpenId] = useState(null); // on a phone, the one task open to edit
   const [notesOpenId, setNotesOpenId] = useState(null); // per-task remarks panel (#124)
   // null = All, "" = Uncategorized, otherwise a trimmed category name. Not persisted.
   const [categoryFilter, setCategoryFilter] = useState(null);
@@ -132,6 +136,7 @@ export default function ChecklistTab({ wedding, onSave, isCouple }) {
       scheduleSave(next);
       return next;
     });
+    setOpenId(newItem.id);
   }, [scheduleSave]);
 
   const deleteTask = useCallback((id) => {
@@ -259,15 +264,39 @@ export default function ChecklistTab({ wedding, onSave, isCouple }) {
             // Reminders need a due anchor: a pinned exact date, or an offset
             // (kept even without a wedding date, matching pre-#110 behavior).
             const hasDueConfig = isExact || (item.dueOffsetDays !== null && item.dueOffsetDays !== undefined);
+            const checkbox = (
+              <button
+                className={`checklist-checkbox ${item.done ? "checked" : ""}`}
+                onClick={() => toggleDone(item.id)}
+                title={item.done ? "Mark as not done" : "Mark as done"}
+                aria-label={`${item.done ? "Mark as not done" : "Mark as done"}: ${item.text || "new task"}`}
+              >
+                {item.done && <Icon.Check />}
+              </button>
+            );
+            if (isPhone && openId !== item.id) {
+              return (
+                <div key={item.id} className={`checklist-row ${item.done ? "done" : ""} ${overdue ? "overdue" : ""}`}>
+                  {checkbox}
+                  <button
+                    className="checklist-summary"
+                    aria-expanded={false}
+                    title="Edit task"
+                    onClick={() => setOpenId(item.id)}
+                  >
+                    <span className={`checklist-summary-text ${item.done ? "done" : ""}`}>{item.text || "New task"}</span>
+                    <span className="checklist-summary-meta">
+                      {overdue && <span className="checklist-overdue-badge">Overdue</span>}
+                      <span>{dueDate ? formatDay(dueDate) : "No date"}</span>
+                      <span>{ASSIGNEES.find((a) => a.key === item.assignee)?.label}</span>
+                    </span>
+                  </button>
+                </div>
+              );
+            }
             return (
               <div key={item.id} className={`checklist-row ${item.done ? "done" : ""} ${overdue ? "overdue" : ""}`}>
-                <button
-                  className={`checklist-checkbox ${item.done ? "checked" : ""}`}
-                  onClick={() => toggleDone(item.id)}
-                  title={item.done ? "Mark as not done" : "Mark as done"}
-                >
-                  {item.done && <Icon.Check />}
-                </button>
+                {checkbox}
                 <div className="checklist-row-body">
                   <input
                     className={`checklist-text-input ${item.done ? "done" : ""}`}
@@ -341,7 +370,7 @@ export default function ChecklistTab({ wedding, onSave, isCouple }) {
                         className="checklist-due-date"
                         title={isExact ? "Pinned to this exact date — won't move if the wedding date changes" : undefined}
                       >
-                        Due {dueDate}{isExact ? " 📌" : ""}
+                        Due {formatDay(dueDate)}{isExact ? " 📌" : ""}
                       </span>
                     )}
                     {overdue && <span className="checklist-overdue-badge">Overdue</span>}
@@ -390,7 +419,7 @@ export default function ChecklistTab({ wedding, onSave, isCouple }) {
                         return (
                           <span key={r.id} className="checklist-reminder-chip">
                             {label}
-                            {fireDate && <span className="checklist-reminder-chip-date">{fireDate}</span>}
+                            {fireDate && <span className="checklist-reminder-chip-date">{formatDay(fireDate)}</span>}
                             <button
                               className="checklist-reminder-remove"
                               onClick={() => updateTask(item.id, { reminders: taskReminders(item).filter((x) => x.id !== r.id) })}
@@ -435,8 +464,9 @@ export default function ChecklistTab({ wedding, onSave, isCouple }) {
                   )}
                 </div>
                 <button className="checklist-del-btn" onClick={() => deleteTask(item.id)} title="Delete task">
-                  <Icon.Trash />
+                  <Icon.Trash />{isPhone && " Delete"}
                 </button>
+                {isPhone && <button className="btn btn-gold" onClick={() => setOpenId(null)}>Done</button>}
               </div>
             );
           })}

@@ -186,7 +186,7 @@ a.btn { text-decoration: none; }
 .guest-info { flex: 1; min-width: 0; }
 .guest-name { font-size: 15px; font-weight: 500; color: var(--charcoal); display: flex; align-items: center; gap: 6px; }
 .vip-star { color: var(--gold); width: 12px; height: 12px; }
-.guest-meta { font-size: 12px; color: var(--brown); opacity: 0.8; margin-top: 2px; display: flex; gap: 12px; }
+.guest-meta { font-size: 12px; color: var(--brown); opacity: 0.9; margin-top: 2px; display: flex; gap: 12px; }
 .table-badge {
   display: inline-flex; align-items: center; gap: 4px;
   background: var(--warm-white); border: 1px solid rgba(201,168,76,0.2);
@@ -513,26 +513,39 @@ a.setup-toggle-btn { text-decoration: none; }
 
 /* RESPONSIVE */
 @media (max-width: 640px) {
-  .header { padding: 10px 16px; flex-wrap: wrap; gap: 8px; }
-  .header-title { font-size: 22px; }
-  .header-subtitle, .stat-pill-wide { display: none; }
-  .header-stats { flex-wrap: wrap; gap: 8px; width: 100%; }
-  .stat-pill { flex-direction: row; gap: 5px; padding: 4px 9px; }
-  .stat-pill .num { font-size: 17px; }
+  /* Two rows: names, settings and sign out; then the counts and the mode switch. */
+  .header { padding: 8px 16px 10px; flex-wrap: wrap; gap: 8px 6px; }
+  .header-left { flex: 1; min-width: 0; }
+  .header-title { font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .header .gear-btn { order: 1; }
+  .header::after { content: ""; order: 2; flex-basis: 100%; }
+  .header-subtitle, .header .stat-pill-wide { display: none; }
+  .header-stats { display: contents; }
+  .header .stat-pill { order: 3; flex-direction: row; align-items: baseline; gap: 5px; padding: 4px 8px; }
+  .demo-badge, .mode-emoji, .stat-pill-angbao .lbl { display: none; }
+  .mode-toggle { order: 4; margin-left: auto; }
+  .stat-pill .num { font-size: 16px; white-space: nowrap; }
   .stat-pill .lbl { letter-spacing: 0; text-transform: none; }
-  .mode-btn { padding: 8px 10px; }
+  .mode-btn { padding: 8px 9px; min-height: 36px; }
   .toolbar { padding: 10px 16px; gap: 8px; }
-  .search-wrap { flex-basis: 100%; max-width: none; }
-  .filter-tab { padding: 7px 9px; }
+  .search-wrap { flex: 1; min-width: 0; max-width: none; }
+  .toolbar-more { min-width: 44px; justify-content: center; }
+  .filter-tabs { width: 100%; }
+  .filter-tab { flex: 1 1 auto; padding: 9px 6px; }
   .content { padding: 16px; }
-  .view-tabs { padding: 0 12px; }
-  .view-tab { padding: 12px 14px; font-size: 12px; white-space: nowrap; }
+  .view-tabs { padding: 0 8px; overflow: visible; background: var(--warm-white); }
+  .view-tabs .more-menu { margin-left: auto; }
+  .view-tab { padding: 12px 10px; font-size: 12px; white-space: nowrap; }
   /* Stack the guest card: check-in + name on top, actions wrap below,
      so controls never overflow a single cramped row on a phone. */
-  .guest-card { flex-wrap: wrap; gap: 12px; }
-  .guest-info { flex-basis: calc(100% - 64px); }
-  .angbao-area { width: 100%; justify-content: space-between; }
-  .amount-input { width: 100%; max-width: 120px; }
-  .guest-actions { margin-left: auto; }
+  .guest-card { flex-wrap: wrap; gap: 10px 12px; padding: 10px 12px; }
+  .guest-info { flex: 1 1 calc(100% - 172px); }
+  .guest-meta { flex-wrap: wrap; gap: 4px 8px; }
+  /* The ang bao button sits beside the name; the amount goes underneath. */
+  .angbao-area { display: contents; }
+  .angbao-toggle { min-height: 44px; }
+  .guest-card .amount-input { order: 1; flex: 0 1 100px; min-height: 40px; margin-left: 60px; font-size: 16px; }
+  .guest-card .draw-badge { order: 1; }
+  .guest-actions { order: 1; margin-left: auto; }
   .toast { left: 16px; right: 16px; bottom: 16px; justify-content: space-between; }
 }

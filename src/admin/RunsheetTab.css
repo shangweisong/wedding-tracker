@@ -130,3 +130,41 @@
 }
 .rs-empty-readonly .rs-empty-icon { font-size: 28px; margin-bottom: 8px; }
 .rs-empty-readonly .rs-empty-text { font-size: 14px; }
+
+/* What is happening on the day */
+.runsheet-table tbody tr.is-now { background: var(--green-soft); box-shadow: inset 4px 0 0 var(--green); }
+.rs-mark { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+.rs-mark.now { background: var(--green); color: white; }
+.rs-mark.next { background: rgba(201,168,76,0.18); color: var(--brown); }
+.runsheet-table .rs-mark { margin: 0 4px 6px; }
+.rs-edit-btn.active { background: var(--gold); color: var(--charcoal); }
+
+/* Cards, on a phone */
+.rs-cards { display: flex; flex-direction: column; background: white; }
+.rs-card { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-bottom: 1px solid rgba(201,168,76,0.18); }
+.rs-card.is-now { background: var(--green-soft); box-shadow: inset 4px 0 0 var(--green); }
+.rs-card-when { flex: 0 0 70px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--brown); }
+.rs-card-when strong { font-size: 14px; font-weight: 600; color: var(--charcoal); overflow-wrap: anywhere; }
+.rs-card-what { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; overflow-wrap: anywhere; }
+.rs-card-event { font-size: 15px; font-weight: 500; color: var(--charcoal); }
+.rs-card-who, .rs-card-note { font-size: 13px; color: var(--brown); white-space: pre-line; }
+.rs-card-edit { min-height: 44px; }
+.rs-card.editing { flex-direction: column; align-items: stretch; background: var(--warm-white); }
+.rs-field { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--brown); }
+.rs-field input, .rs-field textarea {
+  width: 100%; min-height: 44px; padding: 8px 10px; border: 1.5px solid rgba(201,168,76,0.4); border-radius: 8px;
+  background: white; color: var(--charcoal); font-family: inherit; font-size: 16px;
+}
+.rs-field-pair { display: flex; gap: 12px; }
+.rs-card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.rs-card-actions .btn { min-height: 44px; padding: 8px 12px; }
+.rs-card-actions .btn:disabled { opacity: 0.4; cursor: default; }
+.rs-card-actions .btn-gold { margin-left: auto; }
+.rs-card-delete { color: var(--red); }
+
+@media (max-width: 640px) {
+  .runsheet-toolbar { padding: 10px 16px; }
+  .rs-view-btn, .runsheet-share-btn { min-height: 36px; }
+  .runsheet-toolbar-left { flex-wrap: wrap; }
+  .runsheet-toolbar-right { flex-wrap: wrap; }
+}

@@ -4,7 +4,7 @@ import "./DietaryPanel.css";
 
 /** Guests who stated a dietary restriction (entries from dietaryList). */
 export default function DietaryPanel({ entries }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   if (!entries.length) return null;
 
   return (

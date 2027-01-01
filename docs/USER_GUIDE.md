@@ -202,7 +202,7 @@ supabase login
 
 When a guest submits the RSVP form, they receive a confirmation email with a `.ics` calendar invite attached. It's the same event as the **Add to Calendar** links (Apple / Outlook and Google) on the confirmation screen: it starts at the earlier of your solemnisation and meal times and ends 3 hours after the later one, or lasts all day if neither is set. With per-event RSVP on, the invite, the confirmation email and the 30-day reminder leave out the solemnisation or meal time (and the reminder the tea ceremony) for guests who aren't going to that event; for this to work, give the event the same start time as in Wedding Setup. Times use the **Wedding Timezone** on the Wedding Page tab (default `Asia/Singapore`), so set it if your wedding is elsewhere. Guests who haven't responded receive reminder emails 90 days and 30 days before the wedding. When a guest changes their RSVP status (confirmed ↔ declined), you receive a notification at `HOST_EMAIL`.
 
-You can also attach email reminders to your planning-checklist tasks (Checklist tab → bell icon on any task with a due date — e.g. 1 week before due, on the due date). The daily cron emails a digest of every reminder firing that day to `HOST_EMAIL`; each reminder is sent once, and finished tasks are skipped.
+You can also attach email reminders to your planning-checklist tasks (Checklist tab → tap the task if you are on a phone → bell icon on any task with a due date — e.g. 1 week before due, on the due date). The daily cron emails a digest of every reminder firing that day to `HOST_EMAIL`; each reminder is sent once, and finished tasks are skipped.
 
 A task's due date can be either a preset relative to the wedding date (e.g. "6 months before" — these shift automatically if the wedding date changes) or, via "Exact date…", a specific pinned calendar day for hard external deadlines like a vendor's booking cutoff. Pinned dates (marked 📌) deliberately stay put when the wedding date changes. Reminders work with both kinds — exact-date tasks can even fire reminders before you've set the wedding date.
 
@@ -367,7 +367,7 @@ That's the setup done. Next: [add your guests](#6-adding-guests).
 
 ### Via the app
 
-Admin → **RSVP** tab → **Add Guest** or **Import CSV**. On the day, use D-Day → **Guest List** → **Manage guests**, which also shows Backup and each guest's edit and delete buttons.
+Admin → **RSVP** tab → **Add Guest** or **Import CSV**. On the day, use D-Day → **Guest List** → **Manage guests**, which also shows Backup and each guest's edit and delete buttons. On a phone these are in the **⋯** menu beside the search.
 
 ### CSV format
 
@@ -422,10 +422,11 @@ guests you picked — not their plus-ones, which have to be re-added by hand.
      - **Per-event attendance** counts every guest, additional guests included. Someone who has only given an overall yes or no counts that way for each event until they answer per event. Use the meal counts on the event card for catering; **Not set** is how many people coming have no meal recorded.
      - **Recording an answer yourself.** Click **Edit** on a guest in the RSVP tab and use **Per-event attendance**; changes there save straight away. The overall **RSVP Status** is worked out from these answers (any yes = confirmed, all no = declined, otherwise pending), so it becomes read-only once a guest has event answers. **Meal Choice** and **Dietary Notes** do too, once they have an answer for the meal event you chose in Wedding Setup; set them on that event instead.
    - **The guest list** is in name order, with each guest's additional guests indented directly underneath in their own name order. Search and filters still show only the people who match, so an additional guest can appear without their main guest.
+   - **On a phone**, the RSVP tab opens on the guest list, and everything else is under **Totals and notes**. Three tabs stay in view; the others are under **More**.
    - **Invitations sent** (top of the RSVP tab) is a checklist of who you've sent an invitation to. Tick guests one by one, or filter and use **Mark … as sent**. Guests who registered themselves are ticked automatically. It's only a record: it sends nothing and changes no RSVP. If the tab says it needs a database update, see [Appendix B](#appendix-b-updating-an-existing-database).
-   - **Dietary restrictions** (RSVP tab, above the guest list) lists the guests who stated one. Answers that only say "none" (NIL, No, N/A and similar) are left out, and so are guests who declined. To change a note, use **Edit** on the guest.
+   - **Dietary restrictions** (RSVP tab, above the guest list) lists the guests who stated one. Tap it to open. Answers that only say "none" (NIL, No, N/A and similar) are left out, and so are guests who declined. To change a note, use **Edit** on the guest.
    - After submitting, guests see a **Visit our wedding website** button, handy if they scanned the RSVP code first. It appears once your wedding page is published.
-   - The **Runsheet tab** builds the day's programme (times show AM/PM); a **Gantt timeline** view visualises each item's start time and duration, on both the admin tab and the published public `/runsheet/:slug` page.
+   - The **Runsheet tab** builds the day's programme (times show AM/PM); a **Gantt timeline** view visualises each item's start time and duration, on both the admin tab and the published public `/runsheet/:slug` page. On the wedding day, **D-Day → Runsheet** marks what is on now and what is next. It opens to read; tap **Edit runsheet** to change it.
    - **Meal choices** on the RSVP form come from **Meal Options** in the **Wedding Page** tab, separated by commas. Leave it blank for Halal, Vegetarian and Normal. Your own meals are shown as you type them in every language, and a guest who already chose a meal you remove keeps it until they change it.
    - The form asks every attending guest whether they'd like to give a speech, unless you untick groups under **Wedding Setup → Speeches**.
    - Attending guests can bring up to **6 additional guests**, and colleagues none, unless you change the limit for a group under **Wedding Setup → Additional guests**. Lowering a limit leaves replies you already have alone, but a guest who submits again keeps only as many as the new limit. Each additional guest becomes its own guest entry (seatable and checkable-in independently). In the **RSVP tab** these appear as rows labelled *"↳ additional guest of …"*; the confirmed **headcount** stat counts every body, while the confirmed/pending counts track invitations.
@@ -553,7 +554,7 @@ See [`SECURITY.md`](../SECURITY.md) for the full threat model.
 | Digital invite shows a message instead of a preview | Both of your names and a wedding page URL must be saved. Add the names in **Wedding Setup** and save the URL in the **Wedding Page** tab. |
 | No **💌 Invite** button on a guest's row | Additional guests don't have one, because the main guest's invite covers them. It's also hidden for the helper account, which can't see personalised RSVP links. |
 | An invite's QR code opens the wrong site or doesn't load | It was made while the app was open on `localhost` or a preview link. Open your live URL and make the invite again. |
-| Not syncing across devices | Use the live Vercel URL, not `localhost`. Check env vars are set in Vercel. Devices poll every 5 seconds; the **Refresh** button forces an immediate sync. |
+| Not syncing across devices | Use the live Vercel URL, not `localhost`. Check env vars are set in Vercel. Devices poll every 5 seconds; the **Refresh** button (in the **⋯** menu on a phone) forces an immediate sync. |
 | Supabase project paused | Free tier pauses after ~1 week idle — restore in the dashboard. Open the app the day before the wedding. |
 | "Not saved — check connection" | A write failed (usually flaky WiFi). The optimistic change stays on screen and reconciles on next sync. Use JSON **Backup** as a safety net. |
 | Import fails / 400 error | Check browser console. Verify env vars and that CSV columns match the format above. |

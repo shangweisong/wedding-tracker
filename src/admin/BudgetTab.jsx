@@ -31,6 +31,7 @@ export default function BudgetTab({ wedding, onSaveBudget, showToast, isCouple }
   const [vendorLoadError, setVendorLoadError] = useState(false);
   const [vendorModal, setVendorModal] = useState(null); // { mode: 'add'|'edit', vendor?, categoryKey? }
   const [catModal, setCatModal] = useState(false);
+  const [showUnused, setShowUnused] = useState(false); // categories with no limit and no vendors
   const [deleteConfirm, setDeleteConfirm] = useState(null); // vendor to delete
 
   const categories = wedding?.budget_categories ?? [];
@@ -175,6 +176,10 @@ export default function BudgetTab({ wedding, onSaveBudget, showToast, isCouple }
     vendors: vendors.filter((v) => v.category_key === cat.key),
   }));
 
+  const inUse = ({ cat, vendors: v }) => cat.cap > 0 || v.length > 0;
+  const unused = categorised.filter((c) => !inUse(c));
+  const shown = showUnused ? categorised : categorised.filter(inUse);
+
   const uncategorised = vendors.filter(
     (v) => !categories.some((c) => c.key === v.category_key)
   );
@@ -191,7 +196,11 @@ export default function BudgetTab({ wedding, onSaveBudget, showToast, isCouple }
           onManageCategories={() => setCatModal(true)}
         />
 
-        {categorised.map(({ cat, vendors: catVendors }) => (
+        <div className="budget-actions">
+          <button className="btn btn-gold" onClick={() => setVendorModal({ mode: "add" })}>Add vendor</button>
+        </div>
+
+        {shown.map(({ cat, vendors: catVendors }) => (
           <CategorySection
             key={cat.key}
             category={cat}
@@ -201,6 +210,12 @@ export default function BudgetTab({ wedding, onSaveBudget, showToast, isCouple }
             onDeleteVendor={(v) => setDeleteConfirm(v)}
           />
         ))}
+
+        {unused.length > 0 && (
+          <button className="btn btn-outline budget-unused-btn" aria-expanded={showUnused} onClick={() => setShowUnused(!showUnused)}>
+            {showUnused ? "Hide" : "Show"} {unused.length} unused categor{unused.length === 1 ? "y" : "ies"}
+          </button>
+        )}
 
         {uncategorised.length > 0 && (
           <div className="budget-uncategorised">

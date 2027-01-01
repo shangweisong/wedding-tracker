@@ -5,6 +5,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2027-01-01] — Phone layouts for the admin
+
+### Added
+
+- **Runsheet on D-Day** opens to read, marks what is on **Now** and what is **Next**, and has an **Edit runsheet** button.
+- **Budget** asks for your total first when none is set, and has an **Add vendor** button at the top.
+
+### Changed
+
+- **Phones:** three tabs stay in view and the rest are under **More**. The header takes two rows.
+- **D-Day guest list on a phone:** the angbao button is bigger and sits beside the name. Refresh, adding, editing, import, export and backup are in the **⋯** menu, and only the search and filters stay pinned.
+- **RSVP tab on a phone** opens on the guest list, with a count on each filter. Totals, **Invitations sent** and dietary restrictions are under **Totals and notes**.
+- **Checklist on a phone** shows each task with its date and owner. Tap a task to change it.
+- **Runsheet on a phone** is a list of cards in place of a wide table, with **Move up** and **Move down** to reorder.
+- **Budget** hides categories with no limit and no vendors behind **Show unused categories**.
+- **Dietary restrictions** starts closed, and checklist dates read like "12 Jun 2026".
+
+---
+
 ## [2027-01-01] — Design fixes: phones, D-Day counts and screen readers
 
 ### Changed

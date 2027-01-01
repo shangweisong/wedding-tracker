@@ -13,3 +13,6 @@
 }
 .budget-empty-cat .empty-icon { font-size: 28px; margin-bottom: 8px; }
 .budget-empty-cat .empty-text { font-size: 14px; }
+
+.budget-actions { display: flex; justify-content: flex-end; margin-bottom: 16px; }
+.budget-unused-btn { width: 100%; min-height: 44px; justify-content: center; margin-top: 4px; }

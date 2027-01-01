@@ -9,7 +9,9 @@ import { trapTab } from "../lib/trapTab.js";
 import { guestMatchesSearch } from "../lib/guestSearch.js";
 import { resolveDeletion } from "../lib/guestSelection.js";
 import { Camera, ListBullets, ListChecks, Sparkle, Wallet } from "@phosphor-icons/react";
+import { usePhone } from "../lib/usePhone.js";
 import { Icon } from "../shared/icons.jsx";
+import MoreMenu from "../shared/MoreMenu.jsx";
 import { useAuthSession } from "./hooks/useAuthSession.js";
 import { useWeddingConfig } from "./hooks/useWeddingConfig.js";
 import { useUnsavedGuard } from "./hooks/useUnsavedGuard.js";
@@ -48,6 +50,12 @@ const TAB_FALLBACK = (
 // ─── FEATURE TOGGLES ──────────────────────────────────────────────────────────
 const ANGBAO_ENABLED = import.meta.env.VITE_ENABLE_ANGBAO !== "false";
 const PHOTOWALL_ENABLED = import.meta.env.VITE_ENABLE_PHOTOWALL !== "false";
+
+// What a phone keeps in view: the first three of these that the person has.
+const PHONE_TABS = {
+  planning: ["rsvp", "seating", "checklist", "runsheet"],
+  dday: ["guests", "tables", "runsheet"],
+};
 
 const UNAVAILABLE_VIEWS = [
   ...(!ANGBAO_ENABLED || isDemoMode ? ["submissions"] : []),
@@ -164,6 +172,7 @@ export default function WeddingTracker() {
   }, []);
 
   // Keep the open tab in the address, and in sight among the tabs.
+  const isPhone = usePhone();
   const tabsRef = useRef(null);
   useEffect(() => {
     if (!unlocked) return;
@@ -391,6 +400,49 @@ export default function WeddingTracker() {
     );
   }
 
+  const couple = role === "couple";
+  const tabs = (mode === "planning"
+    ? [
+        { key: "rsvp", label: "RSVP", icon: <Icon.Mail /> },
+        { key: "seating", label: "Seating Plan", icon: <Icon.Users /> },
+        { key: "wedding-page", label: "Wedding Page", icon: <Icon.Star /> },
+        { key: "wishes-wrapped", label: "Wishes Wrapped", icon: <Sparkle /> },
+        couple && { key: "budget", label: "Budget", icon: <Wallet /> },
+        couple && { key: "checklist", label: "Checklist", icon: <ListChecks /> },
+        couple && { key: "photowall", label: "Photowall", icon: <Camera /> },
+        { key: "runsheet", label: "Runsheet", icon: <ListBullets /> },
+      ]
+    : [
+        { key: "guests", label: "Guest List", icon: <Icon.Check /> },
+        { key: "tables", label: "Tables", icon: <Icon.Table /> },
+        ANGBAO_ENABLED && !isDemoMode && role !== "helper"
+          && { key: "submissions", label: "Submissions", icon: <Icon.Upload />, badge: pendingSubs },
+        { key: "runsheet", label: "Runsheet", icon: <ListBullets /> },
+        PHOTOWALL_ENABLED && { key: "photowall-live", label: "Photowall", icon: <Camera /> },
+        { key: "wishes-wrapped", label: "Wishes", icon: <Sparkle /> },
+      ]).filter(Boolean);
+  // A phone fits three tabs and More; the rest go under it.
+  const inView = PHONE_TABS[mode].map((key) => tabs.find((t) => t.key === key)).filter(Boolean).slice(0, 3);
+  const underMore = tabs.filter((t) => !inView.includes(t));
+  const openUnderMore = underMore.find((t) => t.key === view);
+  const underMoreBadge = underMore.reduce((n, t) => n + (t.badge || 0), 0);
+
+  const onGuestScreen = mode === "dday" && (view === "guests" || view === "tables");
+  const openAddGuest = () => { setEditGuest(null); setForm(EMPTY_GUEST_FORM); setModal("add"); };
+  const phoneActions = [
+    { key: "refresh", label: "Refresh", icon: <Icon.Refresh />, onSelect: guestStore.loadGuests },
+    ...(role === "helper" ? [] : [
+      view === "guests" && { key: "add", label: "Add guest", icon: <Icon.Plus />, onSelect: openAddGuest },
+      view === "guests" && {
+        key: "manage", label: managing ? "Stop editing the list" : "Edit or remove guests", icon: <Icon.Edit />,
+        onSelect: () => setManaging(!managing),
+      },
+      view === "guests" && { key: "import", label: "Import CSV", icon: <Icon.Upload />, onSelect: () => setModal("upload") },
+      { key: "export", label: "Export CSV", icon: <Icon.Download />, onSelect: exportCSV },
+      { key: "backup", label: "Backup", icon: <Icon.Download />, onSelect: backupJSON },
+    ]),
+  ];
+
   return (
     <div className="app">
       {/* HEADER */}
@@ -410,7 +462,7 @@ export default function WeddingTracker() {
         <div className="header-stats">
           {isDemoMode && <span className="demo-badge">Demo Mode</span>}
           {daysUntilWedding !== null && (
-            <div className="stat-pill" style={daysUntilWedding === 0 ? { borderColor: "var(--gold)", background: "rgba(201,168,76,0.15)" } : {}}>
+            <div className={`stat-pill${mode === "dday" ? " stat-pill-wide" : ""}`} style={daysUntilWedding === 0 ? { borderColor: "var(--gold)", background: "rgba(201,168,76,0.15)" } : {}}>
               <span className="num">
                 {daysUntilWedding === 0 ? "🎊" : daysUntilWedding > 0 ? daysUntilWedding : Math.abs(daysUntilWedding)}
               </span>
@@ -445,7 +497,7 @@ export default function WeddingTracker() {
                 <span className="lbl">Attendance</span>
               </div>
               {ANGBAO_ENABLED && role !== "helper" && (
-                <div className="stat-pill">
+                <div className="stat-pill stat-pill-angbao">
                   <span className="num">🧧 {angbaoCount} · ${angbaoTotal.toLocaleString()}</span>
                   <span className="lbl">Angbaos</span>
                 </div>
@@ -460,10 +512,10 @@ export default function WeddingTracker() {
           {role !== "helper" && (
             <div className="mode-toggle">
               <button className={`mode-btn ${mode === "planning" ? "active" : ""}`} onClick={() => switchMode("planning")}>
-                📋 Planning
+                <span className="mode-emoji">📋 </span>Planning
               </button>
               <button className={`mode-btn ${mode === "dday" ? "active" : ""}`} onClick={() => switchMode("dday")}>
-                💒 D-Day
+                <span className="mode-emoji">💒 </span>D-Day
               </button>
             </div>
           )}
@@ -477,79 +529,38 @@ export default function WeddingTracker() {
 
       {/* VIEW TABS */}
       <div className="view-tabs" ref={tabsRef}>
-        {mode === "planning" ? (
-          <>
-            <button className={`view-tab ${view === "rsvp" ? "active" : ""}`} onClick={() => openView("rsvp")}>
-              <Icon.Mail /> RSVP
-            </button>
-            <button className={`view-tab ${view === "seating" ? "active" : ""}`} onClick={() => openView("seating")}>
-              <Icon.Users /> Seating Plan
-            </button>
-            <button className={`view-tab ${view === "wedding-page" ? "active" : ""}`} onClick={() => openView("wedding-page")}>
-              <Icon.Star /> Wedding Page
-            </button>
-            <button className={`view-tab ${view === "wishes-wrapped" ? "active" : ""}`} onClick={() => openView("wishes-wrapped")}>
-              <Sparkle /> Wishes Wrapped
-            </button>
-            {role === "couple" && (
-              <button className={`view-tab ${view === "budget" ? "active" : ""}`} onClick={() => openView("budget")}>
-                <Wallet /> Budget
-              </button>
-            )}
-            {role === "couple" && (
-              <button className={`view-tab ${view === "checklist" ? "active" : ""}`} onClick={() => openView("checklist")}>
-                <ListChecks /> Checklist
-              </button>
-            )}
-            {role === "couple" && (
-              <button className={`view-tab ${view === "photowall" ? "active" : ""}`} onClick={() => openView("photowall")}>
-                <Camera /> Photowall
-              </button>
-            )}
-            <button className={`view-tab ${view === "runsheet" ? "active" : ""}`} onClick={() => openView("runsheet")}>
-              <ListBullets /> Runsheet
-            </button>
-          </>
-        ) : (
-          <>
-            <button className={`view-tab ${view === "guests" ? "active" : ""}`} onClick={() => openView("guests")}>
-              <Icon.Check /> Guest List
-            </button>
-            <button className={`view-tab ${view === "tables" ? "active" : ""}`} onClick={() => openView("tables")}>
-              <Icon.Table /> Tables
-            </button>
-            {ANGBAO_ENABLED && !isDemoMode && role !== "helper" && (
-              <button className={`view-tab ${view === "submissions" ? "active" : ""}`} onClick={() => openView("submissions")}>
-                <Icon.Upload /> Submissions
-                {pendingSubs > 0 && <span className="sub-pill">{pendingSubs}</span>}
-              </button>
-            )}
-            <button className={`view-tab ${view === "runsheet" ? "active" : ""}`} onClick={() => openView("runsheet")}>
-              <ListBullets /> Runsheet
-            </button>
-            {PHOTOWALL_ENABLED && (
-              <button className={`view-tab ${view === "photowall-live" ? "active" : ""}`} onClick={() => openView("photowall-live")}>
-                <Camera /> Photowall
-              </button>
-            )}
-            <button
-              className={`view-tab ${view === "wishes-wrapped" ? "active" : ""}`}
-              onClick={() => openView("wishes-wrapped")}
-            >
-              <Sparkle /> Wishes
-            </button>
-          </>
+        {(isPhone ? inView : tabs).map(({ key, label, icon, badge }) => (
+          <button key={key} className={`view-tab ${view === key ? "active" : ""}`} onClick={() => openView(key)}>
+            {icon} {label}
+            {badge > 0 && <span className="sub-pill">{badge}</span>}
+          </button>
+        ))}
+        {isPhone && underMore.length > 0 && (
+          <MoreMenu
+            className={`view-tab ${openUnderMore ? "active" : ""}`}
+            items={underMore.map(({ key, label, icon, badge }) => ({
+              key, icon, label: badge > 0 ? `${label} (${badge})` : label, active: view === key, onSelect: () => openView(key),
+            }))}
+          >
+            {openUnderMore ? openUnderMore.label : "More"}
+            {underMoreBadge > 0 && <span className="sub-pill">{underMoreBadge}</span>}
+            <span aria-hidden="true">▾</span>
+          </MoreMenu>
         )}
       </div>
 
       {/* TOOLBAR */}
-      <div className={`toolbar ${mode === "dday" && (view === "guests" || view === "tables") ? "toolbar-sticky" : ""}`}>
-        {mode === "dday" && (view === "guests" || view === "tables") && (
+      <div className={`toolbar ${onGuestScreen ? "toolbar-sticky" : ""}`}>
+        {onGuestScreen && (
           <>
             <div className="search-wrap">
               <Icon.Search />
-              <input className="search-input" type="search" aria-label="Search guests" placeholder="Search name, table, or #draw-number…" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <input className="search-input" type="search" aria-label="Search guests" placeholder={isPhone ? "Name, table or #draw" : "Search name, table, or #draw-number…"} value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
+            {isPhone && managing && view === "guests" && (
+              <button className="btn btn-gold" onClick={() => setManaging(false)}>Done</button>
+            )}
+            {isPhone && <MoreMenu label="More actions" className="btn btn-outline toolbar-more" items={phoneActions} />}
             <div className="filter-tabs">
               {[
                 ["all", "All", expected.length],
@@ -564,17 +575,17 @@ export default function WeddingTracker() {
             </div>
           </>
         )}
-        {((mode === "planning" && view === "rsvp") || (managing && mode === "dday" && view === "guests")) && role !== "helper" && (
+        {((mode === "planning" && view === "rsvp") || (managing && !isPhone && mode === "dday" && view === "guests")) && role !== "helper" && (
           <>
             <button className="btn btn-outline" onClick={() => setModal("upload")}>
               <Icon.Upload /> Import CSV
             </button>
-            <button className="btn btn-gold" onClick={() => { setEditGuest(null); setForm(EMPTY_GUEST_FORM); setModal("add"); }}>
+            <button className="btn btn-gold" onClick={openAddGuest}>
               <Icon.Plus /> Add Guest
             </button>
           </>
         )}
-        {mode === "dday" && view !== "photowall-live" && view !== "wishes-wrapped" && (
+        {mode === "dday" && view !== "photowall-live" && view !== "wishes-wrapped" && !(isPhone && (onGuestScreen || view === "runsheet")) && (
           <>
             {role !== "helper" && view === "guests" && (
               <button className="btn btn-outline btn-sm" aria-expanded={managing} onClick={() => setManaging(!managing)}>
@@ -729,6 +740,8 @@ export default function WeddingTracker() {
               onSave={config.saveRunsheet}
               showToast={showToast}
               isReadOnly={role === "helper"}
+              isDday={mode === "dday"}
+              key={mode}
             />
           ) : (
             <SubmissionsView
