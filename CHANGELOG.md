@@ -12,6 +12,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Formal Kai · 端庄楷书**, a sixth font for digital invites: a heavier, printed Kai (Zhuque Fangsong) with Crimson Text for English and numbers. Both are under the SIL Open Font License; licences for fonts served from the site are in `public/font-licenses/`.
 - **Gold flourishes between the names in Formal Kai**, around 与 (與 in Traditional) on Chinese invites and & on others.
 - **Show venue and address in English**, a tick box for invites in other languages when the venue has been translated.
+- **Dietary restrictions** section in the RSVP tab, listing each guest who stated one. Answers such as NIL, No or N/A are left out, and so are guests who declined.
+
+### Changed
+
+- **RSVP tab:** a guest's dietary notes are no longer in their row. They are still under **Edit**, including per event.
 
 ### Fixed
 

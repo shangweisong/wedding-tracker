@@ -1,11 +1,13 @@
 import { useState } from "react";
 import DuplicatesPanel from "./DuplicatesPanel.jsx";
+import DietaryPanel from "./DietaryPanel.jsx";
 import InvitationLog from "./InvitationLog.jsx";
 import QrCodeModal from "./QrCodeModal.jsx";
 import QrPrintSheet from "./QrPrintSheet.jsx";
 import InviteModal from "./InviteModal.jsx";
 import { aggregateEventStats } from "../lib/eventStats.js";
 import { eventAnswers, rsvpFieldLocks, rsvpEditPatch } from "../lib/eventEdit.js";
+import { dietaryList } from "../lib/dietaryNotes.js";
 import { guestNameMatches } from "../lib/guestSearch.js";
 import { mealOptions } from "../lib/mealOptions.js";
 import { byParty } from "../lib/partyOrder.js";
@@ -300,6 +302,8 @@ export default function RsvpTab({
           </div>
         </div>
 
+        <DietaryPanel entries={dietaryList(guests, answers, primaryMealEventId)} />
+
         {/* Filters */}
         <div className="rsvp-filters">
           <div className="rsvp-search-wrap">
@@ -442,7 +446,6 @@ export default function RsvpTab({
                             g.self_registered ? "🆕 self-registered" : null,
                             g.party ? `${g.party} side` : null,
                             g.wants_to_speak === "yes" ? "🎤 speech" : null,
-                            g.dietary_notes?.trim() || null,
                           ]
                             .filter(Boolean)
                             .join(" · ")}
