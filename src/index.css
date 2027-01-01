@@ -26,6 +26,8 @@ body {
   font-family: 'DM Sans', sans-serif;
   background: var(--cream);
   color: var(--charcoal);
+  /* Cormorant's default figures make 161 look like "I6I". */
+  font-variant-numeric: lining-nums;
 }
 
 /* iPhones zoom the whole page in when a field's text is under 16px. */

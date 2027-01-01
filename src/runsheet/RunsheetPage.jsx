@@ -68,12 +68,12 @@ export default function RunsheetPage() {
   const items = upgradeRunsheet(wedding.runsheet);
 
   return (
-    <div className="rs-page">
+    <main className="rs-page">
 
       <header className="rs-page-header">
         <LanguageSwitcher style={{ position: "absolute", top: 12, right: 12, color: "rgba(255,255,255,0.75)", background: "rgba(255,255,255,0.08)" }} />
         <div className="rs-page-subtitle">{t("runsheet.subtitle")}</div>
-        <div className="rs-page-couple">{coupleName(wedding)}</div>
+        <h1 className="rs-page-couple">{coupleName(wedding)}</h1>
         <div className="rs-page-meta">
           {formatDate(wedding.wedding_date)}{wedding.venue_name ? ` · ${wedding.venue_name}` : ""}
         </div>
@@ -146,6 +146,6 @@ export default function RunsheetPage() {
       </div>
 
       <footer className="rs-page-footer">♡</footer>
-    </div>
+    </main>
   );
 }

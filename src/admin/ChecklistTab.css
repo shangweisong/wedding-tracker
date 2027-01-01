@@ -22,7 +22,7 @@
   display: flex; align-items: center; gap: 6px;
   padding: 8px 16px; border-radius: 20px; cursor: pointer;
   border: 1.5px solid var(--gold); background: transparent; color: var(--gold-dark);
-  font-weight: 500; font-size: 13px; transition: background 0.15s;
+  font-weight: 500; font-size: 13px; font-family: inherit; transition: background 0.15s;
 }
 .checklist-add-btn:hover { background: rgba(201,168,76,0.1); }
 .checklist-add-btn svg { width: 14px; height: 14px; }
@@ -30,7 +30,7 @@
 .checklist-export-btn {
   padding: 8px 16px; border-radius: 20px; cursor: pointer;
   border: 1.5px solid rgba(201,168,76,0.35); background: transparent; color: var(--brown);
-  font-weight: 500; font-size: 13px; transition: background 0.15s;
+  font-weight: 500; font-size: 13px; font-family: inherit; transition: background 0.15s;
 }
 .checklist-export-btn:hover { background: rgba(201,168,76,0.1); }
 
@@ -85,7 +85,7 @@
 .checklist-assignee-pill {
   font-size: 12px; padding: 3px 9px; border-radius: 20px; cursor: pointer;
   border: 1.5px solid rgba(201,168,76,0.25); background: transparent; color: var(--brown);
-  opacity: 0.8; transition: all 0.15s;
+  opacity: 0.8; transition: all 0.15s; font-family: inherit;
 }
 .checklist-assignee-pill.active { opacity: 1; border-color: var(--gold); background: rgba(201,168,76,0.15); color: var(--charcoal); font-weight: 500; }
 

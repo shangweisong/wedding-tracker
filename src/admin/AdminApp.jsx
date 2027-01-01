@@ -5,6 +5,7 @@ import { cleanName, cleanAmount } from "../lib/validation.js";
 import { toCSV } from "../lib/csv.js";
 import { HOME, helperView, parseViewHash, viewHash } from "../lib/adminView.js";
 import { coupleName } from "../lib/coupleName.js";
+import { trapTab } from "../lib/trapTab.js";
 import { guestMatchesSearch } from "../lib/guestSearch.js";
 import { resolveDeletion } from "../lib/guestSelection.js";
 import { Camera, ListBullets, ListChecks, Sparkle, Wallet } from "@phosphor-icons/react";
@@ -149,6 +150,11 @@ export default function WeddingTracker() {
       setSubmissions([]);
     });
   };
+
+  useEffect(() => {
+    document.addEventListener("keydown", trapTab);
+    return () => document.removeEventListener("keydown", trapTab);
+  }, []);
 
   // Close table quick popup when clicking outside.
   useEffect(() => {
@@ -335,13 +341,16 @@ export default function WeddingTracker() {
 
   const primaryGuests = guests.filter((g) => !g.primary_guest_id);
   const total = primaryGuests.length;
-  const arrived = guests.filter((g) => g.checked_in).length;
+  // D-Day lists only guests who are coming, so its counts do too.
+  const expected = guests.filter((g) => g.rsvp_status === "confirmed");
+  const arrived = expected.filter((g) => g.checked_in).length;
+  const gaveCount = expected.filter((g) => g.angbao_given).length;
   const angbaoTotal = primaryGuests.filter((g) => g.angbao_given).reduce((s, g) => s + (g.angbao_amount || 0), 0);
   const angbaoCount = primaryGuests.filter((g) => g.angbao_given).length;
   const pendingSubs = submissions.filter((s) => s.status === "pending").length;
   const rsvpConfirmed = primaryGuests.filter((g) => g.rsvp_status === "confirmed").length;
   const rsvpPending = primaryGuests.filter((g) => g.rsvp_status === "pending").length;
-  const rsvpHeadcount = guests.filter((g) => g.rsvp_status === "confirmed").length;
+  const rsvpHeadcount = expected.length;
 
   const tables = {};
   filtered.forEach((g) => {
@@ -387,13 +396,13 @@ export default function WeddingTracker() {
       {/* HEADER */}
       <header className="header">
         <div className="header-left">
-          <div className="header-title">
+          <h1 className="header-title">
             {wedding === undefined
               ? "♡ —"
               : `♡ ${coupleName(wedding, {
                   fallback: mode === "planning" ? "Wedding Planner" : "Wedding Day",
                 })}`}
-          </div>
+          </h1>
           <div className="header-subtitle">
             {mode === "planning" ? "RSVP & Seating Plan" : "Guest Attendance Tracker"}
           </div>
@@ -428,11 +437,11 @@ export default function WeddingTracker() {
           ) : (
             <>
               <div className="stat-pill">
-                <span className="num">{arrived}/{guests.length}</span>
+                <span className="num">{arrived}/{expected.length}</span>
                 <span className="lbl">Arrived</span>
               </div>
               <div className="stat-pill stat-pill-wide">
-                <span className="num">{guests.length > 0 ? Math.round((arrived / guests.length) * 100) : 0}%</span>
+                <span className="num">{expected.length > 0 ? Math.round((arrived / expected.length) * 100) : 0}%</span>
                 <span className="lbl">Attendance</span>
               </div>
               {ANGBAO_ENABLED && role !== "helper" && (
@@ -543,12 +552,12 @@ export default function WeddingTracker() {
             </div>
             <div className="filter-tabs">
               {[
-                ["all", "All", guests.length],
+                ["all", "All", expected.length],
                 ["arrived", "Arrived", arrived],
-                ["pending", "Pending", guests.length - arrived],
-                ...(ANGBAO_ENABLED ? [["angbao", "🧧 Gave", angbaoCount]] : []),
+                ["pending", "Not arrived", expected.length - arrived],
+                ...(ANGBAO_ENABLED ? [["angbao", "🧧 Gave", gaveCount]] : []),
               ].map(([k, l, count]) => (
-                <button key={k} className={`filter-tab ${filter === k ? "active" : ""}`} onClick={() => setFilter(k)}>
+                <button key={k} aria-pressed={filter === k} className={`filter-tab ${filter === k ? "active" : ""}`} onClick={() => setFilter(k)}>
                   {l} <span className="filter-tab-count">({count})</span>
                 </button>
               ))}
@@ -584,7 +593,7 @@ export default function WeddingTracker() {
       </div>
 
       {/* CONTENT */}
-      <div className="content">
+      <main className="content">
         <Suspense fallback={TAB_FALLBACK}>
           {isDemoMode && (
             <div className={`setup-panel${setupBannerOpen ? "" : " is-collapsed"}`}>
@@ -730,7 +739,7 @@ export default function WeddingTracker() {
             />
           )}
         </Suspense>
-      </div>
+      </main>
 
       {/* MODALS */}
       <AngbaoPromptModal

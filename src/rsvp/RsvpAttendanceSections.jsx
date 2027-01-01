@@ -34,10 +34,11 @@ function SpeechToggleField({ wantsToSpeak, onChange }) {
   const { t } = useLocale();
   return (
     <div className="rsvp-field">
-      <span className="rsvp-label">{t("rsvp.speech.q")}</span>
-      <div className="attend-btns">
+      <span className="rsvp-label" id="rsvp-speech-label">{t("rsvp.speech.q")}</span>
+      <div className="attend-btns" role="group" aria-labelledby="rsvp-speech-label">
         <button
           type="button"
+          aria-pressed={wantsToSpeak === "yes"}
           className={`attend-btn yes ${wantsToSpeak === "yes" ? "active" : ""}`}
           onClick={() => onChange(wantsToSpeak === "yes" ? "" : "yes")}
         >
@@ -45,6 +46,7 @@ function SpeechToggleField({ wantsToSpeak, onChange }) {
         </button>
         <button
           type="button"
+          aria-pressed={wantsToSpeak === "no"}
           className={`attend-btn no ${wantsToSpeak === "no" ? "active" : ""}`}
           onClick={() => onChange(wantsToSpeak === "no" ? "" : "no")}
         >
@@ -125,9 +127,10 @@ export function SmartEventsSection({
                 return (
                   <div key={body.key} className="rsvp-body-row">
                     <span className="rsvp-body-name">{body.is_primary ? t("rsvp.smart.you") : body.name}</span>
-                    <div className="rsvp-yn">
+                    <div className="rsvp-yn" role="group" aria-label={`${ev.name}, ${body.is_primary ? t("rsvp.smart.you") : body.name}`}>
                       <button
                         type="button"
+                        aria-pressed={st === "confirmed"}
                         className={`rsvp-yn-btn yes ${st === "confirmed" ? "active" : ""}`}
                         onClick={() => onBodyStatusChange(body.key, ev.id, "confirmed")}
                       >
@@ -135,6 +138,7 @@ export function SmartEventsSection({
                       </button>
                       <button
                         type="button"
+                        aria-pressed={st === "declined"}
                         className={`rsvp-yn-btn no ${st === "declined" ? "active" : ""}`}
                         onClick={() => onBodyStatusChange(body.key, ev.id, "declined")}
                       >

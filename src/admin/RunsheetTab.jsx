@@ -166,7 +166,7 @@ export default function RunsheetTab({ wedding, onSave, showToast, isReadOnly }) 
           <div className="runsheet-toolbar-right">
             <div className="rs-publish-row">
               <label className="rs-toggle" title={published ? "Runsheet is public" : "Runsheet is private"}>
-                <input type="checkbox" checked={published} onChange={togglePublished} />
+                <input type="checkbox" aria-label="Publish runsheet" checked={published} onChange={togglePublished} />
                 <span className="rs-toggle-slider" />
               </label>
               <span className="rs-publish-label">{published ? "Published" : "Private"}</span>
@@ -237,6 +237,7 @@ export default function RunsheetTab({ wedding, onSave, showToast, isReadOnly }) 
                     <>
                       <input
                         type="time"
+                        aria-label={`Start time of ${item.event || "new item"}`}
                         className="rs-cell-input"
                         value={item.startTime}
                         onChange={(e) => updateField(item.id, { startTime: e.target.value, timeText: "" })}
@@ -255,6 +256,7 @@ export default function RunsheetTab({ wedding, onSave, showToast, isReadOnly }) 
                     rows={2}
                     value={item.event}
                     placeholder="Event description"
+                    aria-label="Event"
                     readOnly={isReadOnly}
                     onChange={isReadOnly ? undefined : (e) => updateField(item.id, { event: e.target.value })}
                   />
@@ -270,6 +272,7 @@ export default function RunsheetTab({ wedding, onSave, showToast, isReadOnly }) 
                         type="number"
                         min="0"
                         step="5"
+                        aria-label={`Minutes for ${item.event || "new item"}`}
                         className="rs-cell-input"
                         value={item.durationMin ?? ""}
                         placeholder="mins"
@@ -295,6 +298,7 @@ export default function RunsheetTab({ wedding, onSave, showToast, isReadOnly }) 
                     rows={2}
                     value={item.involved}
                     placeholder="Bride, MUA"
+                    aria-label={`Who is involved in ${item.event || "new item"}`}
                     readOnly={isReadOnly}
                     onChange={isReadOnly ? undefined : (e) => updateField(item.id, { involved: e.target.value })}
                   />
@@ -305,13 +309,14 @@ export default function RunsheetTab({ wedding, onSave, showToast, isReadOnly }) 
                     rows={2}
                     value={item.comments}
                     placeholder="Additional notes…"
+                    aria-label={`Comments on ${item.event || "new item"}`}
                     readOnly={isReadOnly}
                     onChange={isReadOnly ? undefined : (e) => updateField(item.id, { comments: e.target.value })}
                   />
                 </td>
                 {!isReadOnly && (
                   <td>
-                    <button className="rs-del-btn" onClick={() => deleteRow(item.id)} title="Delete row">
+                    <button className="rs-del-btn" onClick={() => deleteRow(item.id)} title="Delete row" aria-label={`Delete ${item.event || "row"}`}>
                       <TrashIcon />
                     </button>
                   </td>

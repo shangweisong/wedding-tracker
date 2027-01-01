@@ -80,7 +80,7 @@ export function GuestFormModal({ mode, form, onFormChange, formNameError, onClea
                 id="guest-modal-table"
                 className="form-input"
                 type="text"
-                placeholder="e.g. 1 or VIP 1"
+                placeholder="e.g. 1"
                 value={form.table_number}
                 onChange={(e) => onFormChange({ ...form, table_number: e.target.value })}
               />

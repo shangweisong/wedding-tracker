@@ -312,7 +312,7 @@ export default function WeddingPage() {
 
   return (
     <>
-      <div className="wp" data-theme={effectiveTheme} style={customStyle}>
+      <main className="wp" data-theme={effectiveTheme} style={customStyle}>
 
         {/* Sit below the sticky preview banner (and above it in z-order) when unpublished. */}
         <LanguageSwitcher availableLocales={availableLocales} style={{ position: "absolute", top: is_published ? 16 : 52, right: 16, zIndex: 201 }} />
@@ -357,11 +357,11 @@ export default function WeddingPage() {
         >
 
           <div className="wp-hero-content">
-            <div className="wp-couple">
-              <span className="wp-couple-amp">♡</span>
+            <h1 className="wp-couple">
+              <span className="wp-couple-amp" aria-hidden="true">♡</span>
               {firstName}
               <br />& {secondName}
-            </div>
+            </h1>
 
             {wedding_date && (
               <div className="wp-date">{formatLongDate(wedding_date)}</div>
@@ -383,7 +383,7 @@ export default function WeddingPage() {
           {love_story && (
             <section className="wp-section">
               <div className="wp-section-eyebrow">{t("wedding.story.eyebrow")}</div>
-              <div className="wp-section-title">{t("wedding.story.title")}</div>
+              <h2 className="wp-section-title">{t("wedding.story.title")}</h2>
               <p className="wp-story-text">{love_story}</p>
             </section>
           )}
@@ -393,7 +393,7 @@ export default function WeddingPage() {
           {/* Fun Q&A */}
           {answeredQA.length > 0 && (
             <section className="wp-section">
-              <div className="wp-section-title">{t("wedding.funfacts.title")}</div>
+              <h2 className="wp-section-title">{t("wedding.funfacts.title")}</h2>
               <div className="wp-qa-grid">
                 {answeredQA.map((item) => (
                   <div key={item.id} className="wp-qa-item">
@@ -409,7 +409,7 @@ export default function WeddingPage() {
 
           {/* The Big Day */}
           <section className="wp-section">
-            <div className="wp-section-title">{t("wedding.bigday.title")}</div>
+            <h2 className="wp-section-title">{t("wedding.bigday.title")}</h2>
             <div className="wp-timeline">
               {useSmartTimeline ? (
                 smartEvents.map((ev) => (
@@ -491,7 +491,7 @@ export default function WeddingPage() {
           {getting_there && (
             <section className="wp-section">
               <div className="wp-section-eyebrow">{t("wedding.gettingthere.eyebrow")}</div>
-              <div className="wp-section-title">{t("wedding.gettingthere.title")}</div>
+              <h2 className="wp-section-title">{t("wedding.gettingthere.title")}</h2>
               <div className="wp-getting-there">
                 {getting_there.split('\n\n').filter(p => p.trim()).map((para, i) => {
                   const text = para.trim();
@@ -536,7 +536,7 @@ export default function WeddingPage() {
 
           {/* RSVP CTA */}
           <section className="wp-section wp-cta">
-            <div className="wp-cta-title">{t("wedding.join.title")}</div>
+            <h2 className="wp-cta-title">{t("wedding.join.title")}</h2>
             {rsvp_deadline && (
               <div className="wp-cta-deadline">
                 {t("wedding.rsvpBy", { date: formatShortDate(rsvp_deadline) })}
@@ -550,7 +550,7 @@ export default function WeddingPage() {
           )}
 
         </div>
-      </div>
+      </main>
     </>
   );
 }

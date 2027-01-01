@@ -273,6 +273,7 @@ export default function ChecklistTab({ wedding, onSave, isCouple }) {
                     className={`checklist-text-input ${item.done ? "done" : ""}`}
                     value={item.text}
                     placeholder="Task description"
+                    aria-label="Task"
                     onChange={(e) => updateTask(item.id, { text: e.target.value })}
                   />
                   <div className="checklist-row-meta">
@@ -281,12 +282,14 @@ export default function ChecklistTab({ wedding, onSave, isCouple }) {
                       list="checklist-categories"
                       value={item.category}
                       placeholder="Category"
+                      aria-label={`Category for ${item.text || "new task"}`}
                       onChange={(e) => updateTask(item.id, { category: e.target.value })}
                     />
                     <div className="checklist-assignee-group">
                       {ASSIGNEES.map((a) => (
                         <button
                           key={a.key}
+                          aria-pressed={item.assignee === a.key}
                           className={`checklist-assignee-pill ${item.assignee === a.key ? "active" : ""}`}
                           onClick={() => updateTask(item.id, { assignee: a.key })}
                         >
@@ -296,6 +299,7 @@ export default function ChecklistTab({ wedding, onSave, isCouple }) {
                     </div>
                     <select
                       className="checklist-due-select"
+                      aria-label={`When to do ${item.text || "new task"}`}
                       value={isExact ? "exact" : offsetToOptionValue(item.dueOffsetDays)}
                       onChange={(e) => {
                         const value = e.target.value;
@@ -323,6 +327,7 @@ export default function ChecklistTab({ wedding, onSave, isCouple }) {
                       <input
                         type="date"
                         className="checklist-due-date-input"
+                        aria-label={`Due date for ${item.text || "new task"}`}
                         value={dueDateDraft?.id === item.id ? dueDateDraft.value : item.dueDate}
                         onChange={(e) => setDueDateDraft({ id: item.id, value: e.target.value })}
                         onBlur={commitDueDateDraft}

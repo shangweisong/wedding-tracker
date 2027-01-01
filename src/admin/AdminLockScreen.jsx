@@ -14,7 +14,7 @@ export default function AdminLockScreen({
 }) {
   return (
     <div className="pin-screen">
-      <div className="pin-logo">♡ Wedding Day</div>
+      <h1 className="pin-logo">♡ Wedding Day</h1>
       <div className="pin-sub">Guest Attendance Tracker</div>
       {!selectedRole ? (
         <div className="pin-box">

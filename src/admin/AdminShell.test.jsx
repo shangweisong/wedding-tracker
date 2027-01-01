@@ -90,3 +90,27 @@ describe("D-Day guest list", () => {
     }
   });
 });
+
+describe("D-Day counts", () => {
+  it("counts the guests it lists, not everyone invited", () => {
+    open("#dday/guests");
+    for (const name of [/^All/, /^Arrived/, /^Not arrived/, /Gave \(/]) {
+      const filter = tab(name);
+      fireEvent.click(filter);
+      expect(filter.textContent).toContain(`(${document.querySelectorAll(".guest-card").length})`);
+    }
+  });
+});
+
+describe("dialogs", () => {
+  it("keep Tab inside", () => {
+    open();
+    fireEvent.click(tab("Add Guest"));
+    const save = [...document.querySelectorAll(".modal button")].at(-1);
+    save.focus();
+    fireEvent.keyDown(save, { key: "Tab" });
+    expect(document.activeElement).toBe(screen.getByLabelText("Guest Name *"));
+    fireEvent.keyDown(document.activeElement, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(save);
+  });
+});

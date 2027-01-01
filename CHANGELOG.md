@@ -5,6 +5,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2027-01-01] — Design fixes: phones, D-Day counts and screen readers
+
+### Changed
+
+- **D-Day counts only the guests who are coming.** *Arrived*, *Attendance* and the filters used to count everyone invited, so **All (40)** could list 35 guests.
+- **D-Day wording:** the *Pending* filter is now **Not arrived**, and a guest without an angbao shows **No angbao yet**.
+- Numbers on the dashboard use full-height figures, so 161 no longer looks like "I6I".
+
+### Fixed
+
+- **Add Guest and Edit Guest on a phone:** the *Table No.* box no longer runs off the screen.
+- **Wedding page on a phone:** the closing RSVP panel has its side padding back.
+- **RSVP form:** the bar behind *Confirm My RSVP* and the chosen answer match the theme, and a line no longer breaks in the middle of a name.
+- **Garden theme:** event times, the venue and the RSVP thank-you use the theme's font. Checklist and runsheet buttons use the app's font.
+- **Screen readers and keyboard:** RSVP answers say which one is chosen, checklist, runsheet and Wedding Setup controls have names, pages have a main heading, and Tab stays inside an open dialog in the admin.
+
+---
+
 ## [2027-01-01] — Migrations consolidated: 17 files → 10 domain files
 
 ### Changed

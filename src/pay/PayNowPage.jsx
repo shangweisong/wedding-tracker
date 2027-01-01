@@ -4,7 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { buildPayNowPayload, normalizeMobile } from "../paynow.js";
 import { sb, isDemoMode, supabase } from "../lib/supabase.js";
 import { cleanName, cleanAmount, MAX_ANGBAO } from "../lib/validation.js";
-import { coupleName } from "../lib/coupleName.js";
+import CoupleName from "../shared/CoupleName.jsx";
 import { publishedWeddingPath } from "../lib/invite.js";
 import "./PayNowPage.css";
 
@@ -102,7 +102,7 @@ export default function PayNowPage() {
   return (
     <div className="pay-screen">
       <h1 className="pay-logo">
-        {`♡ ${coupleName(wedding, { fallback: "Send a Gift" })}`}
+        <span aria-hidden="true">♡ </span><CoupleName wedding={wedding} fallback="Send a Gift" />
       </h1>
       <div className="pay-sub">PayNow · No app sign-in needed</div>
 

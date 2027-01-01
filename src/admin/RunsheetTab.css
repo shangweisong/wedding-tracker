@@ -55,7 +55,7 @@
 .runsheet-share-btn {
   font-size: 12px; padding: 5px 14px; border-radius: 20px; cursor: pointer;
   border: 1.5px solid var(--gold); background: transparent; color: var(--gold-dark);
-  font-weight: 500; transition: background 0.15s;
+  font-weight: 500; font-family: inherit; transition: background 0.15s;
 }
 .runsheet-share-btn:hover { background: rgba(201,168,76,0.1); }
 

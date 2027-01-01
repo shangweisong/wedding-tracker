@@ -488,6 +488,7 @@ Good to know:
 
 1. Switch to **💒 D-Day** mode in the header
 2. Give helpers the URL — they check guests in as they arrive
+   - The list and its counts cover guests who have confirmed. **Not arrived** shows who you are still waiting for.
    - The **search bar** filters guests by name or table number, and understands lucky-draw numbers: type `#123` to jump straight to a draw number, or a bare `#` to list everyone who has a draw number assigned.
 3. Track angbaos directly on the **Guest List** — checking a guest in pops up a
    "🧧 Angbao received?" prompt, and every guest card carries the received

@@ -104,7 +104,7 @@ export default function PhotowallSection({ slug }) {
   return (
     <section className="wp-section">
       <div className="wp-section-eyebrow">{t("wedding.photowall.eyebrow")}</div>
-      <div className="wp-section-title">{t("wedding.photowall.title")}</div>
+      <h2 className="wp-section-title">{t("wedding.photowall.title")}</h2>
 
       {visible === null ? null : visible.length > 0 ? (
         <div className="wp-gallery-grid" style={{ columnCount: 3, marginTop: 20 }}>

@@ -167,7 +167,7 @@
 .wp-cta .wp-section-eyebrow { color: var(--gold-light); }
 .wp-cta-title {
   font-family: 'Cormorant Garamond', serif; font-size: clamp(30px, 5.5vw, 44px);
-  color: white; margin-bottom: 12px;
+  color: white; margin-bottom: 12px; font-weight: 400; text-wrap: balance;
 }
 .wp-cta-deadline { font-size: 14px; color: rgba(255,255,255,0.65); margin-bottom: 28px; }
 .wp-cta-btn {
@@ -206,8 +206,9 @@
   .wp-hero { padding: 80px 20px 60px; }
   .wp-content { padding: 0 16px 60px; }
   .wp-section { padding: 48px 0; }
+  .wp-cta { padding: 48px 24px; }
   .wp-rsvp-btn { padding: 14px 32px; }
-  .wp-cta-btn { padding: 16px 40px; }
+  .wp-cta-btn { padding: 16px 24px; }
 }
 @media (max-width: 380px) {
   .wp-rsvp-btn { padding: 13px 24px; font-size: 13px; }
@@ -229,7 +230,7 @@
 [data-theme="garden"] .wp-section-title,
 [data-theme="garden"] .wp-cta-title,
 [data-theme="garden"] .wp-qa-a,
-[data-theme="garden"] .wp-event-value {
+[data-theme="garden"] .wp-tl-value {
   font-family: 'Libre Baskerville', serif;
 }
 [data-theme="garden"] .wp-section   { border-bottom-color: rgba(107,158,78,0.2); }
