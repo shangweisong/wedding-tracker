@@ -55,7 +55,7 @@ describe("meal choice", () => {
 
 describe("guest details", () => {
   it("leaves email, dietary notes, relationship, and additional-guest count out of the preview row but keeps them under Edit", () => {
-    render(
+    const { container } = render(
       <RsvpTab
         guests={[
           guest("a", "Amy", {
@@ -70,7 +70,7 @@ describe("guest details", () => {
       />
     );
     expect(screen.getByText("bride side")).toBeTruthy();
-    expect(screen.queryByText(/No nuts/)).toBeNull();
+    expect(container.querySelector(".rsvp-list").textContent).not.toContain("No nuts");
     expect(screen.queryByText(/friend \(uni\)/i)).toBeNull();
     expect(screen.queryByText(/\+1 guest/)).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]);
@@ -82,7 +82,7 @@ describe("guest details", () => {
   it("keeps per-event dietary notes editable under Edit but out of the row", () => {
     const onSetEventResponse = vi.fn();
     const amy = guest("a", "Amy", { dietary_notes: "No nuts" });
-    render(
+    const { container } = render(
       <RsvpTab
         guests={[amy]}
         enableSmartRsvp
@@ -91,12 +91,33 @@ describe("guest details", () => {
         onSetEventResponse={onSetEventResponse}
       />
     );
-    expect(screen.queryByText(/No nuts/)).toBeNull();
+    expect(container.querySelector(".rsvp-list").textContent).not.toContain("No nuts");
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     const notes = screen.getByLabelText("Lunch dietary notes");
     expect(notes.value).toBe("No nuts");
     fireEvent.blur(notes, { target: { value: "Halal" } });
     expect(onSetEventResponse).toHaveBeenCalledWith(amy, "lunch", { dietary_notes: "Halal" });
+  });
+});
+
+describe("dietary restrictions", () => {
+  const section = () => screen.queryByRole("button", { name: /Dietary restrictions/ });
+
+  it("lists only guests who stated one", () => {
+    render(<RsvpTab guests={[
+      guest("a", "Amy", { dietary_notes: "No nuts" }),
+      guest("b", "Ben", { dietary_notes: "NIL" }),
+      guest("c", "Cat", { dietary_notes: "Halal", rsvp_status: "pending" }),
+    ]} />);
+    expect(section().textContent).toContain("2 guests");
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["AmyNo nuts", "Cat (not confirmed)Halal"]);
+    fireEvent.click(section());
+    expect(screen.queryAllByRole("listitem")).toEqual([]);
+  });
+
+  it("is hidden when nobody stated one", () => {
+    render(<RsvpTab guests={[guest("b", "Ben", { dietary_notes: "N/A" })]} />);
+    expect(section()).toBeNull();
   });
 });
 
