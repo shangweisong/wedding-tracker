@@ -118,6 +118,7 @@ npm run dev
 Open `http://localhost:5173` for the admin. Open `http://localhost:5173/rsvp` to see the RSVP form.
 
 The database is one script to paste into Supabase: [`supabase/setup.sql`](supabase/setup.sql).
+To set up a live site, `npm run setup` does the database, the Vercel environment variables and the email secrets in one go.
 
 For the full setup — database, accounts, email automation, Vercel deployment, and CSV import — see the **[User Guide](docs/USER_GUIDE.md)**.
 

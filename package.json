@@ -9,6 +9,7 @@
     "lint": "eslint . --max-warnings 0",
     "preview": "vite preview",
     "test": "vitest run",
+    "setup": "bash scripts/setup.sh",
     "setup-sql": "node scripts/build-setup-sql.mjs"
   },
   "dependencies": {

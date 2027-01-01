@@ -5,6 +5,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2027-01-01] — Easier first-time setup
+
+### Added
+
+- **`npm run setup`** sets up a new site in one command: the database, the Vercel environment variables (including the `VITE_` ones) and the Supabase Vault secrets for email. It asks before changing anything, says what is left at the end, and can be run again. `npm run setup -- --dry-run` changes nothing.
+- **Setup incomplete panel** on the couple's dashboard. It says when the database tables are missing, the app can't reach Supabase, the bridal team has no account or the wedding date isn't set, with a link to the fix. The bridal team check requires the new `0017_setup_checklist` migration; without it, that step isn't shown.
+
+### Changed
+
+- **User Guide** setup now runs Supabase, settings, Vercel, email, finish up. Running locally and updating an existing database are appendices, and Resend is folded under Gmail.
+- `setup-vercel-env.sh` skips values that are still the samples from `.env.example`, uses Gmail when `EMAIL_PROVIDER` isn't set (as the app does), and exits with an error if a variable couldn't be sent.
+
+### Fixed
+
+- **`setup-vault-secrets.sh` never worked through the Supabase CLI**: it called a command the CLI doesn't have, and always fell back to printing SQL. It now works with versions 2 and 3, always targets the project in your `.env`, and can be run again to change a secret.
+
+---
+
 ## [2027-01-01] — Demo mode keeps your changes
 
 ### Fixed
