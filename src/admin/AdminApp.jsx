@@ -512,10 +512,10 @@ export default function WeddingTracker() {
           {role !== "helper" && (
             <div className="mode-toggle">
               <button className={`mode-btn ${mode === "planning" ? "active" : ""}`} onClick={() => switchMode("planning")}>
-                <span className="mode-emoji">📋 </span>Planning
+                Planning
               </button>
               <button className={`mode-btn ${mode === "dday" ? "active" : ""}`} onClick={() => switchMode("dday")}>
-                <span className="mode-emoji">💒 </span>D-Day
+                D-Day
               </button>
             </div>
           )}

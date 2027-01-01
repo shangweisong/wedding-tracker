@@ -1,7 +1,7 @@
 .seat-tab { display: flex; flex-direction: column; gap: 20px; }
 .seat-toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
 
-.seat-section-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--brown); opacity: 0.8; margin-bottom: 10px; }
+.seat-section-title { font-size: 13px; font-weight: 600; color: var(--brown); opacity: 0.8; margin-bottom: 10px; }
 .seat-unassigned-list { display: flex; flex-direction: column; gap: 6px; }
 .seat-unassigned-row { background: white; border-radius: 8px; padding: 12px 16px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 12px; border-left: 3px solid var(--gold); }
 .seat-ua-name { flex: 1; font-size: 14px; font-weight: 500; color: var(--charcoal); }
@@ -17,8 +17,8 @@
 .seat-table-name { font-size: 15px; font-weight: 600; color: var(--charcoal); }
 .seat-table-label { font-size: 12px; color: var(--brown); opacity: 0.8; margin-top: 2px; }
 .seat-card-actions { display: flex; gap: 2px; flex-shrink: 0; }
-.seat-icon-btn { width: 36px; height: 36px; border: none; background: transparent; cursor: pointer; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 15px; opacity: 0.78; transition: all 0.15s; }
-.seat-icon-btn:hover { background: var(--warm-white); opacity: 1; }
+.seat-icon-btn { width: 36px; height: 36px; border: none; background: transparent; cursor: pointer; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--brown); transition: all 0.15s; }
+.seat-icon-btn:hover { background: var(--warm-white); color: var(--charcoal); }
 
 .seat-capacity-bar { height: 4px; background: rgba(201,168,76,0.15); margin: 0 16px; border-radius: 2px; overflow: hidden; }
 .seat-capacity-fill { height: 100%; border-radius: 2px; transition: width 0.3s; }

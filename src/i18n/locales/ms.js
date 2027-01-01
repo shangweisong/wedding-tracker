@@ -15,7 +15,7 @@ export default {
   "wedding.previewBanner": "Pratonton — halaman ini belum diterbitkan. Hanya anda boleh melihat pautan ini.",
   "wedding.inviteTag": "✦ {couple} menjemput anda ✦",
   "wedding.inviteTagFallback": "— — — Anda dijemput dengan penuh hormat — — —",
-  "wedding.rsvpNow": "Sahkan Kehadiran Sekarang",
+  "wedding.rsvpNow": "Sahkan kehadiran sekarang",
   "wedding.loading": "Memuatkan halaman majlis perkahwinan",
   "wedding.rsvpHint": "Gunakan pautan peribadi dalam jemputan anda untuk pengalaman yang lebih pantas",
 
@@ -25,13 +25,13 @@ export default {
   "wedding.countdown.ago_one": "{n} hari lalu",
   "wedding.countdown.ago_other": "{n} hari lalu",
 
-  "wedding.story.eyebrow": "Kisah Kami",
+  "wedding.story.eyebrow": "Kisah kami",
   "wedding.story.title": "Bagaimana ia bermula",
   "wedding.funfacts.eyebrow": "Fakta Menarik",
   "wedding.funfacts.title": "Sedikit tentang kami",
   "wedding.bigday.eyebrow": "Hari Istimewa",
   "wedding.bigday.title": "Butiran acara",
-  "wedding.gettingthere.eyebrow": "Cara ke Sana",
+  "wedding.gettingthere.eyebrow": "Cara ke sana",
   "wedding.gettingthere.title": "Rancang perjalanan anda",
   "wedding.join.eyebrow": "Sertai Kami",
   "wedding.join.title": "Harap dapat berjumpa anda di sana!",
@@ -46,7 +46,6 @@ export default {
   "wedding.dressCodeLabel": "Kod pakaian:",
   "wedding.openMaps": "Buka dalam Google Maps ↗",
   "wedding.rsvpBy": "Sila sahkan kehadiran sebelum {date}",
-  "wedding.ctaWaiting": "{couple} menantikan pengesahan anda →",
 
   // Guest photowall (#138)
   "wedding.photowall.eyebrow": "Dinding Foto",

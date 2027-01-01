@@ -40,7 +40,7 @@ body {
   outline: 2px solid var(--gold-dark) !important; outline-offset: 2px;
 }
 :where(input, select, textarea):focus-visible { outline-offset: -1px; }
-:where(.header, .view-tabs, .pin-screen, .pay-screen, .wp-hero, .wp-cta) :where(a, button, input):focus-visible {
+:where(.header, .view-tabs, .pin-screen) :where(a, button, input):focus-visible {
   outline-color: var(--gold-light) !important;
 }
 

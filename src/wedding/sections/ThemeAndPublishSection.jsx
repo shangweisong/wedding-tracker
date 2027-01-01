@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { Sparkle } from "@phosphor-icons/react";
 import { supabase, isDemoMode } from "../../lib/supabase.js";
 import { isCompleteThemeTokens } from "../../lib/themeTokens.js";
 
@@ -17,9 +18,9 @@ function fileToBase64(file) {
 }
 
 const PRESET_THEMES = [
-  { id: "minimal", name: "Minimal",     sub: "Dark gold",     swatch: "linear-gradient(135deg,#2c2416 0%,#1a1008 60%,#3a2a10 100%)" },
-  { id: "garden",  name: "Garden",      sub: "Forest & sage", swatch: "linear-gradient(135deg,#1b3d13 0%,#0f2208 60%,#2a4a1c 100%)" },
-  { id: "chinese", name: "Traditional", sub: "Red & gold",    swatch: "linear-gradient(135deg,#7a0a0a 0%,#5c0000 60%,#8b1515 100%)" },
+  { id: "minimal", name: "Minimal",     sub: "Large type",    swatch: "linear-gradient(135deg,#fbfaf7 60%,#1d1a14 60%)" },
+  { id: "garden",  name: "Garden",      sub: "Forest & sage", swatch: "linear-gradient(135deg,#f1f7ed 60%,#3d6b2a 60%)" },
+  { id: "chinese", name: "Traditional", sub: "Red & gold",    swatch: "linear-gradient(135deg,#8f0d12 60%,#e9c766 60%)" },
 ];
 
 export function ThemeSection({ pageTheme, onPageThemeChange, themeTokens, onThemeTokensChange, showToast }) {
@@ -78,7 +79,7 @@ export function ThemeSection({ pageTheme, onPageThemeChange, themeTokens, onThem
     <div className="wpt-card">
       <div className="wpt-card-title">Page Theme</div>
       <div className="wpt-card-sub">
-        Applies to your public wedding page and the RSVP form. The rest of the app is unaffected.
+        Applies to your wedding page, RSVP form, PayNow page and shared runsheet.
       </div>
       <div className="wpt-theme-grid">
         {PRESET_THEMES.map((t) => (
@@ -125,7 +126,7 @@ export function ThemeSection({ pageTheme, onPageThemeChange, themeTokens, onThem
           disabled={generatingTheme}
           onClick={() => themeFileInputRef.current?.click()}
         >
-          {generatingTheme ? "Generating…" : "✨ Generate theme from an image"}
+          {generatingTheme ? "Generating…" : <><Sparkle aria-hidden="true" /> Generate theme from an image</>}
         </button>
         <div style={{ fontSize: 12, color: "var(--brown)", opacity: 0.8, lineHeight: 1.4, marginTop: 6 }}>
           Upload a photo (your flowers, invite, venue…) and AI derives a matching color palette.

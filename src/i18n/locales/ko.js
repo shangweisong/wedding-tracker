@@ -46,7 +46,6 @@ export default {
   "wedding.dressCodeLabel": "드레스 코드:",
   "wedding.openMaps": "Google 지도에서 열기 ↗",
   "wedding.rsvpBy": "{date}까지 회신해 주세요",
-  "wedding.ctaWaiting": "{couple}가 당신의 회신을 기다리고 있습니다 →",
 
   // Guest photowall (#138)
   "wedding.photowall.eyebrow": "포토월",

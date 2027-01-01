@@ -432,14 +432,15 @@ guests you picked — not their plus-ones, which have to be re-added by hand.
    - Attending guests can bring up to **6 additional guests**, and colleagues none, unless you change the limit for a group under **Wedding Setup → Additional guests**. Lowering a limit leaves replies you already have alone, but a guest who submits again keeps only as many as the new limit. Each additional guest becomes its own guest entry (seatable and checkable-in independently). In the **RSVP tab** these appear as rows labelled *"↳ additional guest of …"*; the confirmed **headcount** stat counts every body, while the confirmed/pending counts track invitations.
    - The public **Wedding page** and **RSVP form** offer a language selector (top-right) covering **English, 繁體中文 (Traditional Chinese), 简体中文 (Simplified Chinese), Bahasa Melayu, 日本語, and 한국어**. With more than three languages the toggle becomes a dropdown; the app's own labels are translated automatically, the guest's choice is remembered per browser, and the initial language is sniffed from the browser. The admin dashboard and emails stay in English.
    - To translate **your own text**, open **Wedding Setup → Wedding Page → Translations** and pick the target language: fill each field (or click **Auto-translate from English** to draft them, then edit). Blank fields fall back to English per-field on the public page. Auto-translate prefers **DeepL** for more natural output (set the server-only `DEEPL_API_KEY`; use `DEEPL_API_URL` for a Pro key) and falls back to **MyMemory** for languages DeepL doesn't cover (e.g. Malay) or when no DeepL key is set; the optional `MYMEMORY_EMAIL` raises MyMemory's daily limit.
+   - Pick a **Page Theme** under **Wedding Page**. It sets the look of the wedding page, RSVP form, PayNow page and shared runsheet: **Garden** frames your names with leaves, **Traditional** has a large 囍 on red, and **Minimal** sets your names in very large type. A **Hero Photo** gets its own space beside or above your names; use the focus position to choose which part stays in view
    - Optional: under **Wedding Page**, add **section photo galleries** — photo bands inserted between the public page's sections (after the hero, Our Story, Fun Q&A, event details, or directions). Enable a slot, choose its column count (1–4), and paste the photo URLs (up to 12 per slot); they render as a masonry layout so tall and wide photos aren't cropped. (Schema support ships in `0003_weddings_page.sql`.)
    - Optional: **Guest photowall** (Wedding Setup) adds a section to the wedding page where guests upload their own photos — each upload needs the **Photowall PIN** you set (required; share it on the invitation, or only on a sign at the venue so the wall starts on the day). Photos are downscaled and stripped of location metadata in the guest's browser, appear on the wall immediately, and you can hide or delete any of them from the **📸 Photowall tab** (searchable by uploader name). Requires the `0009_photowall` migration and a photo storage provider (`PHOTO_STORAGE_PROVIDER` — see §2); files are stored in Cloudflare R2 or Vercel Blob, not Supabase. Optionally set `PHOTO_ORIGINALS_PROVIDER=r2` (see §2) to also archive each guest's **untouched original** to a private R2 bucket for after the wedding — note originals keep their location metadata (only the wall copy is stripped), which is why that bucket must stay private.
 2. Import your guest list via CSV (or add guests one by one)
 3. Share the RSVP link with your guests — a few ways, all in the **RSVP tab**:
-   - Paste `https://your-app.vercel.app/rsvp` in your wedding group chat, or click the toolbar **▦ RSVP QR** button to show that same generic link as a QR code (with a PNG download) for a slide or a sign
-   - Under **More**, each guest row has a **🔗 Link** button that copies their *personalised* pre-filled RSVP link, and a **▦ QR** button that shows it as a QR code
-   - Sending physical invitations? Click **🖨️ Print QR sheet** for a printable grid with one personalised QR card per guest (their name with **RSVP here**), plus a **Wedding Site** card for invites without a name (it opens the RSVP form instead until you save a wedding page URL) — cut them out and slip one into each envelope
-   - Inviting guests by chat? Make a picture to send with **💌 General invite** or **💌 Invite** — see [Sending digital invites](#sending-digital-invites) below
+   - Paste `https://your-app.vercel.app/rsvp` in your wedding group chat, or click the toolbar **RSVP QR** button to show that same generic link as a QR code (with a PNG download) for a slide or a sign
+   - Under **More**, each guest row has a **Link** button that copies their *personalised* pre-filled RSVP link, and a **QR** button that shows it as a QR code
+   - Sending physical invitations? Click **Print QR sheet** for a printable grid with one personalised QR card per guest (their name with **RSVP here**), plus a **Wedding Site** card for invites without a name (it opens the RSVP form instead until you save a wedding page URL) — cut them out and slip one into each envelope
+   - Inviting guests by chat? Make a picture to send with **General invite** or **Invite** — see [Sending digital invites](#sending-digital-invites) below
 4. Guests fill in the RSVP form — responses appear in the **RSVP tab** in real time
    - Optional: **Close RSVP after the deadline** (Wedding Page, right under **RSVP Deadline** — it only appears once a deadline is set). Off by default, in which case the deadline is only a printed suggestion and guests can keep changing their answer after you've arranged seating. Switch it on and, from the day *after* the deadline, guests see a notice asking them to contact you instead of the form, and the database itself refuses every RSVP submission — including open-RSVP self-registrations. The deadline day itself is inclusive, so guests get all of it. **Wedding Timezone** (just below) decides when that day ends. Confirmation and reminder emails drop their *Update RSVP* button while the lock is active rather than linking to a form that will refuse. You can still add and edit any guest's response yourself from the **RSVP tab** — the lock only applies to guests.
 5. Once RSVPs are in, open the **Seating Plan tab** to assign confirmed guests to tables
@@ -449,7 +450,7 @@ guests you picked — not their plus-ones, which have to be re-added by hand.
 
 Digital invites are portrait PNG pictures with your names, wedding date, meal time and venue, ready to send over WhatsApp or any other chat app.
 
-| | **💌 General invite** | **💌 Invite** |
+| | **General invite** | **Invite** |
 |---|---|---|
 | Where | RSVP tab, above the guest list | RSVP tab, on the guest's row |
 | Greeting | "Dear family and friends," | "Dear *guest's name*," |
@@ -461,7 +462,7 @@ Digital invites are portrait PNG pictures with your names, wedding date, meal ti
 
 1. In the **Wedding Page** tab, save your page URL and publish the page. An invite can't be made without the URL and both of your names; an unpublished page, or a missing date or venue, only shows a warning.
 2. Open the app at the address your guests will use, not `localhost` or a Vercel preview link. The QR codes use whichever address you have open.
-3. In the **RSVP** tab, click **💌 General invite** or a guest's **💌 Invite**, pick a **Language** and **Font**, and check the preview. On a slow connection a Chinese font can take a few seconds; the download is ready once it has loaded.
+3. In the **RSVP** tab, click **General invite** or a guest's **Invite**, pick a **Language** and **Font**, and check the preview. On a slow connection a Chinese font can take a few seconds; the download is ready once it has loaded.
 4. Click **Download PNG**, or **Share** on devices that support it.
 
 | Font | Look |
@@ -480,7 +481,7 @@ Good to know:
 - **Send a guest's invite only to that guest.** Anyone who scans their **RSVP here** code can see and change their RSVP.
 - **Venue in English.** If you have translated your venue or address, invites in other languages use the translation. Tick **Show venue and address in English** to use the English version instead, for example so guests can paste it into a map. A bilingual invite then shows the venue once.
 - The meal time comes from **Meal time** in Wedding Setup and is left out if that isn't set. Other event times are left out on purpose: with per-event RSVP they could reveal events a guest isn't invited to.
-- Additional guests are covered by the main guest's invite, so their rows have no **💌 Invite** button.
+- Additional guests are covered by the main guest's invite, so their rows have no **Invite** button.
 - Invites are made one at a time, and the app doesn't send them for you.
 - To keep the photowall PIN for a sign at the venue, make your invites before you turn the photowall on.
 - If you change your names, date, meal time, venue, page URL or a PIN, make the invites again. Pictures you've already sent don't update.
@@ -552,7 +553,7 @@ See [`SECURITY.md`](../SECURITY.md) for the full threat model.
 | RSVP form says "name not found" | Check that the database setup in [step 1a](#1a-database) has been run. Or, if your guest list isn't final, enable **Open RSVP** (requires the `0008_open_rsvp` migration) so guests can self-register with the PIN. |
 | Open RSVP says the PIN is wrong / form is locked | PINs are checked server-side; after 20 wrong attempts in 15 minutes the form locks for everyone until attempts age out — wait a few minutes and re-share the exact PIN from Wedding Setup. |
 | Digital invite shows a message instead of a preview | Both of your names and a wedding page URL must be saved. Add the names in **Wedding Setup** and save the URL in the **Wedding Page** tab. |
-| No **💌 Invite** button on a guest's row | Additional guests don't have one, because the main guest's invite covers them. It's also hidden for the helper account, which can't see personalised RSVP links. |
+| No **Invite** button on a guest's row | Additional guests don't have one, because the main guest's invite covers them. It's also hidden for the helper account, which can't see personalised RSVP links. |
 | An invite's QR code opens the wrong site or doesn't load | It was made while the app was open on `localhost` or a preview link. Open your live URL and make the invite again. |
 | Not syncing across devices | Use the live Vercel URL, not `localhost`. Check env vars are set in Vercel. Devices poll every 5 seconds; the **Refresh** button (in the **⋯** menu on a phone) forces an immediate sync. |
 | Supabase project paused | Free tier pauses after ~1 week idle — restore in the dashboard. Open the app the day before the wedding. |

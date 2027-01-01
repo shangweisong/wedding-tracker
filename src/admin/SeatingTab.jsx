@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { ArrowCounterClockwise, DownloadSimple, Lock, LockOpen, PencilSimple, Printer, Sparkle, Trash } from "@phosphor-icons/react";
 import {
   DndContext,
   DragOverlay,
@@ -147,14 +148,15 @@ function TableCard({ table, seated, onToggleLock, onEdit, onDelete, onRemoveGues
             className="seat-icon-btn"
             onClick={() => onToggleLock(table)}
             title={table.is_locked ? "Unlock table" : "Lock table"}
+            aria-label={`${table.is_locked ? "Unlock" : "Lock"} table ${table.table_number}`}
           >
-            {table.is_locked ? "🔒" : "🔓"}
+            {table.is_locked ? <Lock /> : <LockOpen />}
           </button>
-          <button className="seat-icon-btn" onClick={() => onEdit(table)} title="Edit table">
-            ✏️
+          <button className="seat-icon-btn" onClick={() => onEdit(table)} title="Edit table" aria-label={`Edit table ${table.table_number}`}>
+            <PencilSimple />
           </button>
-          <button className="seat-icon-btn" onClick={() => onDelete(table)} title="Delete table">
-            🗑
+          <button className="seat-icon-btn" onClick={() => onDelete(table)} title="Delete table" aria-label={`Delete table ${table.table_number}`}>
+            <Trash />
           </button>
         </div>
       </div>
@@ -478,20 +480,20 @@ export default function SeatingTab({ guests, onUpdate, onResetSeating, showToast
               + Add Multiple
             </button>
             <button className="btn btn-outline" onClick={generateSuggestion}>
-              ✨ Generate Draft Seating
+              <Sparkle aria-hidden="true" /> Generate Draft Seating
             </button>
             <button className="btn btn-outline" onClick={exportCSV}>
-              ⬇ Export CSV
+              <DownloadSimple aria-hidden="true" /> Export CSV
             </button>
             <button className="btn btn-outline" onClick={() => window.print()}>
-              🖨 Print
+              <Printer aria-hidden="true" /> Print
             </button>
             <button
               className="btn btn-outline"
               style={{ color: "#c0392b", borderColor: "rgba(192,57,43,0.3)", marginLeft: "auto" }}
               onClick={() => setResetConfirm(true)}
             >
-              ↺ Reset Seating
+              <ArrowCounterClockwise aria-hidden="true" /> Reset Seating
             </button>
           </div>
 

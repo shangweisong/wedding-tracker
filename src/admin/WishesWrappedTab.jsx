@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
+import { ArrowCounterClockwise, BookOpen, DeviceMobile, DiceFive, Monitor, Sparkle } from '@phosphor-icons/react';
 import {
   computeWrapped,
   AWARD_DEFS,
@@ -12,18 +13,18 @@ import './WishesWrappedTab.css';
 
 // Slide definitions — check(data, extra) returns true when the slide has applicable data
 const SLIDE_TOGGLES = [
-  { key: 'participation', label: '📊 Participation',   check: () => true },
-  { key: 'silence',       label: '🤐 Hall of Silence', check: (d) => (d.silentGuests?.length ?? 0) > 0 },
-  { key: 'numbers',       label: '🔢 By the Numbers',  check: () => true },
-  { key: 'sides',         label: '💐 Bride vs Groom',  check: (d) => d.sides?.bride?.total > 0 && d.sides?.groom?.total > 0 },
-  { key: 'crew',          label: '👥 Chattiest Crew',  check: (d) => (d.crewStats?.length ?? 0) >= 2 },
-  { key: 'clusters',      label: '🎭 Personalities',   check: (d) => d.totalWishes >= 3 },
-  { key: 'words',         label: '☁️ Word Cloud',       check: (d) => (d.topWords?.length ?? 0) >= 3 },
-  { key: 'emoji',         label: '😄 Emoji Report',    check: (d) => (d.totalEmojis ?? 0) > 0 },
-  { key: 'aiSummary',     label: '✨ AI Vibe Summary', check: (_d, ai) => !!ai?.headline },
-  { key: 'spotlight',     label: '⭐ Pinned Spotlight', check: (d) => (d.pinnedWishes?.length ?? 0) > 0 },
-  { key: 'awards',        label: '🏆 Award Slides',    check: (d) => Object.keys(d.awards).length > 0 },
-  { key: 'wall',          label: '💌 Wall of Wishes',  check: (d) => (d.allWishes?.length ?? 0) >= 2 },
+  { key: 'participation', label: 'Participation',   check: () => true },
+  { key: 'silence',       label: 'Hall of Silence', check: (d) => (d.silentGuests?.length ?? 0) > 0 },
+  { key: 'numbers',       label: 'By the Numbers',  check: () => true },
+  { key: 'sides',         label: 'Bride vs Groom',  check: (d) => d.sides?.bride?.total > 0 && d.sides?.groom?.total > 0 },
+  { key: 'crew',          label: 'Chattiest Crew',  check: (d) => (d.crewStats?.length ?? 0) >= 2 },
+  { key: 'clusters',      label: 'Personalities',   check: (d) => d.totalWishes >= 3 },
+  { key: 'words',         label: 'Word Cloud',       check: (d) => (d.topWords?.length ?? 0) >= 3 },
+  { key: 'emoji',         label: 'Emoji Report',    check: (d) => (d.totalEmojis ?? 0) > 0 },
+  { key: 'aiSummary',     label: 'AI Vibe Summary', check: (_d, ai) => !!ai?.headline },
+  { key: 'spotlight',     label: 'Pinned Spotlight', check: (d) => (d.pinnedWishes?.length ?? 0) > 0 },
+  { key: 'awards',        label: 'Award Slides',    check: (d) => Object.keys(d.awards).length > 0 },
+  { key: 'wall',          label: 'Wall of Wishes',  check: (d) => (d.allWishes?.length ?? 0) >= 2 },
 ];
 
 const SPEED_OPTIONS = [
@@ -268,7 +269,7 @@ export default function WishesWrappedTab({ guests, wedding }) {
       {/* Header */}
       <div className="wwt-header">
         <div>
-          <h2 className="wwt-title">✨ Wedding Wishes Wrapped</h2>
+          <h2 className="wwt-title">Wedding Wishes Wrapped</h2>
           <p className="wwt-subtitle">
             {rawWishers.length} guest{rawWishers.length !== 1 ? 's' : ''} left well wishes
             {excludedGuestIds.size > 0 && ` · ${excludedGuestIds.size} hidden`}
@@ -277,7 +278,7 @@ export default function WishesWrappedTab({ guests, wedding }) {
         </div>
         <div className="wwt-actions">
           <button className="btn btn-outline" onClick={generate}>
-            {generated ? '↺ Re-roll & Reset' : '✨ Generate Wrapped'}
+            {generated ? <><ArrowCounterClockwise aria-hidden="true" /> Re-roll & Reset</> : <><Sparkle aria-hidden="true" /> Generate Wrapped</>}
           </button>
           {wrappedData && (
             // Links, not window.open: blockers can stop a tab opened by script without a word.
@@ -309,7 +310,7 @@ export default function WishesWrappedTab({ guests, wedding }) {
       {/* Pre-generate placeholder */}
       {!wrappedData ? (
         <div className="wwt-placeholder">
-          <div style={{ fontSize: '40px', marginBottom: '14px' }}>✨</div>
+          <div style={{ fontSize: '40px', marginBottom: '14px' }}><Sparkle aria-hidden="true" /></div>
           <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '20px', marginBottom: '8px' }}>
             Ready to generate your Wrapped
           </div>
@@ -325,9 +326,9 @@ export default function WishesWrappedTab({ guests, wedding }) {
               <div className="wwt-row">
                 <span className="wwt-label">Theme</span>
                 {[
-                  { key: 'elegant',  label: '🌙 Elegant',        desc: 'Dark gold · timeless' },
-                  { key: 'vibrant',  label: '🎨 Vibrant',        desc: 'Bold gradients · Spotify-style' },
-                  { key: 'midnight', label: '🌸 Midnight Bloom', desc: 'Cold navy · blush rose' },
+                  { key: 'elegant',  label: 'Elegant',        desc: 'Dark gold · timeless' },
+                  { key: 'vibrant',  label: 'Vibrant',        desc: 'Bold gradients · Spotify-style' },
+                  { key: 'midnight', label: 'Midnight Bloom', desc: 'Cold navy · blush rose' },
                 ].map(({ key, label, desc }) => (
                   <button
                     key={key}
@@ -433,13 +434,13 @@ export default function WishesWrappedTab({ guests, wedding }) {
               <div className="wwt-row" style={{ gap: '6px' }}>
                 <span className="wwt-label">Export</span>
                 <button className="wwt-mini-btn" disabled={!!exporting} onClick={() => handleDownloadPng('story')}>
-                  {exporting === 'story' ? 'Drawing…' : '📱 Story PNG (9:16)'}
+                  {exporting === 'story' ? 'Drawing…' : <><DeviceMobile aria-hidden="true" /> Story PNG (9:16)</>}
                 </button>
                 <button className="wwt-mini-btn" disabled={!!exporting} onClick={() => handleDownloadPng('slide')}>
-                  {exporting === 'slide' ? 'Drawing…' : '🖥️ Slide PNG (16:9)'}
+                  {exporting === 'slide' ? 'Drawing…' : <><Monitor aria-hidden="true" /> Slide PNG (16:9)</>}
                 </button>
                 <a className="wwt-mini-btn" href="/wishes-keepsake" target="_blank" rel="noopener noreferrer" onClick={() => writeSession(wrappedData)}>
-                  📖 Keepsake PDF
+                  <BookOpen aria-hidden="true" /> Keepsake PDF
                 </a>
               </div>
             </div>
@@ -448,13 +449,13 @@ export default function WishesWrappedTab({ guests, wedding }) {
           {/* Optional AI Vibe Summary (#121) */}
           <div className="wwt-card">
             <div className="wwt-card-head">
-              <span className="wwt-label">✨ AI Couple Vibe Summary (optional · generated once, saved in session)</span>
+              <span className="wwt-label">AI Couple Vibe Summary (optional · generated once, saved in session)</span>
               <div className="wwt-row" style={{ gap: '6px' }}>
                 {aiSummary && (
                   <button className="wwt-mini-btn danger" onClick={() => setAiSummary(null)}>Clear</button>
                 )}
                 <button className="wwt-mini-btn active" disabled={aiLoading || wrappedData.totalWishes === 0} onClick={generateAiSummary}>
-                  {aiLoading ? 'Generating…' : aiSummary ? '↺ Regenerate AI Vibe' : '✨ Generate AI Vibe'}
+                  {aiLoading ? 'Generating…' : aiSummary ? <><ArrowCounterClockwise aria-hidden="true" /> Regenerate AI Vibe</> : <><Sparkle aria-hidden="true" /> Generate AI Vibe</>}
                 </button>
               </div>
             </div>
@@ -480,7 +481,7 @@ export default function WishesWrappedTab({ guests, wedding }) {
           {Object.keys(wrappedData.awards).length > 0 && (
             <div className="wwt-card">
               <div className="wwt-card-head">
-                <span className="wwt-label">🏆 Award Winners Preview (click any card to include/exclude)</span>
+                <span className="wwt-label">Award Winners Preview (click any card to include/exclude)</span>
               </div>
               <div className="wwt-awards-grid">
                 {AWARD_DEFS.map(({ key, icon, title }) => {
@@ -517,7 +518,7 @@ export default function WishesWrappedTab({ guests, wedding }) {
           {wrappedData.eligibleSilentGuests.length > 0 && (
             <div className="wwt-card">
               <div className="wwt-card-head">
-                <span className="wwt-label">🤐 Hall of Silence Preview (family excluded automatically)</span>
+                <span className="wwt-label">Hall of Silence Preview (family excluded automatically)</span>
                 <div className="wwt-row" style={{ gap: '8px' }}>
                   {addableSilent.length > 0 && (
                     <select
@@ -532,7 +533,7 @@ export default function WishesWrappedTab({ guests, wedding }) {
                       ))}
                     </select>
                   )}
-                  <button className="wwt-mini-btn" onClick={rerollSilence}>🎲 Re-roll</button>
+                  <button className="wwt-mini-btn" onClick={rerollSilence}><DiceFive aria-hidden="true" /> Re-roll</button>
                 </div>
               </div>
               {wrappedData.silentGuests.length === 0 ? (
@@ -556,7 +557,7 @@ export default function WishesWrappedTab({ guests, wedding }) {
           {(wrappedData.topWords.length > 0 || excludedWords.size > 0) && (
             <div className="wwt-card">
               <div className="wwt-card-head">
-                <span className="wwt-label">☁️ Top Words (click a word to hide it from the cloud)</span>
+                <span className="wwt-label">Top Words (click a word to hide it from the cloud)</span>
               </div>
               <div className="wwt-row" style={{ gap: '8px' }}>
                 {wrappedData.topWords.slice(0, 18).map(({ word, count }) => (

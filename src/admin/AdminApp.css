@@ -20,7 +20,7 @@
   color: var(--gold-light);
   letter-spacing: 0.05em;
 }
-.header-subtitle { font-size: 12px; color: rgba(255,255,255,0.65); letter-spacing: 0.15em; text-transform: uppercase; }
+.header-subtitle { font-size: 13px; color: rgba(255,255,255,0.65); }
 .header-stats { display: flex; gap: 24px; align-items: center; }
 .stat-pill {
   display: flex; flex-direction: column; align-items: center;
@@ -30,16 +30,14 @@
   border-radius: 8px;
 }
 .stat-pill .num { font-size: 20px; font-weight: 500; color: var(--gold-light); font-family: 'Cormorant Garamond', serif; }
-.stat-pill .lbl { font-size: 12px; color: rgba(255,255,255,0.65); text-transform: uppercase; letter-spacing: 0.1em; }
+.stat-pill .lbl { font-size: 13px; color: rgba(255,255,255,0.65); }
 .demo-badge {
   background: rgba(192,57,43,0.2);
   border: 1px solid rgba(192,57,43,0.4);
   color: #f1948a;
-  font-size: 12px;
+  font-size: 13px;
   padding: 4px 10px;
   border-radius: 20px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 .mode-toggle {
   display: flex;
@@ -236,7 +234,7 @@ a.btn { text-decoration: none; }
   font-size: 36px; font-weight: 400; color: var(--gold-light);
   margin-bottom: 6px; letter-spacing: 0.05em;
 }
-.pin-sub { font-size: 12px; color: rgba(255,255,255,0.65); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 48px; }
+.pin-sub { font-size: 13px; color: rgba(255,255,255,0.65); margin-bottom: 48px; }
 .pin-box {
   background: rgba(255,255,255,0.05);
   border: 1.5px solid rgba(201,168,76,0.2);
@@ -244,7 +242,7 @@ a.btn { text-decoration: none; }
   width: 100%; max-width: 340px;
   display: flex; flex-direction: column; align-items: center; gap: 24px;
 }
-.pin-label { font-size: 13px; color: rgba(255,255,255,0.65); letter-spacing: 0.1em; text-transform: uppercase; }
+.pin-label { font-size: 13px; color: rgba(255,255,255,0.65); }
 .pin-dots { display: flex; gap: 14px; }
 .pin-dot {
   width: 14px; height: 14px; border-radius: 50%;
@@ -289,7 +287,7 @@ a.btn { text-decoration: none; }
 .pin-role-btn:hover { background: rgba(201,168,76,0.1); border-color: rgba(201,168,76,0.5); }
 .pin-role-icon { font-size: 28px; }
 .pin-role-name { font-family: 'Cormorant Garamond', serif; font-size: 16px; font-weight: 500; color: var(--gold-light); }
-.pin-role-desc { font-size: 12px; color: rgba(255,255,255,0.65); letter-spacing: 0.08em; text-transform: uppercase; }
+.pin-role-desc { font-size: 13px; color: rgba(255,255,255,0.65); }
 .pin-back {
   align-self: flex-start; background: none; border: none; cursor: pointer;
   color: rgba(255,255,255,0.65); font-size: 13px; letter-spacing: 0.04em;
@@ -328,7 +326,7 @@ a.btn { text-decoration: none; }
 .sub-claim { font-family: 'Cormorant Garamond', serif; font-size: 22px; color: var(--gold-dark); }
 .sub-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .sub-status {
-  font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase;
+  font-size: 13px;
   padding: 4px 10px; border-radius: 20px;
 }
 .sub-status.approved { background: rgba(130,217,160,0.18); color: #2e7d4f; }
@@ -407,7 +405,7 @@ a.btn { text-decoration: none; }
 .form-grid { display: flex; flex-direction: column; gap: 16px; }
 .form-row { display: flex; gap: 12px; }
 .form-group { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
-.form-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--brown); font-weight: 500; }
+.form-label { font-size: 13px; color: var(--brown); font-weight: 500; }
 .form-input {
   min-width: 0;
   padding: 10px 12px; border: 1.5px solid rgba(201,168,76,0.3);
@@ -470,9 +468,8 @@ a.setup-toggle-btn { text-decoration: none; }
 .toast-undo {
   background: transparent; border: 1px solid var(--gold);
   color: var(--gold-light); cursor: pointer;
-  font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600;
-  padding: 4px 12px; border-radius: 6px; letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+  padding: 4px 12px; border-radius: 6px;
 }
 .toast-undo:hover { background: var(--gold); color: #1a1a1a; }
 @keyframes slideToast { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
@@ -522,7 +519,7 @@ a.setup-toggle-btn { text-decoration: none; }
   .header-subtitle, .header .stat-pill-wide { display: none; }
   .header-stats { display: contents; }
   .header .stat-pill { order: 3; flex-direction: row; align-items: baseline; gap: 5px; padding: 4px 8px; }
-  .demo-badge, .mode-emoji, .stat-pill-angbao .lbl { display: none; }
+  .demo-badge, .stat-pill-angbao .lbl { display: none; }
   .mode-toggle { order: 4; margin-left: auto; }
   .stat-pill .num { font-size: 16px; white-space: nowrap; }
   .stat-pill .lbl { letter-spacing: 0; text-transform: none; }

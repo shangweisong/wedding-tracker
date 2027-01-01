@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Heart, UsersThree } from "@phosphor-icons/react";
 
 export default function AdminLockScreen({
   selectedRole,
@@ -21,12 +22,12 @@ export default function AdminLockScreen({
           <div className="pin-label">Who are you signing in as?</div>
           <div className="pin-role-btns">
             <button className="pin-role-btn" onClick={() => onSelectRole("couple")}>
-              <span className="pin-role-icon">💑</span>
+              <span className="pin-role-icon"><Heart aria-hidden="true" /></span>
               <span className="pin-role-name">Couple</span>
               <span className="pin-role-desc">Full access</span>
             </button>
             <button className="pin-role-btn" onClick={() => onSelectRole("helper")}>
-              <span className="pin-role-icon">💐</span>
+              <span className="pin-role-icon"><UsersThree aria-hidden="true" /></span>
               <span className="pin-role-name">Bridal Team</span>
               <span className="pin-role-desc">D-Day controls</span>
             </button>

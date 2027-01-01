@@ -1,0 +1,88 @@
+/* Colours and type for the guest pages (wedding page, RSVP, PayNow, runsheet).
+   Set on the page's outer element through data-theme. --pg-* is for words and
+   controls that sit on the page ground, --card-* for those on a light card. */
+[data-theme] {
+  --pg-bg: #fbfaf7;
+  --pg-ink: #1d1a14;
+  --pg-sub: var(--brown);
+  --pg-line: rgba(29,26,20,0.22);
+  --pg-btn: #1d1a14;
+  --pg-btn-ink: #fff;
+  --pg-font: 'Cormorant Garamond', serif;
+  --card-bg: #fff;
+  --card-ink: #1d1a14;
+  --card-btn: #1d1a14;
+  --card-line: rgba(29,26,20,0.22);
+  --card-radius: 4px;
+  --field-radius: 2px;
+  /* The closing panel on the wedding page. */
+  --panel-bg: #1d1a14;
+  --panel-btn: #e8d5a3;
+  --panel-btn-ink: #1d1a14;
+}
+
+[data-theme="custom"] {
+  --pg-ink: var(--charcoal);
+  --pg-line: color-mix(in srgb, var(--charcoal) 25%, transparent);
+  --pg-btn: var(--gold-dark);
+  --card-ink: var(--charcoal);
+  --card-btn: var(--gold-dark);
+  --card-line: color-mix(in srgb, var(--charcoal) 25%, transparent);
+  --card-radius: 18px;
+  --field-radius: 12px;
+  --panel-bg: var(--charcoal);
+  --panel-btn: var(--gold-light);
+  --panel-btn-ink: var(--charcoal);
+}
+
+[data-theme="garden"] {
+  --gold:       #6b9e4e;
+  --gold-light: #b8d9a0;
+  --gold-dark:  #3d6b2a;
+  --charcoal:   #1a3310;
+  --brown:      #3b5829;
+  --warm-white: #f0f5ec;
+  --pg-bg: #f1f7ed;
+  --pg-ink: #1a3310;
+  --pg-line: rgba(61,107,42,0.28);
+  --pg-btn: #3d6b2a;
+  --pg-font: 'Libre Baskerville', serif;
+  --card-ink: #1a3310;
+  --card-btn: #3d6b2a;
+  --card-line: rgba(61,107,42,0.28);
+  --card-radius: 18px;
+  --field-radius: 12px;
+  --panel-bg: #1a3310;
+  --panel-btn: #b8d9a0;
+  --panel-btn-ink: #1a3310;
+}
+
+[data-theme="chinese"] {
+  --gold:       #c9a84c;
+  --gold-light: #f5dc80;
+  --gold-dark:  #8a6526;
+  --charcoal:   #6b0000;
+  --brown:      #8b1a1a;
+  --warm-white: #fff5f5;
+  --pg-bg: #8f0d12;
+  --pg-ink: #ffe9ad;
+  --pg-sub: #f6d9a8;
+  --pg-line: rgba(245,220,128,0.45);
+  --pg-btn: #e9c766;
+  --pg-btn-ink: #4a0000;
+  --card-bg: #fff8ef;
+  --card-ink: #5c0000;
+  --card-btn: #8f0d12;
+  --card-line: rgba(143,13,18,0.2);
+  --card-radius: 18px;
+  --field-radius: 12px;
+  --panel-bg: #8f0d12;
+  --panel-btn: #e9c766;
+  --panel-btn-ink: #4a0000;
+}
+
+/* ── Decoration ── */
+.xi { display: block; height: auto; color: #e9c766; }
+.leaf-sprig { position: absolute; top: 0; width: 160px; pointer-events: none; }
+.leaf-sprig-l { left: 0; }
+.leaf-sprig-r { right: 0; }

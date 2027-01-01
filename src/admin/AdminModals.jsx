@@ -100,8 +100,8 @@ export function GuestFormModal({ mode, form, onFormChange, formNameError, onClea
             <label className="form-label" htmlFor="guest-modal-party">Side</label>
             <select id="guest-modal-party" className="form-input" value={form.party} onChange={(e) => onFormChange({ ...form, party: e.target.value })}>
               <option value="">— None —</option>
-              <option value="bride">💐 Bride</option>
-              <option value="groom">🤵 Groom</option>
+              <option value="bride">Bride</option>
+              <option value="groom">Groom</option>
             </select>
           </div>
           <label className="checkbox-label">

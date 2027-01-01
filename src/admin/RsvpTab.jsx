@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EnvelopeSimple, LinkSimple, Printer, QrCode, Trash } from "@phosphor-icons/react";
 import DuplicatesPanel from "./DuplicatesPanel.jsx";
 import DietaryPanel from "./DietaryPanel.jsx";
 import InvitationLog from "./InvitationLog.jsx";
@@ -384,14 +385,14 @@ export default function RsvpTab({
             onClick={showGenericQr}
             title="QR code for the generic RSVP link"
           >
-            ▦ RSVP QR
+            <QrCode aria-hidden="true" /> RSVP QR
           </button>
           <button
             className="rsvp-btn rsvp-btn-link"
             onClick={() => showInvite(null)}
             title="Digital invite for anyone, with your wedding site QR"
           >
-            💌 General invite
+            <EnvelopeSimple aria-hidden="true" /> General invite
           </button>
           {anyTokens && (
             <button
@@ -399,7 +400,7 @@ export default function RsvpTab({
               onClick={() => setShowQrSheet(true)}
               title="Printable sheet of every guest's personalized RSVP QR"
             >
-              🖨️ Print QR sheet
+              <Printer aria-hidden="true" /> Print QR sheet
             </button>
           )}
           </>}
@@ -438,7 +439,7 @@ export default function RsvpTab({
               className="rsvp-btn rsvp-bulkbar-delete"
               onClick={deleteSelected}
             >
-              🗑 Delete selected
+              <Trash aria-hidden="true" /> Delete selected
             </button>
             <button
               className="rsvp-btn rsvp-btn-cancel"
@@ -507,7 +508,7 @@ export default function RsvpTab({
                         onClick={() => showInvite(g)}
                         title="Digital invite with this guest's RSVP QR"
                       >
-                        💌 Invite
+                        <EnvelopeSimple aria-hidden="true" /> Invite
                       </button>
                     )}
                     <button
@@ -533,7 +534,7 @@ export default function RsvpTab({
                           onClick={() => copyLink(g)}
                           title="Copy RSVP link"
                         >
-                          🔗 Link
+                          <LinkSimple aria-hidden="true" /> Link
                         </button>
                         {g.rsvp_token && (
                           <button
@@ -541,7 +542,7 @@ export default function RsvpTab({
                             onClick={() => showGuestQr(g)}
                             title="Show RSVP QR code"
                           >
-                            ▦ QR
+                            <QrCode aria-hidden="true" /> QR
                           </button>
                         )}
                         <button
@@ -549,7 +550,7 @@ export default function RsvpTab({
                           onClick={() => onDelete(g)}
                           title="Delete guest"
                         >
-                          🗑 Delete
+                          <Trash aria-hidden="true" /> Delete
                         </button>
                       </div>
                     )}

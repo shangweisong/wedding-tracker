@@ -48,9 +48,7 @@
 }
 
 .wwt-label {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.13em;
+  font-size: 13px;
   color: var(--brown);
   opacity: 0.8;
 }
@@ -212,9 +210,7 @@ a.wwt-mini-btn { text-decoration: none; }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: 13px;
   color: var(--gold-dark);
   font-weight: 600;
 }

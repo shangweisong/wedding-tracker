@@ -35,7 +35,7 @@
   border-top: 1px dashed rgba(201,168,76,0.3);
 }
 .rsg-unscheduled-label {
-  font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+  font-size: 13px;
   color: var(--brown); opacity: 0.8;
 }
 .rsg-chip {

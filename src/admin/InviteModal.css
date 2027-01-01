@@ -6,8 +6,7 @@
 }
 .invite-control { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .invite-control-label {
-  font-size: 11px; font-weight: 600; text-transform: uppercase;
-  letter-spacing: 0.08em; color: var(--brown);
+  font-size: 13px; font-weight: 600; color: var(--brown);
 }
 .invite-select {
   width: 100%; min-width: 0;
@@ -25,8 +24,7 @@
   margin-bottom: 8px;
 }
 .invite-names-title {
-  font-size: 11px; font-weight: 600; text-transform: uppercase;
-  letter-spacing: 0.06em; color: var(--brown);
+  font-size: 13px; font-weight: 600; color: var(--brown);
   display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
 }
 .invite-names-badge {

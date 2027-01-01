@@ -10,7 +10,7 @@ import { asksForSpeech, plusOneLimitFor } from "../lib/rsvpGroupSettings.js";
 import { visibleEventsFor } from "../lib/eventVisibility.js";
 import { MAX_PIN, cleanPin, isOpenMode, openRsvpErrorKey, registerResultErrorKey } from "../lib/openRsvp.js";
 import { isRsvpLocked } from "../lib/rsvpDeadline.js";
-import { sanitizeThemeTokens, isCompleteThemeTokens, themeTokenStyle } from "../lib/themeTokens.js";
+import { resolvePublicTheme } from "../lib/publicTheme.js";
 import CoupleName from "../shared/CoupleName.jsx";
 import { coupleName, partyOrder } from "../lib/coupleName.js";
 import LanguageSwitcher from "../i18n/LanguageSwitcher.jsx";
@@ -19,6 +19,7 @@ import { ConfirmationView, RsvpClosedNotice } from "./RsvpStatusViews.jsx";
 import FieldError from "./FieldError.jsx";
 import NameSearchField from "./NameSearchField.jsx";
 import { SmartEventsSection, LegacyAttendanceSection } from "./RsvpAttendanceSections.jsx";
+import "../shared/theme.css";
 import "./RsvpPage.css";
 
 const RELATIONSHIP_OPTIONS = [
@@ -67,12 +68,7 @@ export default function RsvpPage() {
     return populated;
   }, [wedding]);
 
-  // Custom (AI-generated) theme (#60)
-  const rsvpTheme = wedding?.theme || "minimal";
-  const customTokens = rsvpTheme === "custom" ? sanitizeThemeTokens(wedding?.theme_tokens) : {};
-  const hasCustomTheme = isCompleteThemeTokens(customTokens);
-  const effectiveTheme = rsvpTheme === "custom" ? (hasCustomTheme ? "custom" : "minimal") : rsvpTheme;
-  const customThemeStyle = hasCustomTheme ? themeTokenStyle(customTokens) : null;
+  const { theme, style: themeStyle } = resolvePublicTheme(wedding);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -340,7 +336,7 @@ export default function RsvpPage() {
     : attending;
 
   return (
-    <div className="rsvp-wrap" data-theme={effectiveTheme} style={{ position: "relative", ...(customThemeStyle || {}) }}>
+    <div className="rsvp-wrap" data-theme={theme} style={{ position: "relative", ...themeStyle }}>
       <LanguageSwitcher availableLocales={availableLocales} style={{ position: "absolute", top: 16, right: 16, zIndex: 20 }} />
       <main className="rsvp-card">
         <h1 className="rsvp-logo">

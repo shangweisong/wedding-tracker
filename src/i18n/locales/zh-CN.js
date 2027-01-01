@@ -46,7 +46,6 @@ export default {
   "wedding.dressCodeLabel": "着装要求：",
   "wedding.openMaps": "在 Google 地图打开 ↗",
   "wedding.rsvpBy": "请于 {date} 前回复",
-  "wedding.ctaWaiting": "{couple} 期待您的回复 →",
 
   // Guest photowall (#138)
   "wedding.photowall.eyebrow": "照片墙",

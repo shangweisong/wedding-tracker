@@ -1,242 +1,82 @@
 .pay-screen {
-  min-height: 100vh;
-  background: var(--charcoal);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
+  position: relative; min-height: 100vh; box-sizing: border-box; overflow: hidden;
+  background: var(--pg-bg); color: var(--pg-ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 48px 20px 32px;
 }
-
+.pay-head { position: relative; width: 100%; max-width: 420px; text-align: center; margin-bottom: 22px; }
+.pay-head .xi { width: 72px; margin: 0 auto 12px; }
 .pay-logo {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: clamp(26px, 6vw, 34px);
-  font-weight: 400;
-  color: var(--gold-light);
-  letter-spacing: 0.06em;
-  line-height: 1.15;
-  text-align: center;
-  margin: 0 0 8px;
+  font-family: var(--pg-font); font-weight: 400; font-size: 32px; line-height: 1.2;
+  color: var(--pg-ink); margin: 0 0 6px; text-wrap: balance;
 }
+.pay-sub { font-size: 16px; line-height: 1.4; color: var(--pg-sub); margin: 0; }
 
-.pay-sub {
-  font-size: 12px;
-  color: rgba(255,255,255,0.74);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  text-align: center;
-  margin-bottom: 32px;
-}
-
+/* Everything in the card is dark on light, whatever the page ground is. */
 .pay-box {
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(201,168,76,0.25);
-  border-radius: 20px;
-  padding: 36px 32px;
-  width: 100%;
-  max-width: 340px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 24px;
+  position: relative; box-sizing: border-box; width: 100%; max-width: 420px;
+  padding: 22px 20px; border-radius: var(--card-radius);
+  background: var(--card-bg); border: 1px solid var(--card-line); color: var(--card-ink);
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
 }
-
-.pay-label {
-  font-size: 13px;
-  color: rgba(255,255,255,0.74);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+.pay-label { align-self: flex-start; font-size: 16px; font-weight: 600; margin-bottom: -8px; }
+.pay-input, .pay-amount-input {
+  width: 100%; box-sizing: border-box; min-height: 48px; padding: 10px 16px;
+  border: 1.5px solid var(--card-btn); border-radius: var(--field-radius);
+  background: #fff; color: var(--card-ink); font-family: 'DM Sans', sans-serif; font-size: 16px;
 }
+.pay-amount-input { min-height: 56px; font-family: var(--pg-font); font-size: 28px; font-weight: 500; text-align: center; }
+.pay-input::placeholder { color: color-mix(in srgb, var(--card-ink) 72%, white); }
+.pay-amount-input::placeholder { color: color-mix(in srgb, var(--card-ink) 45%, white); }
 
-.pay-input {
-  width: 100%;
-  padding: 14px 16px;
-  border-radius: 12px;
-  box-sizing: border-box;
-  background: rgba(255,255,255,0.06);
-  border: 1.5px solid rgba(201,168,76,0.25);
-  color: white;
-  font-size: 16px;
-  letter-spacing: 0.1em;
-  text-align: center;
-  outline: none;
-}
-
-.pay-input:focus { border-color: var(--gold); }
-
-.pay-submit {
-  width: 100%;
-  padding: 14px;
-  border-radius: 12px;
-  border: none;
-  cursor: pointer;
-  background: var(--gold);
-  color: #1a1a1a;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-}
-
-.pay-submit:disabled { opacity: 0.5; cursor: default; }
-
-.pay-amount-input {
-  width: 100%;
-  padding: 16px 16px 16px 38px;
-  border-radius: 12px;
-  box-sizing: border-box;
-  background: rgba(255,255,255,0.06);
-  border: 1.5px solid rgba(201,168,76,0.25);
-  color: white;
-  font-size: 22px;
-  letter-spacing: 0.02em;
-  text-align: center;
-  outline: none;
-  font-family: 'Cormorant Garamond', serif;
-}
-
-.pay-amount-input:focus { border-color: var(--gold); }
-
-.pay-amount-wrap { position: relative; width: 100%; }
-
-.pay-amount-wrap .pay-currency {
-  position: absolute;
-  left: 16px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: rgba(255,255,255,0.72);
-  font-size: 15px;
-  font-family: 'DM Sans', sans-serif;
-}
-
-.pay-quick { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-
+.pay-quick { display: flex; gap: 8px; width: 100%; }
 .pay-quick button {
-  background: rgba(255,255,255,0.05);
-  border: 1.5px solid rgba(201,168,76,0.25);
-  color: var(--gold-light);
-  border-radius: 20px;
-  padding: 8px 14px;
-  min-height: 36px;
-  cursor: pointer;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 13px;
-  transition: all 0.12s;
+  flex: 1; min-width: 0; min-height: 44px; padding: 0 4px; border-radius: 22px; cursor: pointer;
+  border: 1.5px solid var(--card-btn); background: transparent; color: var(--card-ink);
+  font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 600; transition: background 0.12s, color 0.12s;
 }
+.pay-quick button:hover { background: color-mix(in srgb, var(--card-btn) 10%, transparent); }
+.pay-quick button[aria-pressed="true"] { background: var(--card-btn); color: #fff; }
 
-.pay-quick button:hover {
-  background: rgba(201,168,76,0.15);
-  border-color: rgba(201,168,76,0.5);
-}
-
-.pay-qr {
-  background: white;
-  padding: 18px;
-  border-radius: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 8px 30px rgba(0,0,0,0.25);
-}
-
-.pay-qr-meta { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-
-.pay-qr-amount {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 32px;
-  color: var(--gold-light);
-}
-
-.pay-qr-to { font-size: 12px; color: rgba(255,255,255,0.72); letter-spacing: 0.05em; }
-
-.pay-hint {
-  font-size: 13px;
-  color: rgba(255,255,255,0.74);
-  text-align: center;
-  line-height: 1.6;
-  max-width: 280px;
-}
-
-.pay-lock {
-  font-size: 12px;
-  color: var(--gold-light);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  border: 1px solid rgba(201,168,76,0.35);
-  border-radius: 20px;
-  padding: 4px 12px;
-}
-
-.pay-error { font-size: 13px; color: #f1948a; text-align: center; min-height: 18px; }
+/* Banking apps need dark-on-white with a clear margin, so the theme stops here. */
+.pay-qr { background: #fff; padding: 16px; border-radius: var(--field-radius); display: flex; }
+.pay-qr-meta { text-align: center; }
+.pay-qr-amount { font-family: var(--pg-font); font-size: 28px; font-weight: 500; line-height: 1.3; }
+.pay-qr-to { font-size: 15px; }
+.pay-hint { font-size: 15px; line-height: 1.5; text-align: center; max-width: 320px; text-wrap: balance; }
+.pay-error { font-size: 14px; color: #a8281c; text-align: center; }
+.pay-error:empty { display: none; }
 
 .pay-back {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 22px;
-  border-radius: 999px;
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(201,168,76,0.32);
-  cursor: pointer;
-  color: rgba(255,255,255,0.84);
-  text-decoration: none;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.03em;
-  margin-top: 24px;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 0 22px; margin-top: 24px; border-radius: 22px; cursor: pointer;
+  background: transparent; border: 1.5px solid var(--pg-line); color: var(--pg-ink); text-decoration: none;
+  font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500; transition: border-color 0.15s;
 }
-
-.pay-back:hover {
-  color: var(--gold-light);
-  border-color: var(--gold);
-  background: rgba(201,168,76,0.14);
-}
+.pay-back:hover { border-color: var(--pg-ink); }
 
 .pay-upload {
-  width: 100%;
-  margin-top: 8px;
-  padding-top: 22px;
-  border-top: 1px solid rgba(201,168,76,0.18);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
+  width: 100%; margin-top: 4px; padding-top: 20px; border-top: 1px solid var(--card-line);
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
 }
-
-.pay-upload-title {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 20px;
-  color: var(--gold-light);
-}
-
-.pay-file {
-  width: 100%;
-  box-sizing: border-box;
-  color: rgba(255,255,255,0.6);
-  font-size: 13px;
-}
-
+.pay-upload-title { font-family: var(--pg-font); font-size: 21px; font-weight: 500; }
+.pay-file { width: 100%; box-sizing: border-box; font-size: 14px; }
 .pay-file::file-selector-button {
-  background: rgba(255,255,255,0.08);
-  border: 1px solid rgba(201,168,76,0.3);
-  color: var(--gold-light);
-  border-radius: 8px;
-  padding: 6px 12px;
-  margin-right: 10px;
-  cursor: pointer;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 12px;
+  min-height: 40px; padding: 0 14px; margin-right: 10px; cursor: pointer;
+  border: 1.5px solid var(--card-btn); border-radius: 20px; background: transparent; color: var(--card-ink);
+  font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600;
+}
+.pay-submit {
+  width: 100%; min-height: 52px; border: 0; border-radius: 26px; cursor: pointer;
+  background: var(--card-btn); color: #fff; font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 600;
+}
+.pay-submit:disabled { opacity: 0.6; cursor: default; }
+.pay-upload-done {
+  padding: 12px 14px; border-radius: var(--field-radius); font-size: 15px; line-height: 1.5; text-align: center;
+  background: var(--green-soft); color: #1e4d38;
 }
 
-.pay-upload-done {
-  font-size: 13px;
-  color: #a8e6cf;
-  text-align: center;
-  line-height: 1.6;
-  background: rgba(45,106,79,0.25);
-  border: 1px solid rgba(168,230,207,0.3);
-  border-radius: 12px;
-  padding: 12px 14px;
-}
+[data-theme="minimal"] .pay-head { text-align: left; }
+[data-theme="minimal"] .pay-logo { font-size: clamp(38px, 13vw, 52px); line-height: 0.95; letter-spacing: -0.02em; margin-bottom: 12px; }
+[data-theme="garden"] .pay-head { padding-top: 16px; }
+[data-theme="chinese"] .pay-back:focus-visible { outline-color: var(--pg-ink) !important; }

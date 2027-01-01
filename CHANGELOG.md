@@ -5,6 +5,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2027-01-01] — A look of its own for each theme
+
+### Changed
+
+- **Wedding page opening screen:** Garden frames your names with leaves, Chinese has a large 囍, and Minimal fills the screen with your names. Your AI palette uses the Minimal layout in your own colours.
+- **With a hero photo**, the photo has its own space and no words sit on top of it. On a computer it goes beside your names. Your focal point still decides the crop.
+- **Date, venue and RSVP button** on the opening screen are larger.
+- **PayNow page and shared runsheet** follow your theme. Payment details, amounts and the QR code are unchanged.
+- **Closing RSVP button** says **RSVP now** instead of naming you both, so it stays on one line.
+- **Labels** use sentence case in place of small, spaced capitals, on guest pages and in the admin.
+- **Admin buttons** use one set of line icons in place of emoji. 🧧 stays.
+
+### Fixed
+
+- **Wedding page:** if the hero photo can't load, the no-photo design shows in its place.
+
+---
+
 ## [2027-01-01] — Phone layouts for the admin
 
 ### Added
